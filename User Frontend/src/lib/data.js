@@ -34,8 +34,8 @@ export const FEATURES = [
 	},
 	{
 		icon: Compass,
-		title: 'Career Guidance',
-		description: 'Personalized career path recommendations, resume reviews, and mock interview scheduling with industry professionals.',
+		title: 'Knowledge Sharing Sessions',
+		description: 'Attend expert talks, interactive webinars, and panel discussions where alumni share industry experiences, emerging trends, career insights, and practical advice to help students stay informed and prepared for the evolving professional landscape.',
 		wide: true,
 	},
 	{

@@ -31,15 +31,15 @@ function SectionHeader() {
 			whileInView={{ opacity: 1, y: 0 }}
 			viewport={{ once: true, margin: '-60px' }}
 			transition={{ duration: 0.5 }}
-			className='max-w-2xl'
+			className='text-center'
 		>
-			<span className=' inline-flex rounded-full bg-cyan-300 px-3 py-1 gap-2 items-center font-body text-s font-semibold uppercase '>
-				<Sparkles size={16}/>Features
+			<span className=' inline-flex rounded-full bg-cyan-300 px-3 py-1 gap-2 items-center font-body text-xl font-semibold uppercase '>
+				<Sparkles size={20}/>Features
 			</span>
 			<h2 className='mt-4 font-display text-3xl font-bold leading-tight text-navy-900 sm:text-4xl text-balance'>
 				Everything you need to build meaningful connections
 			</h2>
-			<p className='mt-4 font-body text-base leading-relaxed text-navy-400 text-pretty'>
+			<p className='mt-4 font-body text-base leading-relaxed text-lg text-pretty'>
 				A comprehensive suite of tools designed to foster mentorship,
 				networking, and professional growth between alumni and students.
 			</p>
@@ -60,8 +60,8 @@ function FeatureCard({ feature, index }) {
 				duration: 0.45,
 				ease: 'easeOut',
 			}}
-			className={`group relative overflow-hidden rounded-xl border bg-gray-50 p-6 transition-all duration-300 hover:border-navy-200 hover:shadow-lg hover:shadow-navy-900/[0.04] lg:p-7 ${
-				isWide ? 'lg:col-span-2' : ''
+			className={`group relative overflow-hidden rounded-2xl border bg-gray-50 p-6 transition-all duration-300 hover:scale-103 hover:bg-gradient-to-t from-blue-400/60 to-transparent lg:p-7 ${
+				isWide ? 'lg:col-span-2' : 'hover:bg-gradient-to-t from-sky-400/50 to-transparent '
 			}`}
 		>
 			{/* Accent bar */}
@@ -71,12 +71,12 @@ function FeatureCard({ feature, index }) {
 				}`}
 			/>
 
-			<div className={isWide ? 'flex items-start gap-5' : ''}>
+			<div className={isWide ? 'flex items-start gap-5' : 'flex items-start gap-4'}>
 				<div
 					className={`flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors duration-300 ${
 						isWide
-							? 'bg-blue-900/10 group-hover:bg-blue-900/20'
-							: 'bg-cyan-500/[0.06] group-hover:bg-cyan-500/[0.1]'
+							? 'bg-blue-200 group-hover:bg-indigo-700'
+							: 'bg-cyan-100 group-hover:bg-cyan-500'
 					}`}
 				>
 					<feature.icon
@@ -85,11 +85,11 @@ function FeatureCard({ feature, index }) {
 					/>
 				</div>
 
-				<div className={isWide ? '' : 'mt-4'}>
-					<h3 className='font-display text-lg font-semibold text-navy-800'>
+				<div className={isWide ? '' : ''}>
+					<h3 className='font-display text-xl font-semibold text-indigo-800'>
 						{feature.title}
 					</h3>
-					<p className='mt-2 font-body text-sm leading-relaxed text-navy-400 text-pretty'>
+					<p className='mt-2 font-body text-md leading-relaxed  text-pretty'>
 						{feature.description}
 					</p>
 				</div>
