@@ -1,22 +1,23 @@
 import { motion } from 'motion/react';
-// import { FEATURES } from '@/constants/data';
+import { FEATURES } from '@/lib/data';
+import { Sparkles } from 'lucide-react';
 
 export default function Features() {
 	return (
-		<section id='features' className='relative bg-warm-50 py-20 lg:py-28'>
+		<section id='features' className='relative bg-gradient-to-t from-cyan-300 to-transparent py-20 lg:py-28'>
 			{/* Subtle grid texture */}
 			<div className='absolute inset-0 bg-[linear-gradient(to_right,rgba(15,33,55,0.02)_1px,transparent_1px),linear-gradient(to_bottom,rgba(15,33,55,0.02)_1px,transparent_1px)] bg-[size:32px_32px]' />
 
 			<div className='relative mx-auto max-w-7xl px-5 lg:px-8'>
 				<SectionHeader />
 				<div className='mt-14 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-5'>
-					{/* {FEATURES.map((feature, i) => (
+					{FEATURES.map((feature, i) => (
 						<FeatureCard
 							key={feature.title}
 							feature={feature}
 							index={i}
 						/>
-					))} */}
+					))}
 				</div>
 			</div>
 		</section>
@@ -32,8 +33,8 @@ function SectionHeader() {
 			transition={{ duration: 0.5 }}
 			className='max-w-2xl'
 		>
-			<span className='inline-block rounded-md bg-gold-500/10 px-3 py-1 font-body text-xs font-semibold uppercase tracking-wider text-gold-600'>
-				Features
+			<span className=' inline-flex rounded-full bg-cyan-300 px-3 py-1 gap-2 items-center font-body text-s font-semibold uppercase '>
+				<Sparkles size={16}/>Features
 			</span>
 			<h2 className='mt-4 font-display text-3xl font-bold leading-tight text-navy-900 sm:text-4xl text-balance'>
 				Everything you need to build meaningful connections
@@ -59,14 +60,14 @@ function FeatureCard({ feature, index }) {
 				duration: 0.45,
 				ease: 'easeOut',
 			}}
-			className={`group relative overflow-hidden rounded-xl border border-warm-200/80 bg-white p-6 transition-all duration-300 hover:border-navy-200 hover:shadow-lg hover:shadow-navy-900/[0.04] lg:p-7 ${
+			className={`group relative overflow-hidden rounded-xl border bg-gray-50 p-6 transition-all duration-300 hover:border-navy-200 hover:shadow-lg hover:shadow-navy-900/[0.04] lg:p-7 ${
 				isWide ? 'lg:col-span-2' : ''
 			}`}
 		>
 			{/* Accent bar */}
 			<div
 				className={`absolute left-0 top-0 h-full w-1 transition-all duration-300 group-hover:w-1.5 ${
-					isWide ? 'bg-gold-500' : 'bg-navy-600'
+					isWide ? 'bg-blue-900' : 'bg-cyan-500'
 				}`}
 			/>
 
@@ -74,8 +75,8 @@ function FeatureCard({ feature, index }) {
 				<div
 					className={`flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors duration-300 ${
 						isWide
-							? 'bg-gold-500/10 group-hover:bg-gold-500/20'
-							: 'bg-navy-800/[0.06] group-hover:bg-navy-800/[0.1]'
+							? 'bg-blue-900/10 group-hover:bg-blue-900/20'
+							: 'bg-cyan-500/[0.06] group-hover:bg-cyan-500/[0.1]'
 					}`}
 				>
 					<feature.icon
