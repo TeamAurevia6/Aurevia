@@ -185,8 +185,7 @@ export default function Footer() {
 				{/* Bottom Footer */}
 				<div className='pt-8 border-t flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-muted-foreground'>
 					<p>
-						© {new Date().getFullYear()} AlumniConnect Institutional
-						Platform. All rights reserved.
+						© {new Date().getFullYear()} Aurevia. All rights reserved.
 					</p>
 
 					<div className='flex gap-6 text-xs font-bold uppercase tracking-widest'>
