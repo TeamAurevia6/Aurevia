@@ -27,9 +27,8 @@ const FAQ = () => {
 	];
 
 	const toggleFAQ = (index) => {
-		setActiveIndex(index);
+		setActiveIndex((prevIndex) => (prevIndex === index ? null : index));
 	};
-
 	return (
 		<section id="faq" className="py-24 bg-[#132b53]">
 			<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
