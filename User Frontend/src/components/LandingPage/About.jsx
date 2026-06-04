@@ -7,7 +7,7 @@ import { useEffect } from "react";
 const teamMembers = [
   {
     name: "Aneek Hazra",
-    role: "UI/UX & Frontend Developer",
+    role: "Creator",
     avatar: "/assets/Aneek.jpeg",
 
     github: "https://github.com/Itsme-Aneek",
@@ -16,7 +16,7 @@ const teamMembers = [
 
   {
     name: "Debapriya Dey",
-    role: "Product Manager & QA lead",
+    role: "Creator",
     avatar: "/assets/Debapriya.jpeg",
 
     github: "https://github.com/Itsme-Debapriya",
@@ -25,15 +25,14 @@ const teamMembers = [
 
   {
     name: "Soumi Ray",
-    role: "Project Lead & Full-Stack Architect",
-    avatar:
-      "/assets/Soumi.jpeg",
+    role: "Creator",
+    avatar: "/assets/Soumi.jpeg",
     github: "https://github.com/Soumi-Code",
     linkedin: "https://www.linkedin.com/in/soumi-ray-aa82b031a/",
   },
   {
     name: "Swarnab Saha",
-    role: "Backend & Data Engineer",
+    role: "Creator",
     avatar: "/assets/Swarnab.jpeg",
     github: "https://github.com/Swarnab-Code",
     linkedin: "https://www.linkedin.com/in/swarnab-saha-80751925a/",
@@ -41,7 +40,7 @@ const teamMembers = [
 
   {
     name: "Arpita Gupta",
-    role: "DevOps & Integration Specialist",
+    role: "Creator",
     avatar: "/assets/Arpita.jpeg",
 
     github: "https://github.com/Arpita-Creative-Gupta",
@@ -52,8 +51,10 @@ const teamMembers = [
 const About = () => {
   useEffect(() => {
     AOS.init({
-      duration: 700,
-      once: true,
+      duration: 1200,
+      once: false,
+      mirror: true,
+      offset: 120,
     });
   }, []);
 
@@ -122,31 +123,6 @@ const About = () => {
               </div>
             </div>
           </div>
-
-          {/* <div className="grid grid-cols-2 gap-6">
-            <div className="bg-white p-6 rounded-2xl shadow-[0_4px_6px_-1px_rgba(0,0,0,0.05)] border border-[#01a179] border-opacity-20">
-              <p className="text-4xl font-extrabold text-[#018897] mb-2">
-                15k+
-              </p>
-              <p className="text-[#012b39] font-bold">Active Students</p>
-            </div>
-            <div className="bg-white p-6 rounded-2xl shadow-[0_4px_6px_-1px_rgba(0,0,0,0.05)] border border-[#01a179] border-opacity-20">
-              <p className="text-4xl font-extrabold text-[#012b39] mb-2">8k+</p>
-              <p className="text-[#018897] font-bold">Verified Alumni</p>
-            </div>
-            <div className="bg-white p-6 rounded-2xl shadow-[0_4px_6px_-1px_rgba(0,0,0,0.05)] border border-[#01a179] border-opacity-20">
-              <p className="text-4xl font-extrabold text-[#012b39] mb-2">
-                120+
-              </p>
-              <p className="text-[#018897] font-bold">Partner Companies</p>
-            </div>
-            <div className="bg-white p-6 rounded-2xl shadow-[0_4px_6px_-1px_rgba(0,0,0,0.05)] border border-[#01a179] border-opacity-20">
-              <p className="text-4xl font-extrabold text-[#018897] mb-2">
-                500+
-              </p>
-              <p className="text-[#012b39] font-bold">Annual Events</p>
-            </div>
-          </div> */}
         </div>
 
         {/* Divider */}
@@ -165,20 +141,14 @@ const About = () => {
 
           {/* Centered responsive flex layout for 5 team cards */}
           <div className="flex flex-wrap justify-center gap-8">
-            {teamMembers.map((member, i) => (
-              <div
-                key={i}
-                className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.33%-1.5rem)] max-w-sm bg-white rounded-[32px] border border-transparent hover:border-[#002f5e] p-8 shadow-sm hover:-translate-y-2 hover:shadow-[0_0_30px_rgba(2,30,169,0.5)] transition-all duration-300 flex flex-col items-center text-center"
-              >
+            {teamMembers.map((member) => (
+              <div className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.33%-1.5rem)] max-w-sm bg-white rounded-[32px] border border-transparent hover:border-[#002f5e] p-8 shadow-sm hover:-translate-y-2 hover:shadow-[0_0_30px_rgba(2,30,169,0.5)] transition-all duration-300 flex flex-col items-center text-center">
                 <div className="relative mb-6">
                   <img
                     src={member.avatar}
                     alt={member.name}
                     className="w-28 h-28 rounded-full object-cover border-4 border-[#FDFBF7] shadow-md"
                   />
-                  <div className="absolute -bottom-1 -right-1 w-8 h-8 bg-[#021ea9] text-white rounded-full flex items-center justify-center font-bold text-sm shadow-sm">
-                    {i + 1}
-                  </div>
                 </div>
 
                 <h3 className="text-xl font-bold text-[#3E1F0F] mb-1">
