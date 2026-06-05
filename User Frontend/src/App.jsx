@@ -2,6 +2,7 @@ import { Routes, Route } from 'react-router-dom';
 // import { useEffect, useState } from 'react';
 
 import LandingPage from './pages/LandingPage';
+import LoginPage from './pages/LoginPage';
 // import HelpdeskWidget from './components/helpdesk/HelpdeskWidget';
 // import ChatPage from './pages/ChatPage';
 // import CreateEventPage from './pages/CreateEventPage';
@@ -9,7 +10,6 @@ import LandingPage from './pages/LandingPage';
 // import Dashboard from './pages/Dashboard';
 // import EventDetailsPage from './pages/EventDetailsPage';
 // import EventPage from './pages/EventPage';
-// import LoginPage from './pages/LoginPage';
 // import MyEventsPage from './pages/MyEventsPage';
 // import NotificationPage from './pages/NotificationPage';
 // import ProfilePage from './pages/ProfilePage';
@@ -71,7 +71,7 @@ export default function App() {
 		<>
 			<Routes>
 				<Route path='/' element={<LandingPage />} />
-				{/* <Route path='/login' element={<LoginPage />} /> */}
+				<Route path='/login' element={<LoginPage />} />
 				{/* <Route path='/dashboard' element={<Dashboard />} /> */}
 				{/* <Route path='/search' element={<SearchPage />} /> */}
 				{/* <Route path='/profile/saved' element={<SavedPostsPage />} /> */}

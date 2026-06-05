@@ -1,9 +1,13 @@
 import { Link } from 'react-router-dom';
-import {
-	Mail,
-	Phone,
-	MapPin,
-} from 'lucide-react';
+import { Mail, Phone, MapPin } from 'lucide-react';
+
+const quickLinks = [
+	{ label: 'Home', href: '#home' },
+	{ label: 'Features', href: '#features' },
+	{ label: 'About Us', href: '#about' },
+	{ label: 'Network', href: '#network' },
+	{ label: 'FAQ', href: '#faq', bold: true },
+];
 
 export default function Footer() {
 	return (
@@ -12,79 +16,50 @@ export default function Footer() {
 				<div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16'>
 					{/* Brand */}
 					<div className='space-y-6'>
-						<Link to='/' className='flex items-center gap-2'>
-							<div className="flex items-center gap-2 cursor-pointer">
-					<img
-						src="/Icon.png"
-						alt="Aurevia Logo"
-						className="h-20 w-auto"
-					/>
-					<img
-						src="/Name.png"
-						alt="Aurevia Logo"
-						className="h-10 w-auto"
-					/>
-				</div>
+						<Link
+							to='/'
+							className='flex items-center gap-2 cursor-pointer'
+						>
+							<img
+								src='/Icon.png'
+								alt='Aurevia Logo'
+								className='h-20 w-auto'
+							/>
+							<img
+								src='/Name.png'
+								alt='Aurevia Logo'
+								className='h-10 w-auto'
+							/>
 						</Link>
 
 						<p className='text-gray-500 text-sm leading-relaxed max-w-xs'>
-							An institutional platform dedicated to bridging the gap
-							between students and alumni. Fostering a community of
-							growth, mentorship, and professional success through
-							digital excellence.
+							An institutional platform dedicated to bridging the
+							gap between students and alumni. Fostering a
+							community of growth, mentorship, and professional
+							success through digital excellence.
 						</p>
-
-					</div> 
+					</div>
 
 					{/* Quick Links */}
 					<div>
 						<h4 className='font-bold text-lg mb-6'>Quick Links</h4>
 
 						<ul className='space-y-4 text-sm text-gray-500'>
-							<li>
-								<a
-									href='#home'
-									className='hover:text-gray-700 transition-colors flex items-center gap-2'
-								>
-									Home
-								</a>
-							</li>
-
-							<li>
-								<a
-									href='#features'
-									className='hover:text-gray-700 transition-colors flex items-center gap-2'
-								>
-									Features
-								</a>
-							</li>
-
-							<li>
-								<a
-									href='#about'
-									className='hover:text-gray-700 transition-colors'
-								>
-									About Us
-								</a>
-							</li>
-
-							<li>
-								<a
-									href='#mentorship'
-									className='hover:text-gray-700 transition-colors'
-								>
-									Mentorship
-								</a>
-							</li>
-
-							<li>
-								<a
-									href='#faq'
-									className='hover:text-gray-700 transition-colors font-bold'
-								>
-									FAQ
-								</a>
-							</li>
+							{quickLinks.map((link) => (
+								<li key={link.href}>
+									<a
+										href={link.href}
+										className={`hover:text-gray-700 transition-colors ${
+											link.label === 'Home' ||
+											link.label === 'Features'
+												? 'flex items-center gap-2'
+												: ''
+										} ${link.bold ? 'font-bold' : ''}`}
+									>
+										{link.label}
+									</a>
+								</li>
+							))}
 						</ul>
 					</div>
 
@@ -98,7 +73,7 @@ export default function Footer() {
 							<li>
 								<a
 									href='#'
-									className='hover:text-primary transition-colors'
+									className='hover:text-gray-700 transition-colors'
 								>
 									Help Center
 								</a>
@@ -107,7 +82,7 @@ export default function Footer() {
 							<li>
 								<a
 									href='#'
-									className='hover:text-primary transition-colors'
+									className='hover:text-gray-700 transition-colors'
 								>
 									Privacy Policy
 								</a>
@@ -116,7 +91,7 @@ export default function Footer() {
 							<li>
 								<a
 									href='#'
-									className='hover:text-primary transition-colors'
+									className='hover:text-gray-700 transition-colors'
 								>
 									Terms of Service
 								</a>
@@ -125,7 +100,7 @@ export default function Footer() {
 							<li>
 								<a
 									href='#'
-									className='hover:text-primary transition-colors'
+									className='hover:text-gray-700 transition-colors'
 								>
 									Moderation Guidelines
 								</a>
@@ -134,7 +109,7 @@ export default function Footer() {
 							<li>
 								<a
 									href='#'
-									className='hover:text-primary transition-colors text-emerald-600 font-bold'
+									className='hover:text-emerald-800 transition-colors text-emerald-600 font-bold'
 								>
 									Platform Status: Active
 								</a>
@@ -143,7 +118,7 @@ export default function Footer() {
 							<li>
 								<a
 									href='#'
-									className='hover:text-primary transition-colors'
+									className='hover:text-gray-700 transition-colors'
 								>
 									Report a Bug
 								</a>
@@ -159,7 +134,7 @@ export default function Footer() {
 
 						<ul className='space-y-4 text-sm text-gray-500'>
 							<li className='flex items-start gap-3'>
-								<MapPin className='h-5 w-5 text-primary shrink-0 mt-0.5' />
+								<MapPin className='h-5 w-5 text-gray-700 shrink-0 mt-0.5' />
 								<span>
 									Supreme Knowledge Foundation
 									<br />
@@ -170,12 +145,12 @@ export default function Footer() {
 							</li>
 
 							<li className='flex items-center gap-3'>
-								<Mail className='h-5 w-5 text-primary' />
+								<Mail className='h-5 w-5 text-gray-700' />
 								aurevia.team06@gmail.com
 							</li>
 
 							<li className='flex items-center gap-3'>
-								<Phone className='h-5 w-5 text-primary' />
+								<Phone className='h-5 w-5 text-gray-700' />
 								+91 9128377650
 							</li>
 						</ul>
@@ -185,19 +160,20 @@ export default function Footer() {
 				{/* Bottom Footer */}
 				<div className='pt-8 border-t flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-muted-foreground'>
 					<p>
-						© {new Date().getFullYear()} Aurevia. All rights reserved.
+						© {new Date().getFullYear()} Aurevia. All rights
+						reserved.
 					</p>
 
 					<div className='flex gap-6 text-xs font-bold uppercase tracking-widest'>
-						<a href='#' className='hover:text-primary'>
+						<a href='#' className='hover:text-gray-700'>
 							Legal
 						</a>
 
-						<a href='#' className='hover:text-primary'>
+						<a href='#' className='hover:text-gray-700'>
 							Ethics
 						</a>
 
-						<a href='#' className='hover:text-primary'>
+						<a href='#' className='hover:text-gray-700'>
 							Sitemap
 						</a>
 					</div>

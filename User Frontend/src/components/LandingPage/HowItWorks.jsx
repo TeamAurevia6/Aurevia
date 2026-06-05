@@ -25,9 +25,26 @@ const steps = [
 	},
 ];
 
+const numberVariants = {
+	initial: {
+		opacity: 0,
+		y: 20,
+	},
+	hover: {
+		opacity: 1,
+		y: 0,
+	},
+};
+
+const numberTransition = {
+	duration: 0.4,
+	ease: 'easeOut',
+};
+
 export default function HowItWorks() {
 	return (
 		<section
+			id='how-it-works'
 			className='py-20 lg:py-28 bg-[#0E1624] relative overflow-hidden'
 		>
 			{/* Background decoration */}
@@ -52,6 +69,7 @@ export default function HowItWorks() {
 					<span className='inline-block text-xs font-semibold tracking-widest uppercase text-blue-600 mb-3 font-sans'>
 						Getting Started
 					</span>
+
 					<h2
 						id='howitworks-heading'
 						className='font-display text-3xl sm:text-4xl lg:text-4xl font-bold text-white tracking-tight leading-[1.15]'
@@ -62,7 +80,7 @@ export default function HowItWorks() {
 
 				{/* Steps */}
 				<div className='grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-6 relative'>
-					{/* Connecting line (desktop only) */}
+					{/* Connecting line */}
 					<div
 						className='hidden md:block absolute top-16 left-1/6 right-1/6 h-px'
 						style={{
@@ -74,16 +92,19 @@ export default function HowItWorks() {
 
 					{steps.map((step, i) => {
 						const Icon = step.icon;
-						const ocid = `howItWorks.step.${i + 1}`;
+
 						return (
 							<motion.article
 								key={step.number}
-								data-ocid={ocid}
+								data-ocid={`howItWorks.step.${i + 1}`}
 								className='relative flex flex-col items-center text-center p-8 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm hover:scale-102'
 								initial='initial'
 								whileHover='hover'
 								viewport={{ once: true, margin: '-40px' }}
-								transition={{ duration: 0.5, delay: i * 0.12 }}
+								transition={{
+									duration: 0.5,
+									delay: i * 0.12,
+								}}
 							>
 								{/* Giant number */}
 								<motion.div
@@ -91,26 +112,14 @@ export default function HowItWorks() {
 									style={{
 										color: 'oklch(0.52 0.22 272 / 0.18)',
 									}}
-									variants={{
-										initial: {
-											opacity: 0,
-											y: 20,
-										},
-										hover: {
-											opacity: 1,
-											y: 0,
-										},
-									}}
-									transition={{
-										duration: 0.4,
-										ease: 'easeOut',
-									}}
+									variants={numberVariants}
+									transition={numberTransition}
 									aria-hidden='true'
 								>
 									{step.number}
 								</motion.div>
 
-								{/* Icon circle */}
+								{/* Icon */}
 								<div className='relative z-10 w-14 h-14 rounded-2xl bg-blue-600 flex items-center justify-center mb-5 shadow-lg shadow-blue-500/30'>
 									<Icon
 										size={24}
@@ -119,7 +128,6 @@ export default function HowItWorks() {
 									/>
 								</div>
 
-								{/* Step number badge */}
 								<span className='inline-block text-xs font-bold text-blue-500 font-sans tracking-widest uppercase mb-2'>
 									Step {step.number}
 								</span>
@@ -127,6 +135,7 @@ export default function HowItWorks() {
 								<h3 className='font-display text-xl font-bold text-white mb-3'>
 									{step.title}
 								</h3>
+
 								<p className='text-sm text-white/60 font-sans leading-relaxed'>
 									{step.description}
 								</p>
