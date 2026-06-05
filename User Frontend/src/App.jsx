@@ -3,11 +3,11 @@ import { Routes, Route } from 'react-router-dom';
 
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
+import Dashboard from './pages/Dashboard';
 // import HelpdeskWidget from './components/helpdesk/HelpdeskWidget';
 // import ChatPage from './pages/ChatPage';
 // import CreateEventPage from './pages/CreateEventPage';
 // import CreatePostPage from './pages/CreatePostPage';
-// import Dashboard from './pages/Dashboard';
 // import EventDetailsPage from './pages/EventDetailsPage';
 // import EventPage from './pages/EventPage';
 // import MyEventsPage from './pages/MyEventsPage';
@@ -72,7 +72,7 @@ export default function App() {
 			<Routes>
 				<Route path='/' element={<LandingPage />} />
 				<Route path='/login' element={<LoginPage />} />
-				{/* <Route path='/dashboard' element={<Dashboard />} /> */}
+				<Route path='/dashboard' element={<Dashboard />} />
 				{/* <Route path='/search' element={<SearchPage />} /> */}
 				{/* <Route path='/profile/saved' element={<SavedPostsPage />} /> */}
 				{/* <Route path='/profile/:id' element={<ProfilePage />} /> */}
