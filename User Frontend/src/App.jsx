@@ -2,8 +2,10 @@ import { Routes, Route } from 'react-router-dom';
 // import { useEffect, useState } from 'react';
 
 import LandingPage from './pages/LandingPage';
-import LoginPage from './pages/LoginPage';
+// import LoginPage from './pages/LoginPage';
 import Dashboard from './pages/Dashboard';
+import PrivateRoute from './routes/PrivateRoute';
+import SearchPage from './pages/SearchPage';
 import CreatePostPage from './pages/CreatePostPage';
 // import HelpdeskWidget from './components/helpdesk/HelpdeskWidget';
 // import ChatPage from './pages/ChatPage';
@@ -16,7 +18,6 @@ import CreatePostPage from './pages/CreatePostPage';
 // import ProfilePage from './pages/ProfilePage';
 // import ProfilePostsPage from './pages/ProfilePostsPage';
 // import SavedPostsPage from './pages/SavedPostsPage';
-// import SearchPage from './pages/SearchPage';
 // import UserSettingsPage from './pages/SettingsPage';
 
 // import { getToken, getUser } from './services/authService';
@@ -73,8 +74,11 @@ export default function App() {
 			<Routes>
 				<Route path='/' element={<LandingPage />} />
 				<Route path='/login' element={<LoginPage />} />
-				<Route path='/dashboard' element={<Dashboard />} />
+				<Route path='/dashboard' element={<PrivateRoute><Dashboard /></PrivateRoute>} />
 				{/* <Route path='/search' element={<SearchPage />} /> */}
+				{/* <Route path='/login' element={<LoginPage />} /> */}
+				<Route path='/dashboard' element={<Dashboard />} />
+				<Route path='/search' element={<SearchPage />} />
 				{/* <Route path='/profile/saved' element={<SavedPostsPage />} /> */}
 				{/* <Route path='/profile/:id' element={<ProfilePage />} /> */}
 				{/* <Route
