@@ -52,6 +52,7 @@ const Network = () => {
 
 						<Link
 							to='/login'
+							state={{ playSplash: true }}
 							className='inline-flex items-center gap-2 bg-[#1e2aac] text-white px-8 py-4 rounded-xl font-bold hover:bg-[#ffffff] hover:text-[#000fb3] transition-all shadow-lg'
 						>
 							<Search size={20} />

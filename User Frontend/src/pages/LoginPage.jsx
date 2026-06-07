@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
 	Mail,
 	Lock,
@@ -19,6 +19,7 @@ const login = (token, user) => {
 
 export default function LoginPage() {
 	const navigate = useNavigate();
+	const location = useLocation();
 
 	const [showPassword, setShowPassword] = useState(false);
 	const [email, setEmail] = useState('');
@@ -27,9 +28,20 @@ export default function LoginPage() {
 
 	// splash states:
 	// playing -> fading -> hidden
-	const [splashState, setSplashState] = useState('playing');
+	const [splashState, setSplashState] = useState(() => {
+		return location.state?.playSplash ? 'playing' : 'hidden';
+	});
 
 	const contentVisible = splashState === 'hidden';
+
+	useEffect(() => {
+		if (location.state?.playSplash) {
+			navigate(location.pathname, {
+				replace: true,
+				state: { ...location.state, playSplash: false },
+			});
+		}
+	}, [location.pathname, location.state, navigate]);
 
 	const handleVideoEnd = () => {
 		setSplashState('fading');

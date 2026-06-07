@@ -82,7 +82,7 @@ export default function Navbar() {
 					))}
 
 					<div className='flex items-center gap-4 ml-2'>
-						<Link to='/login'>
+						<Link to='/login' state={{ playSplash: true }}>
 							<Button
 								variant='ghost'
 								className='text-md text-white font-medium bg-cyan-400 cursor-pointer hover:bg-cyan-300 hover:text-black rounded-full p-6'
@@ -126,7 +126,7 @@ export default function Navbar() {
 
 						<hr className='my-2' />
 
-						<Link to='/login' onClick={() => setIsOpen(false)}>
+						<Link to='/login' state={{ playSplash: true }} onClick={() => setIsOpen(false)}>
 							<Button variant='outline' className='w-full'>
 								Log In
 							</Button>

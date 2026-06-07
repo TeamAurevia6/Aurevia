@@ -38,7 +38,7 @@ export default function Hero() {
 							className='flex flex-col sm:flex-row gap-4 pt-4'
 							data-aos='fade-up'
 						>
-							<Link to='/login'>
+							<Link to='/login' state={{ playSplash: true }}>
 								<Button
 									size='lg'
 									className='bg-cyan-400 text-white hover:bg-cyan-500 text-lg px-8 h-14 rounded-full group'

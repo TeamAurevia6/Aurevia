@@ -29,7 +29,7 @@ export default function CTA() {
 				</p>
 
 				<div className='pt-4 flex flex-col sm:flex-row justify-center gap-4'>
-					<Link to='/login'>
+					<Link to='/login' state={{ playSplash: true }}>
 						<Button
 							size='lg'
 							className='bg-white text-black hover:bg-gray-300 text-lg px-10 h-16 rounded-full font-bold shadow-2xl'
