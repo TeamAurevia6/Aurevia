@@ -4,6 +4,7 @@ import { Routes, Route } from 'react-router-dom';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import Dashboard from './pages/Dashboard';
+import CreatePostPage from './pages/CreatePostPage';
 // import HelpdeskWidget from './components/helpdesk/HelpdeskWidget';
 // import ChatPage from './pages/ChatPage';
 // import CreateEventPage from './pages/CreateEventPage';
@@ -80,7 +81,7 @@ export default function App() {
 					path='/profile/:id/posts'
 					element={<ProfilePostsPage />}
 				/> */}
-				{/* <Route path='/create-post' element={<CreatePostPage />} /> */}
+				<Route path='/create-post' element={<CreatePostPage />} />
 				{/* <Route path='/chats' element={<ChatPage />} /> */}
 				{/* <Route path='/notifications' element={<NotificationPage />} /> */}
 				{/* <Route path='/events' element={<EventPage />} /> */}
