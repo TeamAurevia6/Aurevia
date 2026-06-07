@@ -1,0 +1,161 @@
+import { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import {
+	Home,
+	Search,
+	MessageCircle,
+	Bell,
+	Calendar,
+	User,
+	Settings,
+	LogOut,
+	Menu,
+	X,
+} from 'lucide-react';
+import { logout } from '../../../services/authService';
+
+const NAV_ITEMS = [
+	{ label: 'Home', icon: Home, path: '/dashboard' },
+	{ label: 'Search', icon: Search, path: '/search' },
+	{ label: 'Chats', icon: MessageCircle, path: '/chats' },
+	{ label: 'Notifications', icon: Bell, path: '/notifications' },
+	{ label: 'Events', icon: Calendar, path: '/events' },
+	{ label: 'Profile', icon: User, path: '/profile/me' },
+	{ label: 'Settings', icon: Settings, path: '/settings' },
+];
+
+/**
+ * MobileSidebar — hamburger-triggered slide-in drawer for mobile.
+ */
+export default function MobileSidebar({ currentUser }) {
+	const [isOpen, setIsOpen] = useState(false);
+	const location = useLocation();
+	const navigate = useNavigate();
+
+	const handleLogout = () => {
+		logout();
+		navigate('/login');
+	};
+
+	const handleNav = (path) => {
+		navigate(path);
+		setIsOpen(false);
+	};
+
+	return (
+		<>
+			{/* Top bar with hamburger */}
+			<header className="lg:hidden fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 py-3 bg-white/80 backdrop-blur-xl border-b border-gray-200/60 shadow-sm">
+				<div className="flex items-center gap-2">
+					<button
+						onClick={() => setIsOpen(true)}
+						className="p-2 rounded-xl hover:bg-gray-100 transition-colors"
+						aria-label="Open menu"
+					>
+						<Menu className="size-5 text-gray-700" />
+					</button>
+					<img src="/Icon.png" alt="Aurevia" className="h-7 w-auto" />
+					<img src="/Name.png" alt="Aurevia" className="h-4 w-auto" />
+				</div>
+
+				<div className="flex items-center gap-2">
+					<button
+						onClick={() => navigate('/notifications')}
+						className="p-2 rounded-xl hover:bg-gray-100 transition-colors relative"
+					>
+						<Bell className="size-5 text-gray-600" />
+						<span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full" />
+					</button>
+					<div className="w-8 h-8 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-white font-bold text-xs">
+						{currentUser?.name?.[0] || 'U'}
+					</div>
+				</div>
+			</header>
+
+			{/* Backdrop overlay */}
+			{isOpen && (
+				<div
+					className="lg:hidden fixed inset-0 z-[60] bg-black/40 backdrop-blur-sm transition-opacity duration-300"
+					onClick={() => setIsOpen(false)}
+				/>
+			)}
+
+			{/* Slide drawer */}
+			<div
+				className={`lg:hidden fixed top-0 left-0 bottom-0 z-[70] w-[280px] bg-white shadow-2xl transform transition-transform duration-300 ease-out ${
+					isOpen ? 'translate-x-0' : '-translate-x-full'
+				}`}
+			>
+				{/* Drawer header */}
+				<div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+					<div className="flex items-center gap-2.5">
+						<img src="/Icon.png" alt="Aurevia" className="h-8 w-auto" />
+						<img src="/Name.png" alt="Aurevia" className="h-4 w-auto" />
+					</div>
+					<button
+						onClick={() => setIsOpen(false)}
+						className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+						aria-label="Close menu"
+					>
+						<X className="size-5 text-gray-500" />
+					</button>
+				</div>
+
+				{/* User profile */}
+				<div className="px-5 py-4 border-b border-gray-100">
+					<div className="flex items-center gap-3">
+						<div className="w-11 h-11 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-white font-bold text-sm shadow-md">
+							{currentUser?.name?.[0] || 'U'}
+						</div>
+						<div className="min-w-0">
+							<p className="text-sm font-semibold text-gray-900 truncate">
+								{currentUser?.name || 'User'}
+							</p>
+							<p className="text-xs text-gray-500 capitalize truncate">
+								{currentUser?.role || 'Member'}
+							</p>
+						</div>
+					</div>
+				</div>
+
+				{/* Nav items */}
+				<nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+					{NAV_ITEMS.map((item) => {
+						const isActive = location.pathname === item.path;
+						const Icon = item.icon;
+
+						return (
+							<button
+								key={item.path}
+								onClick={() => handleNav(item.path)}
+								className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 ${
+									isActive
+										? 'bg-gradient-to-r from-cyan-500/10 to-blue-500/10 text-cyan-700 border border-cyan-200/40'
+										: 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+								}`}
+							>
+								<Icon
+									className={`size-[18px] ${
+										isActive ? 'text-cyan-600' : 'text-gray-400'
+									}`}
+								/>
+								<span>{item.label}</span>
+							</button>
+						);
+					})}
+				</nav>
+
+				{/* Logout */}
+				<div className="px-3 py-4 border-t border-gray-100">
+					<button
+						onClick={handleLogout}
+						className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-red-500 hover:bg-red-50 transition-all duration-200"
+					>
+						<LogOut className="size-[18px]" />
+						<span>Logout</span>
+					</button>
+				</div>
+			</div>
+		</>
+	);
+}
