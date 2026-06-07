@@ -105,6 +105,7 @@ export default function LoginPage() {
 			email: foundUser.email,
 			role: foundUser.role,
 			avatar: foundUser.avatar,
+			designation: foundUser.designation,
 			hasAcceptedTerms: foundUser.hasAcceptedTerms,
 			firstLoginAt: foundUser.firstLoginAt,
 			suspendedUntil: isSuspended || foundUser.suspendedUntil
