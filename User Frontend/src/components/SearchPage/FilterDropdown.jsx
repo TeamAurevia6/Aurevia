@@ -60,6 +60,7 @@ const FilterDropdown = ({ onApply, onClear }) => {
             : "border-slate-200/80 text-slate-700 bg-white/50 hover:border-slate-300"
         }`}
       >
+        <div className="lg:hidden">Filters</div>
         <Filter size={20} />
         <span className="hidden md:block absolute -top-8 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-[10px] px-2.5 py-1 rounded-lg opacity-0 group-hover:opacity-100 transition-all duration-200 pointer-events-none whitespace-nowrap shadow-md border border-slate-700">
           Filters
@@ -73,7 +74,7 @@ const FilterDropdown = ({ onApply, onClear }) => {
       </button>
 
       {isOpen && (
-        <div className="fixed sm:absolute inset-x-4 sm:inset-x-auto sm:right-0 top-24 sm:top-full mt-3 sm:w-72 bg-white/95 backdrop-blur-2xl rounded-3xl shadow-[0_8px_32px_rgba(15,23,42,0.15)] border border-slate-100 z-[100] overflow-hidden animate-in fade-in zoom-in duration-200">
+        <div className="absolute right-0 top-full mt-2 w-full sm:w-72 bg-white/95 backdrop-blur-2xl rounded-3xl shadow-[0_8px_32px_rgba(15,23,42,0.15)] border border-slate-100 z-[100] overflow-hidden animate-in fade-in zoom-in duration-200">
           <div className="p-6 space-y-6">
             <div>
               <h4 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-4">

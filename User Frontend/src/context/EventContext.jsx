@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useMemo, useCallback } from 'react';
-import { api } from '../services/api';
+import  api  from '../services/api.js';
+import { isEventEnded } from '../lib/eventHelpers.js';
 
 const EventContext = createContext();
 
@@ -142,6 +143,50 @@ export function EventProvider({ children }) {
 		}
 	}, [state.selectedEvent, loadMyEvents, loadEvents, addToast]);
 
+	// Post Event
+	const postEvent = useCallback(async (id, meetingLink) => {
+		setState((prev) => ({ ...prev, loading: true }));
+		try {
+			const res = await api.events.postEvent(id, meetingLink);
+			if (res.success) {
+				addToast('Event posted successfully!', 'success');
+				if (state.selectedEvent && state.selectedEvent.id === id) {
+					setState((prev) => ({ ...prev, selectedEvent: res.event }));
+				}
+				await loadMyEvents();
+				await loadEvents();
+			}
+			setState((prev) => ({ ...prev, loading: false }));
+			return res;
+		} catch (error) {
+			addToast(error.message || 'Failed to post event', 'error');
+			setState((prev) => ({ ...prev, loading: false }));
+			return { success: false };
+		}
+	}, [state.selectedEvent, loadMyEvents, loadEvents, addToast]);
+
+	// Simulate Admin Approval
+	const simulateApprove = useCallback(async (id) => {
+		setState((prev) => ({ ...prev, loading: true }));
+		try {
+			const res = await api.events.simulateApprove(id);
+			if (res.success) {
+				addToast('Admin approval simulated successfully!', 'success');
+				if (state.selectedEvent && state.selectedEvent.id === id) {
+					setState((prev) => ({ ...prev, selectedEvent: res.event }));
+				}
+				await loadMyEvents();
+				await loadEvents();
+			}
+			setState((prev) => ({ ...prev, loading: false }));
+			return res;
+		} catch (error) {
+			addToast(error.message || 'Failed to simulate admin approval', 'error');
+			setState((prev) => ({ ...prev, loading: false }));
+			return { success: false };
+		}
+	}, [state.selectedEvent, loadMyEvents, loadEvents, addToast]);
+
 	// Delete event
 	const deleteEvent = useCallback(async (id) => {
 		setState((prev) => ({ ...prev, loading: true }));
@@ -200,6 +245,9 @@ export function EventProvider({ children }) {
 	const filteredEvents = useMemo(() => {
 		let result = [...state.events];
 
+		// Filter out ended events
+		result = result.filter((e) => !isEventEnded(e));
+
 		// Filter by mode
 		if (state.eventTypeFilter !== 'all') {
 			result = result.filter(
@@ -242,6 +290,8 @@ export function EventProvider({ children }) {
 				createEvent,
 				updateEvent,
 				goLiveEvent,
+				postEvent,
+				simulateApprove,
 				deleteEvent,
 				registerForEvent,
 				setSearchQuery,

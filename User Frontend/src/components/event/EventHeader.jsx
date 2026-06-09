@@ -39,10 +39,10 @@ export default function EventHeader({
 			{/* Top row: Title + Actions */}
 			<div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
 				<div>
-					<h1 className="text-3xl font-black text-white tracking-tight leading-none mb-2 bg-linear-to-r from-white via-gray-200 to-gray-400 bg-clip-text text-transparent">
+					<h1 className="text-3xl font-black text-black tracking-tight leading-none mb-2 bg-linear-to-r from-white via-gray-200 to-gray-400 bg-clip-text">
 						{title}
 					</h1>
-					<p className="text-gray-400 text-sm font-semibold italic">
+					<p className="text-gray-600 text-sm font-semibold italic">
 						"{quote}"
 					</p>
 				</div>
@@ -109,16 +109,16 @@ export default function EventHeader({
 
 			{/* Second row: Search & Filters (Online/Offline Mode) - Rendered on normal EventPage */}
 			{showSearchFilters && (
-				<div className="flex flex-col gap-4 sm:flex-row sm:items-center justify-between py-4 bg-white/5 border border-white/10 px-5 rounded-3xl shadow-md">
+				<div className="flex flex-col gap-4 sm:flex-row sm:items-center justify-between py-4 bg-gray-300 border border-white/10 px-5 rounded-3xl shadow-md">
 					{/* Search Input */}
 					<div className="relative flex-1">
-						<Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 size-4" />
+						<Search className="absolute left-4 top-1/2 -translate-y-1/2 text-black size-4" />
 						<input
 							type="text"
 							value={searchQuery}
 							onChange={(e) => setSearchQuery(e.target.value)}
 							placeholder="Search by event, hosts, speakers, skills..."
-							className="w-full bg-slate-950/40 border border-white/10 rounded-2xl py-3 pl-11 pr-10 text-sm font-semibold text-white placeholder:text-gray-500 focus:outline-none focus:border-cyan-500/50 focus:ring-1 focus:ring-cyan-500/20 transition-all"
+							className="w-full bg-slate-100 border border-white/10 rounded-2xl py-3 pl-11 pr-10 text-sm font-semibold text-white placeholder:text-black focus:outline-none focus:border-cyan-500/50 focus:ring-1 focus:ring-cyan-500/20 transition-all"
 						/>
 						{searchQuery && (
 							<button
@@ -133,14 +133,17 @@ export default function EventHeader({
 
 					{/* Mode Dropdown */}
 					<div className="flex items-center gap-3 shrink-0">
-						<label className="text-xs font-black uppercase tracking-wider text-gray-400 flex items-center gap-1.5 select-none">
-							<SlidersHorizontal size={12} className="text-cyan-400" />
+						<label className="text-xs font-black uppercase tracking-wider text-gray-800 flex items-center gap-1.5 select-none">
+							<SlidersHorizontal
+								size={12}
+								className="text-cyan-600"
+							/>
 							Mode:
 						</label>
 						<select
 							value={eventTypeFilter}
 							onChange={(e) => setEventTypeFilter(e.target.value)}
-							className="bg-slate-950 border border-white/10 rounded-2xl px-4 py-3 text-sm font-semibold text-white focus:outline-none focus:border-cyan-500/50 cursor-pointer shadow-md"
+							className="bg-slate-950 border border-white/10 rounded-2xl px-4 py-3 text-sm font-semibold text-white focus:outline-none focus:border-cyan-700/50 cursor-pointer shadow-md"
 						>
 							<option value="all">All Modes</option>
 							<option value="online">💻 Online</option>
@@ -155,8 +158,16 @@ export default function EventHeader({
 				<div className="bg-slate-900 border border-white/10 p-1.5 rounded-2xl flex flex-wrap items-center gap-1 shadow-md w-fit">
 					{[
 						{ id: 'all', name: 'All Created', icon: FileStack },
-						{ id: 'pending', name: 'Pending Approval', icon: Clock },
-						{ id: 'approved', name: 'Approved Events', icon: CheckCircle }
+						{
+							id: 'pending',
+							name: 'Pending Approval',
+							icon: Clock,
+						},
+						{
+							id: 'approved',
+							name: 'Approved Events',
+							icon: CheckCircle,
+						},
 					].map((tab) => {
 						const Icon = tab.icon;
 						const isActive = statusFilter === tab.id;

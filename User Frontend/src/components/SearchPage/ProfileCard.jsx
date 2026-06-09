@@ -73,7 +73,7 @@ const ProfileCard = ({ profile }) => {
               className="w-full h-full object-cover"
             />
           </div>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 pr-16">
             <h3 className="text-lg font-bold text-slate-800 truncate group-hover:text-cyan-600 transition-colors duration-300">
               {profile.name}
             </h3>

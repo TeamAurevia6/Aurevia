@@ -1,12 +1,12 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { getUser, isAuthenticated } from '../services/authService';
-import Sidebar from '../components/Dashboard/Sidebar/Sidebar';
-import MobileSidebar from '../components/Dashboard/Sidebar/MobileSidebar';
-import Feed from '../components/Dashboard/Feed/Feed';
-import RightSidebar from '../components/Dashboard/RightSidebar/RightSidebar';
-import Toast from '../components/shared/Toast';
-import useToast from '../hooks/useToast';
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { getCurrentUser, isAuthenticated } from "../services/authService";
+import Sidebar from "../components/Dashboard/Sidebar/Sidebar";
+import MobileSidebar from "../components/Dashboard/Sidebar/MobileSidebar";
+import Feed from "../components/Dashboard/Feed/Feed";
+import RightSidebar from "../components/Dashboard/RightSidebar/RightSidebar";
+import Toast from "../components/shared/Toast";
+import useToast from "../hooks/useToast";
 
 /**
  * Dashboard — 3-column layout page.
@@ -19,23 +19,12 @@ export default function Dashboard() {
 	const navigate = useNavigate();
 	const { toasts, addToast, removeToast } = useToast();
 
-	const [currentUser] = useState(() => {
-		const token = localStorage.getItem('token');
-		const userStr = localStorage.getItem('user');
-		if (token && userStr) {
-			try {
-				return JSON.parse(userStr);
-			} catch {
-				return null;
-			}
-		}
-		return null;
-	});
+	const [currentUser] = useState(() => getCurrentUser());
 
 	// Redirect if not authenticated
 	useEffect(() => {
 		if (!isAuthenticated() || !currentUser) {
-			navigate('/login');
+			navigate("/login");
 		}
 	}, [currentUser, navigate]);
 
@@ -53,10 +42,7 @@ export default function Dashboard() {
 				{/* Center feed */}
 				<main className="flex-1 min-w-0 pt-16 lg:pt-0">
 					<div className="max-w-2xl mx-auto px-4 py-6">
-						<Feed
-							currentUser={currentUser}
-							addToast={addToast}
-						/>
+						<Feed currentUser={currentUser} addToast={addToast} />
 					</div>
 				</main>
 

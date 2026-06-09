@@ -9,13 +9,7 @@ import {
 	AlertCircle,
 	Ban,
 } from 'lucide-react';
-import { mockUsers } from '../lib/mockUsers';
-
-// Temporary mock login function
-const login = (token, user) => {
-	localStorage.setItem('token', token);
-	localStorage.setItem('user', JSON.stringify(user));
-};
+import { login as authServiceLogin } from '../services/authService';
 
 export default function LoginPage() {
 	const navigate = useNavigate();
@@ -51,73 +45,34 @@ export default function LoginPage() {
 		}, 1000);
 	};
 
-	const handleSubmit = (e) => {
+	const handleSubmit = async (e) => {
 		e.preventDefault();
 		setError(null);
 
-		const isBanned = email.includes('banned');
-		const isBlocked = email.includes('blocked');
 		const isSuspended = email.includes('suspended');
 
-		if (isBanned) {
+		try {
+			await authServiceLogin(email, password);
+			navigate('/dashboard');
+		} catch (err) {
+			const errMsg =
+				err?.response?.data?.message ||
+				err?.message ||
+				'Login failed. Please try again.';
+			const isBan =
+				errMsg.toLowerCase().includes('ban') ||
+				errMsg.toLowerCase().includes('banned');
+			const isBlock =
+				errMsg.toLowerCase().includes('block') ||
+				errMsg.toLowerCase().includes('suspended') ||
+				isSuspended;
+
 			setError({
-				type: 'ban',
-				message:
-					'Your account has been permanently banned due to repeated policy violations.',
-				icon: Ban,
+				type: isBan ? 'ban' : isBlock ? 'block' : 'invalid',
+				message: errMsg,
+				icon: isBan ? Ban : AlertCircle,
 			});
-			return;
 		}
-
-		if (isBlocked) {
-			const date = new Date();
-			date.setDate(date.getDate() + 7);
-
-			setError({
-				type: 'block',
-				message: `Your account is temporarily blocked. You can access it again after ${date.toLocaleDateString()}.`,
-				icon: AlertCircle,
-			});
-
-			return;
-		}
-
-		const foundUser = mockUsers.find(
-			(user) =>
-				user.email.toLowerCase() === email.toLowerCase() &&
-				user.password === password
-		);
-
-		if (!foundUser) {
-			setError({
-				type: 'invalid',
-				message: 'Invalid email address or password. Please use the developer credentials listed below.',
-				icon: AlertCircle,
-			});
-			return;
-		}
-
-		const mockToken = `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.${foundUser.id}`;
-
-		const mockUser = {
-			id: foundUser.id,
-			name: foundUser.name,
-			email: foundUser.email,
-			role: foundUser.role,
-			avatar: foundUser.avatar,
-			designation: foundUser.designation,
-			hasAcceptedTerms: foundUser.hasAcceptedTerms,
-			firstLoginAt: foundUser.firstLoginAt,
-			suspendedUntil: isSuspended || foundUser.suspendedUntil
-				? new Date(Date.now() + 86400000 * 3).toISOString()
-				: null,
-			isBanned: foundUser.isBanned,
-			blockedUntil: foundUser.blockedUntil,
-		};
-
-		login(mockToken, mockUser);
-
-		navigate('/dashboard');
 	};
 
 	return (
@@ -125,7 +80,7 @@ export default function LoginPage() {
 			{/* Splash Video */}
 			{splashState !== 'hidden' && (
 				<div
-					className={`fixed inset-0 z-9999 transition-opacity duration-1000 ${
+					className={`hidden md:block fixed inset-0 z-[9999] transition-opacity duration-1000 ${
 						splashState === 'fading' ? 'opacity-0' : 'opacity-100'
 					}`}
 				>

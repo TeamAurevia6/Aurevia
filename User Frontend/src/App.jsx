@@ -1,25 +1,3 @@
-import { Routes, Route } from 'react-router-dom';
-// import { useEffect, useState } from 'react';
-
-import LandingPage from './pages/LandingPage';
-// import LoginPage from './pages/LoginPage';
-import Dashboard from './pages/Dashboard';
-import PrivateRoute from './routes/PrivateRoute';
-import SearchPage from './pages/SearchPage';
-import CreatePostPage from './pages/CreatePostPage';
-// import HelpdeskWidget from './components/helpdesk/HelpdeskWidget';
-// import ChatPage from './pages/ChatPage';
-// import CreateEventPage from './pages/CreateEventPage';
-// import CreatePostPage from './pages/CreatePostPage';
-// import EventDetailsPage from './pages/EventDetailsPage';
-// import EventPage from './pages/EventPage';
-// import MyEventsPage from './pages/MyEventsPage';
-// import NotificationPage from './pages/NotificationPage';
-// import ProfilePage from './pages/ProfilePage';
-// import ProfilePostsPage from './pages/ProfilePostsPage';
-// import SavedPostsPage from './pages/SavedPostsPage';
-// import UserSettingsPage from './pages/SettingsPage';
-
 // import { getToken, getUser } from './services/authService';
 
 // function AuthAwareHelpdesk() {
@@ -71,39 +49,41 @@ import { Routes, Route } from "react-router-dom";
 import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/LoginPage";
 import Dashboard from "./pages/Dashboard";
+import SearchPage from "./pages/SearchPage";
 import EventPage from "./pages/EventPage";
 import EventDetailsPage from "./pages/EventDetailsPage";
 import CreateEventPage from "./pages/CreateEventPage";
 import MyEventsPage from "./pages/MyEventsPage";
+import CreatePostPage from "./pages/CreatePostPage";
+// import NotificationPage from "./pages/NotificationPage";
 // import ProfilePage from "./pages/ProfilePage";
 // import ChatPage from "./pages/ChatPage";
-// import NotificationPage from "./pages/NotificationPage";
 
-import ProtectedRoute from "./components/ProtectedRoute";
 import { EventProvider } from "./context/EventContext";
+import ProtectedRoute from "./routes/ProtectedRoute";
+import PublicRoute from "./routes/PublicRoute";
 
 export default function App() {
-	return (
-		<>
-			<Routes>
-				<Route path='/' element={<LandingPage />} />
-				<Route path='/login' element={<LoginPage />} />
-				<Route path='/dashboard' element={<PrivateRoute><Dashboard /></PrivateRoute>} />
-				{/* <Route path='/search' element={<SearchPage />} /> */}
-				{/* <Route path='/login' element={<LoginPage />} /> */}
-				<Route path='/dashboard' element={<Dashboard />} />
-				<Route path='/search' element={<SearchPage />} />
-				{/* <Route path='/profile/saved' element={<SavedPostsPage />} /> */}
-				{/* <Route path='/profile/:id' element={<ProfilePage />} /> */}
-				{/* <Route
-					path='/profile/:id/posts'
-					element={<ProfilePostsPage />}
   return (
     <EventProvider>
       <Routes>
         {/* Public Routes */}
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/login" element={<LoginPage />} />
+        <Route
+          path="/"
+          element={
+            <PublicRoute>
+              <LandingPage />
+            </PublicRoute>
+          }
+        />
+        <Route
+          path="/login"
+          element={
+            <PublicRoute>
+              <LoginPage />
+            </PublicRoute>
+          }
+        />
 
         {/* Protected General Routes */}
         <Route
@@ -111,6 +91,14 @@ export default function App() {
           element={
             <ProtectedRoute>
               <Dashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/search"
+          element={
+            <ProtectedRoute>
+              <SearchPage />
             </ProtectedRoute>
           }
         />
@@ -154,15 +142,14 @@ export default function App() {
 						</ProtectedRoute>
 					}
 				/> */}
-				<Route path='/create-post' element={<CreatePostPage />} />
-				{/* <Route path='/chats' element={<ChatPage />} /> */}
-				{/* <Route path='/notifications' element={<NotificationPage />} /> */}
-				{/* <Route path='/events' element={<EventPage />} /> */}
-				{/* <Route path='/events/my' element={<MyEventsPage />} /> */}
-				{/* <Route path='/events/:id' element={<EventDetailsPage />} /> */}
-				{/* <Route path='/create-event' element={<CreateEventPage />} /> */}
-				{/* <Route path='/settings' element={<UserSettingsPage />} /> */}
-
+        <Route
+          path="/create-post"
+          element={
+            <ProtectedRoute>
+              <CreatePostPage />
+            </ProtectedRoute>
+          }
+        />
         {/* Protected Alumni-Only Routes */}
         <Route
           path="/create-event"
@@ -182,7 +169,14 @@ export default function App() {
         />
 
         {/* Catch-all route */}
-        <Route path="*" element={<LandingPage />} />
+        <Route
+          path="*"
+          element={
+            <PublicRoute>
+              <LandingPage />
+            </PublicRoute>
+          }
+        />
       </Routes>
     </EventProvider>
   );

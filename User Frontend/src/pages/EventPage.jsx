@@ -1,10 +1,12 @@
 import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useEvents } from "../context/EventContext";
-import Sidebar from "../components/Sidebar";
+import Sidebar from '../components/Dashboard/Sidebar/Sidebar';
+import MobileSidebar from '../components/Dashboard/Sidebar/MobileSidebar';
 import EventHeader from "../components/event/EventHeader";
 import EventListings from "../components/event/EventListings";
 import Toast from "../components/Toast";
+import { getCurrentUser } from '../services/authService';
 
 export default function EventPage() {
   const {
@@ -21,17 +23,7 @@ export default function EventPage() {
   const [activeTab, setActiveTab] = useState(() => {
     return location.state?.activeTab || "all";
   });
-  const [currentUser] = useState(() => {
-    const userStr = localStorage.getItem("user");
-    if (userStr) {
-      try {
-        return JSON.parse(userStr);
-      } catch {
-        return null;
-      }
-    }
-    return null;
-  });
+  const [currentUser] = useState(() => getCurrentUser());
 
   // Load user details and handle state updates
   useEffect(() => {
@@ -66,34 +58,39 @@ export default function EventPage() {
       : filteredEvents.filter((e) => registeredEvents.some((regEvent) => regEvent.id === e.id));
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white flex">
-      {/* Shared Sidebar */}
-      <Sidebar />
+		<div className="min-h-screen bg-gray-50/80">
+			{/* Mobile sidebar + top bar */}
+			<MobileSidebar currentUser={currentUser} />
 
-      {/* Center content */}
-      <div className="flex-grow md:pl-64 flex flex-col min-h-screen">
-        {/* Toast Alerts System */}
-        <Toast />
+			<div className="flex">
+				{/* Left sidebar — desktop */}
+				<Sidebar currentUser={currentUser} />
 
-        <main className="flex-1 p-6 md:p-8 space-y-6 max-w-7xl mx-auto w-full">
-          {/* Top Header Section */}
-          <EventHeader
-            activeTab={activeTab}
-            isAlumni={isAlumni}
-            showSearchFilters={true}
-          />
+				{/* Center content */}
+				<div className="flex-1 min-w-0 pt-16 lg:pt-0">
+					{/* Toast Alerts System */}
+					<Toast />
 
-          {/* Event Listings Feed */}
-          <div className="pt-2">
-            <EventListings
-              events={displayedEvents}
-              loading={loading}
-              isAlumni={isAlumni}
-              isManagementView={false}
-            />
-          </div>
-        </main>
-      </div>
-    </div>
+					<main className="flex-1 p-6 md:p-8 space-y-6 max-w-7xl mx-auto w-full">
+						{/* Top Header Section */}
+						<EventHeader
+							activeTab={activeTab}
+							isAlumni={isAlumni}
+							showSearchFilters={true}
+						/>
+
+						{/* Event Listings Feed */}
+						<div className="pt-2">
+							<EventListings
+								events={displayedEvents}
+								loading={loading}
+								isAlumni={isAlumni}
+								isManagementView={false}
+							/>
+						</div>
+					</main>
+				</div>
+			</div>
+		</div>
   );
 }

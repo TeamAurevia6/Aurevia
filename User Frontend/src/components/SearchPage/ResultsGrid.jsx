@@ -3,7 +3,7 @@ import ProfileCard from "./ProfileCard";
 const ResultsGrid = ({ profiles, loading }) => {
   if (loading) {
     return (
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6">
         {[...Array(6)].map((_, i) => (
           <div
             key={i}
@@ -28,7 +28,7 @@ const ResultsGrid = ({ profiles, loading }) => {
   }
 
   return (
-    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6">
       {profiles.map((profile) => (
         <ProfileCard key={profile.id} profile={profile} />
       ))}
