@@ -7,6 +7,7 @@
 import { DEFAULT_EVENTS } from "../lib/mockEvents";
 import { getToken } from './authService';
 import { MOCK_POSTS, MOCK_COMMENTS, MOCK_MY_EVENTS, MOCK_UPCOMING_EVENTS, MOCK_PROFILE_SUGGESTIONS, MOCK_ALUMNI_SUGGESTIONS } from "@/lib/dashboardMock";
+import { MOCK_NOTIFICATIONS } from "@/lib/mockNotifications";
 
 // ── Helpers ────────────────────────────────────────────────────────
 
@@ -160,6 +161,24 @@ const api = {
 			return { data: MOCK_ALUMNI_SUGGESTIONS.slice(0, 5) };
 		}
 
+		// Notifications
+		if (url === '/api/notifications') {
+			const stored = localStorage.getItem('aurevia_notifications_v2');
+			if (stored) {
+				return { data: JSON.parse(stored) };
+			}
+			// Seed mock data on first access
+			localStorage.setItem('aurevia_notifications_v2', JSON.stringify(MOCK_NOTIFICATIONS));
+			return { data: MOCK_NOTIFICATIONS };
+		}
+
+		if (url === '/api/notifications/unread-count') {
+			const stored = localStorage.getItem('aurevia_notifications_v2');
+			const notifs = stored ? JSON.parse(stored) : MOCK_NOTIFICATIONS;
+			const count = notifs.filter((n) => !n.isRead).length;
+			return { data: { count } };
+		}
+
 		return { data: [] };
 	},
 
@@ -206,6 +225,41 @@ const api = {
 	async patch(url, body) {
 		void authHeaders();
 		await delay(300);
+
+		// Mark all notifications as read
+		if (url === '/api/notifications/mark-all-read') {
+			const stored = localStorage.getItem('aurevia_notifications_v2');
+			if (stored) {
+				const notifs = JSON.parse(stored).map((n) => ({ ...n, isRead: true }));
+				localStorage.setItem('aurevia_notifications_v2', JSON.stringify(notifs));
+			}
+			return { data: { success: true } };
+		}
+
+		// Clear all notifications
+		if (url === '/api/notifications/clear-all') {
+			localStorage.setItem('aurevia_notifications_v2', JSON.stringify([]));
+			return { data: { success: true } };
+		}
+
+		// Mark single notification as read
+		const markReadMatch = url.match(/\/api\/notifications\/(.+)\/read$/);
+		if (markReadMatch) {
+			const notifId = markReadMatch[1];
+			const stored = localStorage.getItem('aurevia_notifications_v2');
+			if (stored) {
+				const notifs = JSON.parse(stored).map((n) =>
+					n._id === notifId ? { ...n, isRead: true } : n
+				);
+				localStorage.setItem('aurevia_notifications_v2', JSON.stringify(notifs));
+			}
+			return { data: { success: true } };
+		}
+
+		// Connection respond (accept/reject)
+		if (url.includes('/connections/respond')) {
+			return { data: { success: true, action: body?.action } };
+		}
 
 		// Pin comment
 		if (url.includes('/pin')) {

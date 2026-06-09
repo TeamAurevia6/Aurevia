@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
 	Home,
@@ -13,6 +13,7 @@ import {
 	X,
 } from 'lucide-react';
 import { logout } from '../../../services/authService';
+import api from '../../../services/api';
 
 const NAV_ITEMS = [
 	{ label: 'Home', icon: Home, path: '/dashboard' },
@@ -29,8 +30,22 @@ const NAV_ITEMS = [
  */
 export default function MobileSidebar({ currentUser }) {
 	const [isOpen, setIsOpen] = useState(false);
+	const [unreadCount, setUnreadCount] = useState(0);
 	const location = useLocation();
 	const navigate = useNavigate();
+
+	// Fetch unread notification count
+	useEffect(() => {
+		const fetchUnread = async () => {
+			try {
+				const res = await api.get('/api/notifications/unread-count');
+				setUnreadCount(res.data?.count || 0);
+			} catch {
+				// Silently fail
+			}
+		};
+		fetchUnread();
+	}, [location.pathname]);
 
 	const handleLogout = () => {
 		logout();
@@ -64,9 +79,13 @@ export default function MobileSidebar({ currentUser }) {
 						className="p-2 rounded-xl hover:bg-gray-100 transition-colors relative"
 					>
 						<Bell className="size-5 text-gray-600" />
-						<span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full" />
+						{unreadCount > 0 && (
+							<span className="absolute -top-0.5 -right-0.5 inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold bg-linear-to-r from-cyan-500 to-blue-500 text-white shadow-sm">
+								{unreadCount > 99 ? '99+' : unreadCount}
+							</span>
+						)}
 					</button>
-					<div className="w-8 h-8 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-white font-bold text-xs">
+					<div className="w-8 h-8 rounded-full bg-linear-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-white font-bold text-xs">
 						{currentUser?.name?.[0] || 'U'}
 					</div>
 				</div>
@@ -75,14 +94,14 @@ export default function MobileSidebar({ currentUser }) {
 			{/* Backdrop overlay */}
 			{isOpen && (
 				<div
-					className="lg:hidden fixed inset-0 z-[60] bg-black/40 backdrop-blur-sm transition-opacity duration-300"
+					className="lg:hidden fixed inset-0 z-60 bg-black/40 backdrop-blur-sm transition-opacity duration-300"
 					onClick={() => setIsOpen(false)}
 				/>
 			)}
 
 			{/* Slide drawer */}
 			<div
-				className={`lg:hidden fixed top-0 left-0 bottom-0 z-[70] w-[280px] bg-white shadow-2xl transform transition-transform duration-300 ease-out ${
+				className={`lg:hidden fixed top-0 left-0 bottom-0 z-70 w-[280px] bg-white shadow-2xl transform transition-transform duration-300 ease-out ${
 					isOpen ? 'translate-x-0' : '-translate-x-full'
 				}`}
 			>
@@ -104,7 +123,7 @@ export default function MobileSidebar({ currentUser }) {
 				{/* User profile */}
 				<div className="px-5 py-4 border-b border-gray-100">
 					<div className="flex items-center gap-3">
-						<div className="w-11 h-11 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-white font-bold text-sm shadow-md">
+						<div className="w-11 h-11 rounded-full bg-linear-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-white font-bold text-sm shadow-md">
 							{currentUser?.name?.[0] || 'U'}
 						</div>
 						<div className="min-w-0">
@@ -130,7 +149,7 @@ export default function MobileSidebar({ currentUser }) {
 								onClick={() => handleNav(item.path)}
 								className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 ${
 									isActive
-										? 'bg-gradient-to-r from-cyan-500/10 to-blue-500/10 text-cyan-700 border border-cyan-200/40'
+										? 'bg-linear-to-r from-cyan-500/10 to-blue-500/10 text-cyan-700 border border-cyan-200/40'
 										: 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
 								}`}
 							>
@@ -140,6 +159,11 @@ export default function MobileSidebar({ currentUser }) {
 									}`}
 								/>
 								<span>{item.label}</span>
+								{item.label === 'Notifications' && unreadCount > 0 && (
+									<span className="ml-auto inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-bold bg-linear-to-r from-cyan-500 to-blue-500 text-white shadow-sm">
+										{unreadCount > 99 ? '99+' : unreadCount}
+									</span>
+								)}
 							</button>
 						);
 					})}

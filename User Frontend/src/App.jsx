@@ -55,7 +55,7 @@ import EventDetailsPage from "./pages/EventDetailsPage";
 import CreateEventPage from "./pages/CreateEventPage";
 import MyEventsPage from "./pages/MyEventsPage";
 import CreatePostPage from "./pages/CreatePostPage";
-// import NotificationPage from "./pages/NotificationPage";
+import NotificationPage from "./pages/NotificationPage";
 // import ProfilePage from "./pages/ProfilePage";
 // import ChatPage from "./pages/ChatPage";
 
@@ -134,14 +134,14 @@ export default function App() {
 						</ProtectedRoute>
 					}
 				/> */}
-        {/* <Route
-					path="/notifications"
-					element={
-						<ProtectedRoute>
-							<NotificationPage />
-						</ProtectedRoute>
-					}
-				/> */}
+        <Route
+          path="/notifications"
+          element={
+            <ProtectedRoute>
+              <NotificationPage />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/create-post"
           element={

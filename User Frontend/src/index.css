@@ -74,3 +74,31 @@
 	background: #9ca3af;
 }
 
+/* Notification animations */
+@keyframes fade-in-up {
+	0% {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+	100% {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+@keyframes pulse-glow {
+	0%, 100% {
+		box-shadow: 0 0 0 0 rgba(6, 182, 212, 0.4);
+	}
+	50% {
+		box-shadow: 0 0 0 4px rgba(6, 182, 212, 0);
+	}
+}
+
+.animate-fade-in-up {
+	animation: fade-in-up 0.3s ease-out forwards;
+}
+
+.animate-pulse-glow {
+	animation: pulse-glow 2s ease-in-out infinite;
+}

@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
 	Home,
@@ -11,6 +12,7 @@ import {
 	PlusSquare,
 } from 'lucide-react';
 import { logout } from '../../../services/authService';
+import api from '../../../services/api';
 
 const NAV_ITEMS = [
 	{ label: 'Home', icon: Home, path: '/dashboard' },
@@ -30,6 +32,23 @@ const NAV_ITEMS = [
 export default function Sidebar({ currentUser }) {
 	const location = useLocation();
 	const navigate = useNavigate();
+	const [unreadCount, setUnreadCount] = useState(0);
+
+	// Fetch unread notification count
+	useEffect(() => {
+		const fetchUnread = async () => {
+			try {
+				const res = await api.get('/api/notifications/unread-count');
+				setUnreadCount(res.data?.count || 0);
+			} catch {
+				// Silently fail
+			}
+		};
+		fetchUnread();
+		// Refresh count when navigating back from notifications
+		const interval = setInterval(fetchUnread, 30000);
+		return () => clearInterval(interval);
+	}, [location.pathname]);
 
 	const handleLogout = () => {
 		logout();
@@ -55,7 +74,7 @@ export default function Sidebar({ currentUser }) {
 			{/* User mini profile */}
 			<div className="px-5 py-4 border-b border-gray-100">
 				<div className="flex items-center gap-3">
-					<div className="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-white font-bold text-sm shadow-md">
+					<div className="w-10 h-10 rounded-full bg-linear-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-white font-bold text-sm shadow-md">
 						{currentUser?.name?.[0] || 'U'}
 					</div>
 					<div className="min-w-0">
@@ -82,7 +101,7 @@ export default function Sidebar({ currentUser }) {
 							key={item.path}
 							onClick={() => navigate(item.path)}
 							className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 group cursor-pointer ${isActive
-								? 'bg-gradient-to-r from-cyan-500/10 to-blue-500/10 text-cyan-700 shadow-sm border border-cyan-200/40'
+								? 'bg-linear-to-r from-cyan-500/10 to-blue-500/10 text-cyan-700 shadow-sm border border-cyan-200/40'
 								: 'text-gray-600 hover:bg-gray-100/80 hover:text-gray-900'
 								}`}
 						>
@@ -91,7 +110,12 @@ export default function Sidebar({ currentUser }) {
 									}`}
 							/>
 							<span>{item.label}</span>
-							{isActive && (
+							{item.label === 'Notifications' && unreadCount > 0 && (
+								<span className="ml-auto inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-bold bg-linear-to-r from-cyan-500 to-blue-500 text-white shadow-sm">
+									{unreadCount > 99 ? '99+' : unreadCount}
+								</span>
+							)}
+							{isActive && item.label !== 'Notifications' && (
 								<span className="ml-auto w-1.5 h-1.5 rounded-full bg-cyan-500" />
 							)}
 						</button>
