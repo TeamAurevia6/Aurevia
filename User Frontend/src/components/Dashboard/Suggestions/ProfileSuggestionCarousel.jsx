@@ -4,7 +4,7 @@ import { Navigation } from 'swiper/modules';
 import {
 	ChevronLeft,
 	ChevronRight,
-	Sparkle,
+	Sparkles,
 } from 'lucide-react';
 
 import SuggestionCard from './SuggestionCard';
@@ -73,7 +73,7 @@ export default function ProfileSuggestionCarousel({ addToast }) {
 				{/* Header */}
 				<div className="flex items-center justify-between mb-6">
 					<div className="flex items-center gap-2">
-						<Sparkle className="size-5 text-sky-500" />
+						<Sparkles className="size-5 text-sky-500" />
 
 						<h3 className="text-lg font-bold text-gray-900">
 							People You May Know
@@ -115,12 +115,12 @@ export default function ProfileSuggestionCarousel({ addToast }) {
 						prevEl: '.profile-swiper-prev',
 						nextEl: '.profile-swiper-next',
 					}}
-					className="!overflow-visible"
+					className="overflow-visible!"
 				>
 					{suggestions.map((profile) => (
 						<SwiperSlide
 							key={profile.id}
-							className="!w-[240px]"
+							className="w-[240px]!"
 						>
 							<SuggestionCard
 								profile={profile}

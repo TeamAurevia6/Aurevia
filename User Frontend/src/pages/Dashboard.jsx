@@ -31,17 +31,17 @@ export default function Dashboard() {
 	if (!currentUser) return null;
 
 	return (
-		<div className="min-h-screen bg-gray-50/80">
+		<div className='min-h-screen bg-gray-50/80'>
 			{/* Mobile sidebar + top bar */}
 			<MobileSidebar currentUser={currentUser} />
 
-			<div className="flex">
+			<div className='flex'>
 				{/* Left sidebar — desktop */}
 				<Sidebar currentUser={currentUser} />
 
 				{/* Center feed */}
-				<main className="flex-1 min-w-0 pt-16 lg:pt-0">
-					<div className="max-w-2xl mx-auto px-4 py-6">
+				<main className='flex-1 min-w-0 pt-16 lg:pt-0 bg-linear-to-br from-[#83c8f5]/65 via-[#eff4f9]/85 to-[#83c8f5]/65'>
+					<div className='max-w-2xl mx-auto px-4 py-6'>
 						<Feed currentUser={currentUser} addToast={addToast} />
 					</div>
 				</main>

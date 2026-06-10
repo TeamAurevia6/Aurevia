@@ -72,7 +72,7 @@ export default function About() {
 					</div>
 
 					<div className='relative'>
-						<div className='relative z-10' data-aos='fade-left'>
+						<div className='relative z-10' /*data-aos='fade-left'*/>
 							<h2 className='text-3xl md:text-5xl font-bold text-[#021263] mb-6'>
 								Bridging the Gap
 								<br />

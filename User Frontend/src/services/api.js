@@ -8,6 +8,21 @@ import { DEFAULT_EVENTS } from "../lib/mockEvents";
 import { getToken } from './authService';
 import { MOCK_POSTS, MOCK_COMMENTS, MOCK_MY_EVENTS, MOCK_UPCOMING_EVENTS, MOCK_PROFILE_SUGGESTIONS, MOCK_ALUMNI_SUGGESTIONS } from "@/lib/dashboardMock";
 import { MOCK_NOTIFICATIONS } from "@/lib/mockNotifications";
+import axios from 'axios';
+
+// Chat API Axios configuration
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const chatAxios = axios.create({
+	baseURL: `${API_URL}/api/chats`,
+});
+
+chatAxios.interceptors.request.use((config) => {
+	const token = getToken();
+	if (token) {
+		config.headers.Authorization = `Bearer ${token}`;
+	}
+	return config;
+});
 
 // ── Helpers ────────────────────────────────────────────────────────
 
@@ -523,6 +538,37 @@ const api = {
 					resolve({ success: true, notification: newNotif });
 				}, 100);
 			});
+		},
+	},
+
+	chats: {
+		getMessages: async (userId) => {
+			const res = await chatAxios.get(`/${userId}/messages`);
+			return res.data;
+		},
+		sendMessage: async (payload) => {
+			const res = await chatAxios.post('/message', payload);
+			return res.data;
+		},
+		markSeen: async (userId) => {
+			const res = await chatAxios.patch(`/${userId}/mark-seen`);
+			return res.data;
+		},
+		readAll: async () => {
+			const res = await chatAxios.patch('/read-all');
+			return res.data;
+		},
+		mute: async () => {
+			const res = await chatAxios.patch('/mute');
+			return res.data;
+		},
+		getConversations: async () => {
+			const res = await chatAxios.get('/conversations');
+			return res.data;
+		},
+		getUnreadCount: async () => {
+			const res = await chatAxios.get('/unread-count');
+			return res.data;
 		},
 	},
 };

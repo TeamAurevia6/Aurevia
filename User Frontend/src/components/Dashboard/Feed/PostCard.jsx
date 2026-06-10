@@ -90,66 +90,90 @@ export default function PostCard({
 		: '?';
 
 	return (
-		<article className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-visible hover:shadow-md transition-shadow duration-300">
+		<article className=' rounded-2xl shadow-sm border  overflow-visible  transition-shadow duration-300 bg-white/70 backdrop-blur-xl border-cyan-200/40 hover:bg-white/80 hover:shadow-lg'>
 			{/* Header */}
-			<div className="flex items-start justify-between px-5 pt-5 pb-3">
-				<div className="flex items-center gap-3 min-w-0">
+			<div className='flex items-start justify-between px-5 pt-5 pb-3'>
+				<div className='flex items-center gap-3 min-w-0'>
 					{/* Avatar */}
 					{post.user?.avatar ? (
 						<img
 							src={post.user.avatar}
 							alt={post.user.name}
-							className="w-11 h-11 rounded-full object-cover ring-2 ring-gray-100"
+							className='w-11 h-11 rounded-full object-cover ring-2 ring-gray-100'
 						/>
 					) : (
-						<div className="w-11 h-11 rounded-full bg-gradient-to-br from-violet-400 to-indigo-600 flex items-center justify-center text-white font-semibold text-sm ring-2 ring-gray-100 shrink-0">
+						<div className='w-11 h-11 rounded-full bg-gradient-to-br from-violet-400 to-indigo-600 flex items-center justify-center text-white font-semibold text-sm ring-2 ring-gray-100 shrink-0'>
 							{initials}
 						</div>
 					)}
 
-					<div className="min-w-0">
-						<h3 className="text-sm font-semibold text-gray-900 truncate">
+					<div className='min-w-0'>
+						<h3 className='text-sm font-semibold text-gray-900 truncate'>
 							{post.user?.name}
 						</h3>
-						<p className="text-xs text-gray-500 truncate">
+						<p className='text-xs text-gray-500 truncate'>
 							{post.user?.bio || post.user?.designation}
 						</p>
-						<p className="text-[11px] text-gray-400 mt-0.5">
+						<p className='text-[11px] text-gray-400 mt-0.5'>
 							{post.createdAt}
 						</p>
 					</div>
 				</div>
 
 				{/* Top right action */}
-				<div className="relative shrink-0 ml-2" ref={menuRef}>
+				<div className='relative shrink-0 ml-2' ref={menuRef}>
 					{synced ? (
 						<>
 							<button
 								onClick={() => setShowMenu(!showMenu)}
-								className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
-								aria-label="Post options"
+								className='p-1.5 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer'
+								aria-label='Post options'
 							>
-								<MoreHorizontal className="size-5 text-gray-400" />
+								<MoreHorizontal className='size-5 text-gray-400' />
 							</button>
 
 							{showMenu && (
-								<div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-1.5 z-20 animate-in fade-in slide-in-from-top-2 duration-200">
+								<div className='absolute right-0 top-full mt-1 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-1.5 z-20 animate-in fade-in slide-in-from-top-2 duration-200'>
 									{[
-										{ action: 'save', icon: Bookmark, label: 'Save' },
-										{ action: 'not-interested', icon: EyeOff, label: 'Not Interested' },
-										{ action: 'report', icon: Flag, label: 'Report' },
-										{ action: 'block', icon: Ban, label: 'Block' },
-										{ action: 'unsync', icon: UserMinus, label: 'Unsync' },
+										{
+											action: 'save',
+											icon: Bookmark,
+											label: 'Save',
+										},
+										{
+											action: 'not-interested',
+											icon: EyeOff,
+											label: 'Not Interested',
+										},
+										{
+											action: 'report',
+											icon: Flag,
+											label: 'Report',
+										},
+										{
+											action: 'block',
+											icon: Ban,
+											label: 'Block',
+										},
+										{
+											action: 'unsync',
+											icon: UserMinus,
+											label: 'Unsync',
+										},
 									].map((item) => (
 										<button
 											key={item.action}
-											onClick={() => handleMenuAction(item.action)}
-											className={`w-full flex items-center gap-3 px-4 py-2 text-sm hover:bg-gray-50 transition-colors cursor-pointer ${item.action === 'block' || item.action === 'report'
+											onClick={() =>
+												handleMenuAction(item.action)
+											}
+											className={`w-full flex items-center gap-3 px-4 py-2 text-sm hover:bg-gray-50 transition-colors cursor-pointer ${
+												item.action === 'block' ||
+												item.action === 'report'
 													? 'text-red-500 hover:bg-red-50'
 													: 'text-gray-700'
-												}`}
+											}`}
 										>
-											<item.icon className="size-4" />
+											<item.icon className='size-4' />
 											<span>{item.label}</span>
 										</button>
 									))}
@@ -159,9 +183,9 @@ export default function PostCard({
 					) : (
 						<button
 							onClick={handleSync}
-							className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-cyan-600 bg-cyan-50 hover:bg-cyan-100 rounded-lg transition-colors cursor-pointer"
+							className='flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-cyan-600 bg-cyan-50 hover:bg-cyan-100 rounded-lg transition-colors cursor-pointer'
 						>
-							<UserPlus className="size-3.5" />
+							<UserPlus className='size-3.5' />
 							Sync
 						</button>
 					)}
@@ -169,21 +193,21 @@ export default function PostCard({
 			</div>
 
 			{/* Content */}
-			<div className="px-5 pb-3">
-				<p className="text-sm text-gray-800 leading-relaxed whitespace-pre-wrap">
+			<div className='px-5 pb-3'>
+				<p className='text-sm text-gray-800 leading-relaxed whitespace-pre-wrap'>
 					{post.content}
 				</p>
 				{post.image && (
 					<img
 						src={post.image}
-						alt="Post"
-						className="mt-3 rounded-xl w-full max-h-96 object-cover"
+						alt='Post'
+						className='mt-3 rounded-xl w-full max-h-96 object-cover'
 					/>
 				)}
 			</div>
 
 			{/* Stats */}
-			<div className="flex items-center justify-between px-5 py-2 text-xs text-gray-400 border-t border-gray-50">
+			<div className='flex items-center justify-between px-5 py-2 text-xs text-gray-400 border-t border-gray-50'>
 				<span>
 					{likeCount} {likeCount === 1 ? 'like' : 'likes'}
 				</span>
@@ -191,32 +215,34 @@ export default function PostCard({
 			</div>
 
 			{/* Action buttons */}
-			<div className="flex items-center border-t border-gray-100">
+			<div className='flex items-center border-t border-gray-100'>
 				<button
 					onClick={handleLike}
-					className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium transition-all duration-200 hover:bg-gray-50 cursor-pointer ${liked ? 'text-red-500' : 'text-gray-500'
-						}`}
+					className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium transition-all duration-200 hover:bg-gray-50 cursor-pointer ${
+						liked ? 'text-red-500' : 'text-gray-500'
+					}`}
 				>
 					<Heart
-						className={`size-[18px] transition-transform duration-200 ${liked ? 'fill-red-500 scale-110' : ''
-							}`}
+						className={`size-[18px] transition-transform duration-200 ${
+							liked ? 'fill-red-500 scale-110' : ''
+						}`}
 					/>
 					<span>Like</span>
 				</button>
 
 				<button
 					onClick={() => onOpenComments?.(post)}
-					className="flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium text-gray-500 hover:bg-gray-50 hover:text-cyan-600 transition-all duration-200 cursor-pointer"
+					className='flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium text-gray-500 hover:bg-gray-50 hover:text-cyan-600 transition-all duration-200 cursor-pointer'
 				>
-					<MessageCircle className="size-[18px]" />
+					<MessageCircle className='size-[18px]' />
 					<span>Comment</span>
 				</button>
 
 				<button
 					onClick={() => addToast?.('Share link copied!', 'success')}
-					className="flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium text-gray-500 hover:bg-gray-50 hover:text-blue-600 transition-all duration-200 cursor-pointer"
+					className='flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium text-gray-500 hover:bg-gray-50 hover:text-blue-600 transition-all duration-200 cursor-pointer'
 				>
-					<Share2 className="size-[18px]" />
+					<Share2 className='size-[18px]' />
 					<span>Share</span>
 				</button>
 			</div>

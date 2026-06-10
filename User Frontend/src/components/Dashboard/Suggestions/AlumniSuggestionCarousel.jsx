@@ -44,14 +44,14 @@ export default function AlumniSuggestionCarousel({ addToast }) {
 
 	if (loading) {
 		return (
-			<div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-6">
-				<div className="h-4 bg-gray-200 rounded w-1/3 mb-6 animate-pulse" />
+			<div className='bg-white rounded-3xl shadow-sm border border-gray-100 p-6'>
+				<div className='h-4 rounded w-1/3 mb-6 animate-pulse bg-white/70 backdrop-blur-xl border-cyan-200/40 shadow-sm hover:bg-white/80 hover:shadow-lg' />
 
-				<div className="flex gap-6 overflow-hidden">
+				<div className='flex gap-6 overflow-hidden'>
 					{[1, 2, 3, 4].map((item) => (
 						<div
 							key={item}
-							className="w-[240px] h-[410px] rounded-3xl bg-gray-100 animate-pulse shrink-0"
+							className='w-[240px] h-[410px] rounded-3xl bg-gray-100 animate-pulse shrink-0'
 						/>
 					))}
 				</div>
@@ -109,12 +109,12 @@ export default function AlumniSuggestionCarousel({ addToast }) {
 						prevEl: '.alumni-swiper-prev',
 						nextEl: '.alumni-swiper-next',
 					}}
-					className="!overflow-visible"
+					className="overflow-visible!"
 				>
 					{suggestions.map((profile) => (
 						<SwiperSlide
 							key={profile.id}
-							className="!w-[240px]"
+							className="w-[240px]!"
 						>
 							<SuggestionCard
 								profile={profile}

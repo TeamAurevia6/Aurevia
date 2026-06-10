@@ -6,14 +6,16 @@ import {
 	MessageCircle,
 	Bell,
 	Calendar,
+	PlusSquare,
 	User,
 	Settings,
 	LogOut,
 	Menu,
 	X,
 } from 'lucide-react';
-import { logout } from '../../../services/authService';
+import { logout, getCurrentUser } from '../../../services/authService';
 import api from '../../../services/api';
+import { initSocket, disconnectSocket } from '../../../socket/socket';
 
 const NAV_ITEMS = [
 	{ label: 'Home', icon: Home, path: '/dashboard' },
@@ -21,6 +23,7 @@ const NAV_ITEMS = [
 	{ label: 'Chats', icon: MessageCircle, path: '/chats' },
 	{ label: 'Notifications', icon: Bell, path: '/notifications' },
 	{ label: 'Events', icon: Calendar, path: '/events' },
+	{ label: 'Create Post', icon: PlusSquare, path: '/create-post' },
 	{ label: 'Profile', icon: User, path: '/profile/me' },
 	{ label: 'Settings', icon: Settings, path: '/settings' },
 ];
@@ -31,6 +34,7 @@ const NAV_ITEMS = [
 export default function MobileSidebar({ currentUser }) {
 	const [isOpen, setIsOpen] = useState(false);
 	const [unreadCount, setUnreadCount] = useState(0);
+	const [unreadChatCount, setUnreadChatCount] = useState(0);
 	const location = useLocation();
 	const navigate = useNavigate();
 
@@ -47,7 +51,60 @@ export default function MobileSidebar({ currentUser }) {
 		fetchUnread();
 	}, [location.pathname]);
 
+	// Fetch unread chat count
+	useEffect(() => {
+		const fetchUnreadChat = async () => {
+			try {
+				const data = await api.chats.getUnreadCount();
+				setUnreadChatCount(data?.count || 0);
+			} catch {
+				// Silently fail
+			}
+		};
+		fetchUnreadChat();
+	}, [location.pathname]);
+
+	// Listen to Socket.io events for real-time unread chat count changes
+	useEffect(() => {
+		const user = getCurrentUser();
+		if (!user) return;
+
+		const socketClient = initSocket(user.id);
+
+		const handleNewMessage = (msg) => {
+			if (msg.receiverId.toString() === user.id.toString()) {
+				// Delay slightly to let the active ChatPage mark it seen if open
+				setTimeout(async () => {
+					try {
+						const data = await api.chats.getUnreadCount();
+						setUnreadChatCount(data?.count || 0);
+					} catch {}
+				}, 100);
+			}
+		};
+
+		const handleReadReceipt = (data) => {
+			if (data.receiverId.toString() === user.id.toString()) {
+				setTimeout(async () => {
+					try {
+						const data = await api.chats.getUnreadCount();
+						setUnreadChatCount(data?.count || 0);
+					} catch {}
+				}, 100);
+			}
+		};
+
+		socketClient.on("message", handleNewMessage);
+		socketClient.on("read-receipt", handleReadReceipt);
+
+		return () => {
+			socketClient.off("message", handleNewMessage);
+			socketClient.off("read-receipt", handleReadReceipt);
+		};
+	}, []);
+
 	const handleLogout = () => {
+		disconnectSocket();
 		logout();
 		navigate('/login');
 	};
@@ -162,6 +219,11 @@ export default function MobileSidebar({ currentUser }) {
 								{item.label === 'Notifications' && unreadCount > 0 && (
 									<span className="ml-auto inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-bold bg-linear-to-r from-cyan-500 to-blue-500 text-white shadow-sm">
 										{unreadCount > 99 ? '99+' : unreadCount}
+									</span>
+								)}
+								{item.label === 'Chats' && unreadChatCount > 0 && (
+									<span className="ml-auto inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-bold bg-linear-to-r from-cyan-500 to-blue-500 text-white shadow-sm">
+										{unreadChatCount > 99 ? '99+' : unreadChatCount}
 									</span>
 								)}
 							</button>

@@ -11,8 +11,9 @@ import {
 	LogOut,
 	PlusSquare,
 } from 'lucide-react';
-import { logout } from '../../../services/authService';
+import { logout, getCurrentUser } from '../../../services/authService';
 import api from '../../../services/api';
+import { initSocket, disconnectSocket } from '../../../socket/socket';
 
 const NAV_ITEMS = [
 	{ label: 'Home', icon: Home, path: '/dashboard' },
@@ -33,6 +34,7 @@ export default function Sidebar({ currentUser }) {
 	const location = useLocation();
 	const navigate = useNavigate();
 	const [unreadCount, setUnreadCount] = useState(0);
+	const [unreadChatCount, setUnreadChatCount] = useState(0);
 
 	// Fetch unread notification count
 	useEffect(() => {
@@ -50,7 +52,60 @@ export default function Sidebar({ currentUser }) {
 		return () => clearInterval(interval);
 	}, [location.pathname]);
 
+	// Fetch unread chat count on load and location change
+	useEffect(() => {
+		const fetchUnreadChat = async () => {
+			try {
+				const data = await api.chats.getUnreadCount();
+				setUnreadChatCount(data?.count || 0);
+			} catch {
+				// Silently fail
+			}
+		};
+		fetchUnreadChat();
+	}, [location.pathname]);
+
+	// Listen to Socket.io events for real-time unread chat count changes
+	useEffect(() => {
+		const user = getCurrentUser();
+		if (!user) return;
+
+		const socketClient = initSocket(user.id);
+
+		const handleNewMessage = (msg) => {
+			if (msg.receiverId.toString() === user.id.toString()) {
+				// Delay slightly to let the active ChatPage mark it seen if open
+				setTimeout(async () => {
+					try {
+						const data = await api.chats.getUnreadCount();
+						setUnreadChatCount(data?.count || 0);
+					} catch {}
+				}, 100);
+			}
+		};
+
+		const handleReadReceipt = (data) => {
+			if (data.receiverId.toString() === user.id.toString()) {
+				setTimeout(async () => {
+					try {
+						const data = await api.chats.getUnreadCount();
+						setUnreadChatCount(data?.count || 0);
+					} catch {}
+				}, 100);
+			}
+		};
+
+		socketClient.on("message", handleNewMessage);
+		socketClient.on("read-receipt", handleReadReceipt);
+
+		return () => {
+			socketClient.off("message", handleNewMessage);
+			socketClient.off("read-receipt", handleReadReceipt);
+		};
+	}, []);
+
 	const handleLogout = () => {
+		disconnectSocket();
 		logout();
 		navigate('/login');
 	};
@@ -115,7 +170,12 @@ export default function Sidebar({ currentUser }) {
 									{unreadCount > 99 ? '99+' : unreadCount}
 								</span>
 							)}
-							{isActive && item.label !== 'Notifications' && (
+							{item.label === 'Chats' && unreadChatCount > 0 && (
+								<span className="ml-auto inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-bold bg-linear-to-r from-cyan-500 to-blue-500 text-white shadow-sm">
+									{unreadChatCount > 99 ? '99+' : unreadChatCount}
+								</span>
+							)}
+							{isActive && item.label !== 'Notifications' && item.label !== 'Chats' && (
 								<span className="ml-auto w-1.5 h-1.5 rounded-full bg-cyan-500" />
 							)}
 						</button>
@@ -124,7 +184,7 @@ export default function Sidebar({ currentUser }) {
 			</nav>
 
 			{/* Logout */}
-			<div className="px-3 py-4 border-t border-gray-100 mt-auto">
+			<div className="px-3 py-10 border-t border-gray-100 mt-auto">
 				<button
 					onClick={handleLogout}
 					className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-red-500 hover:bg-red-50 hover:text-red-600 transition-all duration-200 group cursor-pointer"

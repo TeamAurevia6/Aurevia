@@ -80,7 +80,7 @@ export default function LoginPage() {
 			{/* Splash Video */}
 			{splashState !== 'hidden' && (
 				<div
-					className={`hidden md:block fixed inset-0 z-[9999] transition-opacity duration-1000 ${
+					className={`hidden md:block fixed inset-0 z-9999 transition-opacity duration-1000 ${
 						splashState === 'fading' ? 'opacity-0' : 'opacity-100'
 					}`}
 				>
