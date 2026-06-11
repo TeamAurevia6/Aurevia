@@ -6,11 +6,14 @@ import {
 	MoreHorizontal,
 	UserPlus,
 	Bookmark,
+	BookmarkX,
 	EyeOff,
 	Flag,
 	Ban,
 	UserMinus,
+	Clock,
 } from 'lucide-react';
+import api from '../../../services/api';
 
 /**
  * PostCard — renders a single post in the feed.
@@ -32,8 +35,41 @@ export default function PostCard({
 	const [liked, setLiked] = useState(false);
 	const [likeCount, setLikeCount] = useState(post.likes || 0);
 	const [showMenu, setShowMenu] = useState(false);
-	const [synced, setSynced] = useState(post.user?.isFollowed || false);
+	const authorId = post.user?.id || post.user?._id || post.userId;
+	const getStatusKey = () => currentUser && authorId ? `aurevia_conn_${currentUser.id}_${authorId}` : null;
+
+	const [connStatus, setConnStatus] = useState(() => {
+		const key = currentUser && authorId ? `aurevia_conn_${currentUser.id}_${authorId}` : null;
+		if (key) {
+			const stored = localStorage.getItem(key);
+			if (stored) return stored;
+		}
+		if (authorId) {
+			const idStr = authorId.toString();
+			if (idStr === '102') return 'requested';
+			if (idStr === '104' || idStr === '101' || idStr === '108') return 'connected';
+		}
+		return post.user?.isFollowed ? 'connected' : 'none';
+	});
+
+	const [isSaved, setIsSaved] = useState(() => {
+		try {
+			const savedIds = JSON.parse(localStorage.getItem("aurevia_saved_posts") || "[]");
+			return savedIds.includes(post.id?.toString());
+		} catch (e) {
+			return false;
+		}
+	});
 	const menuRef = useRef(null);
+
+	useEffect(() => {
+		try {
+			const savedIds = JSON.parse(localStorage.getItem("aurevia_saved_posts") || "[]");
+			setIsSaved(savedIds.includes(post.id?.toString()));
+		} catch (e) {
+			setIsSaved(false);
+		}
+	}, [post.id]);
 
 	// Close menu on outside click
 	useEffect(() => {
@@ -46,22 +82,83 @@ export default function PostCard({
 		return () => document.removeEventListener('mousedown', handler);
 	}, [showMenu]);
 
+	// Listen for connection changes
+	useEffect(() => {
+		const updateStatus = () => {
+			const key = getStatusKey();
+			if (key) {
+				const stored = localStorage.getItem(key);
+				if (stored) {
+					setConnStatus(stored);
+					return;
+				}
+			}
+			if (authorId) {
+				const idStr = authorId.toString();
+				if (idStr === '102') {
+					setConnStatus('requested');
+					return;
+				}
+				if (idStr === '104' || idStr === '101' || idStr === '108') {
+					setConnStatus('connected');
+					return;
+				}
+			}
+			setConnStatus(post.user?.isFollowed ? 'connected' : 'none');
+		};
+
+		updateStatus();
+
+		window.addEventListener('aurevia_connection_change', updateStatus);
+		return () => {
+			window.removeEventListener('aurevia_connection_change', updateStatus);
+		};
+	}, [authorId, currentUser, post.user?.isFollowed]);
+
 	const handleLike = () => {
 		setLiked((prev) => !prev);
 		setLikeCount((prev) => (liked ? prev - 1 : prev + 1));
 	};
 
-	const handleSync = () => {
-		setSynced(true);
-		onSync?.(post.user?._id);
-		addToast?.('Sync request sent!', 'success');
+	const handleSync = async () => {
+		try {
+			await api.post('/api/connections/request', { receiverId: authorId });
+			const key = getStatusKey();
+			if (key) {
+				localStorage.setItem(key, 'requested');
+			}
+			setConnStatus('requested');
+			addToast?.('Sync request sent!', 'success');
+			window.dispatchEvent(new Event('aurevia_connection_change'));
+			onSync?.(authorId);
+		} catch (err) {
+			console.error('Error sending sync request:', err);
+			addToast?.('Failed to send request', 'error');
+		}
 	};
 
-	const handleMenuAction = (action) => {
+	const handleMenuAction = async (action) => {
 		setShowMenu(false);
 		switch (action) {
 			case 'save':
-				addToast?.('Post saved', 'success');
+				try {
+					await api.post('/api/posts/save', { postId: post.id });
+					setIsSaved(true);
+					addToast?.('Post saved', 'success');
+				} catch (err) {
+					console.error('Error saving post:', err);
+					addToast?.('Failed to save post', 'error');
+				}
+				break;
+			case 'unsave':
+				try {
+					await api.delete(`/api/posts/unsave/${post.id}`);
+					setIsSaved(false);
+					addToast?.('Post removed from saved', 'success');
+				} catch (err) {
+					console.error('Error unsaving post:', err);
+					addToast?.('Failed to remove post from saved', 'error');
+				}
 				break;
 			case 'not-interested':
 				addToast?.("We'll show fewer posts like this", 'info');
@@ -70,11 +167,32 @@ export default function PostCard({
 				addToast?.('Post reported', 'info');
 				break;
 			case 'block':
-				addToast?.('User blocked', 'info');
+				try {
+					const key = getStatusKey();
+					if (key) {
+						localStorage.setItem(key, 'blocked');
+					}
+					setConnStatus('none');
+					addToast?.('User blocked', 'info');
+					window.dispatchEvent(new Event('aurevia_connection_change'));
+				} catch (err) {
+					console.error('Error blocking user:', err);
+				}
 				break;
 			case 'unsync':
-				setSynced(false);
-				addToast?.('Unsynced successfully', 'info');
+				try {
+					await api.post('/api/connections/respond', { senderId: authorId, action: 'unsync' });
+					const key = getStatusKey();
+					if (key) {
+						localStorage.setItem(key, 'none');
+					}
+					setConnStatus('none');
+					addToast?.('Unsynced successfully', 'info');
+					window.dispatchEvent(new Event('aurevia_connection_change'));
+				} catch (err) {
+					console.error('Error unsyncing:', err);
+					addToast?.('Failed to unsync', 'error');
+				}
 				break;
 			default:
 				break;
@@ -88,6 +206,10 @@ export default function PostCard({
 			.join('')
 			.slice(0, 2)
 		: '?';
+
+	const isOwnPost = post.userId?.toString() === currentUser?.id?.toString() || 
+					   post.user?.id?.toString() === currentUser?.id?.toString() || 
+					   post.user?._id?.toString() === currentUser?.id?.toString();
 
 	return (
 		<article className=' rounded-2xl shadow-sm border  overflow-visible  transition-shadow duration-300 bg-white/70 backdrop-blur-xl border-cyan-200/40 hover:bg-white/80 hover:shadow-lg'>
@@ -122,7 +244,33 @@ export default function PostCard({
 
 				{/* Top right action */}
 				<div className='relative shrink-0 ml-2' ref={menuRef}>
-					{synced ? (
+					{isOwnPost ? (
+						<>
+							<button
+								onClick={() => setShowMenu(!showMenu)}
+								className='p-1.5 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer'
+								aria-label='Post options'
+							>
+								<MoreHorizontal className='size-5 text-gray-400' />
+							</button>
+
+							{showMenu && (
+								<div className='absolute right-0 top-full mt-1 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-1.5 z-20 animate-in fade-in slide-in-from-top-2 duration-200'>
+									<button
+										onClick={() => {
+											const postUrl = `${window.location.origin}/post/${post.id}`;
+											navigator.clipboard.writeText(postUrl)
+												.then(() => addToast?.('Post link copied!', 'success'));
+											setShowMenu(false);
+										}}
+										className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer text-left font-medium"
+									>
+										<span>Copy Post Link</span>
+									</button>
+								</div>
+							)}
+						</>
+					) : connStatus === 'connected' ? (
 						<>
 							<button
 								onClick={() => setShowMenu(!showMenu)}
@@ -135,11 +283,17 @@ export default function PostCard({
 							{showMenu && (
 								<div className='absolute right-0 top-full mt-1 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-1.5 z-20 animate-in fade-in slide-in-from-top-2 duration-200'>
 									{[
-										{
-											action: 'save',
-											icon: Bookmark,
-											label: 'Save',
-										},
+										isSaved
+											? {
+													action: 'unsave',
+													icon: BookmarkX,
+													label: 'Unsave',
+											  }
+											: {
+													action: 'save',
+													icon: Bookmark,
+													label: 'Save',
+											  },
 										{
 											action: 'not-interested',
 											icon: EyeOff,
@@ -180,13 +334,21 @@ export default function PostCard({
 								</div>
 							)}
 						</>
+					) : connStatus === 'requested' ? (
+						<button
+							disabled
+							className='flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-400 bg-gray-50 border border-gray-200 rounded-lg cursor-not-allowed'
+						>
+							<Clock className='size-3.5' />
+							Requested
+						</button>
 					) : (
 						<button
 							onClick={handleSync}
 							className='flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-cyan-600 bg-cyan-50 hover:bg-cyan-100 rounded-lg transition-colors cursor-pointer'
 						>
 							<UserPlus className='size-3.5' />
-							Sync
+							+sync
 						</button>
 					)}
 				</div>

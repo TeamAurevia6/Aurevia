@@ -35,6 +35,10 @@ export default function CreatePostPage() {
 
 	// Mock check for existing queued post
 	const [hasQueuedPost] = useState(() => {
+		try {
+			const posts = JSON.parse(localStorage.getItem('aurevia_posts') || '[]');
+			if (posts.some(p => p.isScheduled)) return true;
+		} catch (e) {}
 		const user = JSON.parse(localStorage.getItem('ac_user') || '{}');
 		return !!user.hasScheduledPost;
 	});
@@ -122,7 +126,10 @@ export default function CreatePostPage() {
 		try {
 			const postData = {
 				id: `p_${Date.now()}`,
+				userId: user?.id,
 				user: {
+					_id: user?.id,
+					id: user?.id,
 					name: user?.name || 'You',
 					avatar: user?.avatar,
 					bio:
@@ -248,6 +255,10 @@ export default function CreatePostPage() {
 									isScheduled={isScheduled}
 									scheduledAt={scheduledAt}
 									onToggle={() => {
+										if (hasQueuedPost) {
+											toast.error('You already have a scheduled post.');
+											return;
+										}
 										setIsScheduled(!isScheduled);
 										setError('');
 									}}

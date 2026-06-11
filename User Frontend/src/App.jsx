@@ -57,7 +57,9 @@ import MyEventsPage from "./pages/MyEventsPage";
 import CreatePostPage from "./pages/CreatePostPage";
 import NotificationPage from "./pages/NotificationPage";
 import ChatPage from "./pages/ChatPage";
-// import ProfilePage from "./pages/ProfilePage";
+import ProfilePage from "./pages/ProfilePage";
+import ProfilePostsPage from "./pages/ProfilePostsPage";
+import SavedPostsPage from "./pages/SavedPostsPage";
 
 import { EventProvider } from "./context/EventContext";
 import ProtectedRoute from "./routes/ProtectedRoute";
@@ -118,16 +120,40 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-        {/* <Route
-					path="/profile/:id"
-					element={
-						<ProtectedRoute>
-							<ProfilePage />
-						</ProtectedRoute>
-					}
-				/> */}
+        <Route
+          path="/profile/:id"
+          element={
+            <ProtectedRoute>
+              <ProfilePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/profile/:id/posts"
+          element={
+            <ProtectedRoute>
+              <ProfilePostsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/profile/saved"
+          element={
+            <ProtectedRoute>
+              <SavedPostsPage />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/chats"
+          element={
+            <ProtectedRoute>
+              <ChatPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/chat"
           element={
             <ProtectedRoute>
               <ChatPage />

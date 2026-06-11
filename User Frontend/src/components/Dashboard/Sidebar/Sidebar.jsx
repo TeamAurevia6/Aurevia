@@ -148,13 +148,20 @@ export default function Sidebar({ currentUser }) {
 				{NAV_ITEMS.map((item) => {
 					const isActive =
 						location.pathname === item.path ||
-						(item.path === '/dashboard' && location.pathname === '/dashboard');
+						(item.path === '/dashboard' && location.pathname === '/dashboard') ||
+						(item.label === 'Profile' && (location.pathname === `/profile/${currentUser?.id}` || location.pathname.startsWith(`/profile/${currentUser?.id}/`)));
 					const Icon = item.icon;
 
 					return (
 						<button
 							key={item.path}
-							onClick={() => navigate(item.path)}
+							onClick={() => {
+								if (item.label === 'Profile' && currentUser?.id) {
+									navigate(`/profile/${currentUser.id}`);
+								} else {
+									navigate(item.path);
+								}
+							}}
 							className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 group cursor-pointer ${isActive
 								? 'bg-linear-to-r from-cyan-500/10 to-blue-500/10 text-cyan-700 shadow-sm border border-cyan-200/40'
 								: 'text-gray-600 hover:bg-gray-100/80 hover:text-gray-900'

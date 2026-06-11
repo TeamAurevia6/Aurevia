@@ -197,13 +197,15 @@ export default function MobileSidebar({ currentUser }) {
 				{/* Nav items */}
 				<nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
 					{NAV_ITEMS.map((item) => {
-						const isActive = location.pathname === item.path;
+						const isActive =
+							location.pathname === item.path ||
+							(item.label === 'Profile' && (location.pathname === `/profile/${currentUser?.id}` || location.pathname.startsWith(`/profile/${currentUser?.id}/`)));
 						const Icon = item.icon;
 
 						return (
 							<button
 								key={item.path}
-								onClick={() => handleNav(item.path)}
+								onClick={() => handleNav(item.label === 'Profile' && currentUser?.id ? `/profile/${currentUser.id}` : item.path)}
 								className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 ${
 									isActive
 										? 'bg-linear-to-r from-cyan-500/10 to-blue-500/10 text-cyan-700 border border-cyan-200/40'
