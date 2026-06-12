@@ -22,6 +22,7 @@ export const mockUsers = [
 		designation: 'UX Director',
 		company: 'Airbnb',
 		role: 'Alumni',
+		blocked: true,
 	},
 	{
 		id: '103',
@@ -38,6 +39,7 @@ export const mockUsers = [
 		designation: 'Data Scientist',
 		company: 'Netflix',
 		role: 'Alumni',
+		blocked: true,
 	},
 	{
 		id: '105',

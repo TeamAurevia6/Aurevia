@@ -41,7 +41,7 @@ export default function MyEventsPreview() {
 	if (!events.length) return null;
 
 	return (
-		<div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+		<div className="bg-white/70 backdrop-blur-xl rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
 			{/* Header */}
 			<div className="px-5 py-4 border-b border-gray-50">
 				<div className="flex items-center gap-2">

@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import CommentList from './CommentList';
 import CommentInput from './CommentInput';
 import api from '../../../services/api';
+import { saveActivity } from '../../../services/sharedStateService';
 
 /**
  * CommentModal — centered modal with post summary, scrollable comments, and fixed input.
@@ -85,6 +86,25 @@ export default function CommentModal({ post, currentUser, onClose, addToast }) {
 			} else {
 				// Add as top-level comment
 				setComments((prev) => [...prev, res.data]);
+
+				// Save comment activity
+				const activityComment = {
+					_id: res.data?._id || `act_c_${Date.now()}`,
+					postId: post.id,
+					postTitle: post.content,
+					postAuthor: post.user?.name || 'Aurevia Member',
+					content: content,
+					createdAt: 'Just now',
+					likes: 0,
+					user: {
+						id: currentUser?.id,
+						name: currentUser?.name
+					},
+					replies: []
+				};
+				saveActivity('comments', activityComment);
+				window.dispatchEvent(new Event('aurevia_activities_change'));
+
 				addToast?.('Comment added', 'success');
 			}
 

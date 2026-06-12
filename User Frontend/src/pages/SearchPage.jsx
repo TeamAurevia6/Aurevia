@@ -24,7 +24,13 @@ const SearchPage = () => {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      let filtered = mockProfiles;
+      const userStr = localStorage.getItem('user') || sessionStorage.getItem('user');
+      const myId = userStr ? JSON.parse(userStr).id : '';
+      const blockedIds = JSON.parse(localStorage.getItem('aurevia_blocked_user_ids') || '[]');
+      let filtered = mockProfiles.filter(p => 
+        !blockedIds.includes(p.id.toString()) && 
+        localStorage.getItem(`aurevia_conn_${myId}_${p.id}`) !== 'blocked'
+      );
       if (searchParams.query) {
         const q = searchParams.query.toLowerCase();
         filtered = filtered.filter(

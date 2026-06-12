@@ -14,7 +14,7 @@ export default function RightSidebar({ currentUser }) {
 	const role = currentUser?.role?.toLowerCase();
 
 	return (
-		<aside className="hidden xl:block w-[300px] shrink-0 sticky top-0 h-screen overflow-y-auto py-6 pr-4 space-y-4 scrollbar-hide">
+		<aside className="hidden xl:block w-75 shrink-0 sticky top-0 h-screen overflow-y-auto py-6 px-4 pr-4 space-y-4 scrollbar-hide ">
 			{role === 'alumni' && <MyEventsPreview />}
 			<UpcomingEventsCard />
 		</aside>

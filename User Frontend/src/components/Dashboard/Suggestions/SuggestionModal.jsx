@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
+import { Sparkles, X } from 'lucide-react';
 import SuggestionCard from './SuggestionCard';
 import api from '../../../services/api';
 
@@ -25,7 +25,14 @@ export default function SuggestionModal({
 						: '/api/suggestions/profiles';
 
 				const res = await api.get(url);
-				setSuggestions(res.data || []);
+				const userStr = localStorage.getItem('user') || sessionStorage.getItem('user');
+				const myId = userStr ? JSON.parse(userStr).id : '';
+				const blockedIds = JSON.parse(localStorage.getItem('aurevia_blocked_user_ids') || '[]');
+				const filtered = (res.data || []).filter(p => {
+					return !blockedIds.includes(p.id.toString()) && 
+					       localStorage.getItem(`aurevia_conn_${myId}_${p.id}`) !== 'blocked';
+				});
+				setSuggestions(filtered);
 			} catch (error) {
 				console.error('Failed to fetch suggestions:', error);
 			} finally {
@@ -58,7 +65,7 @@ export default function SuggestionModal({
 	};
 
 	return (
-		<div className="fixed inset-0 z-[100] flex items-center justify-center">
+		<div className="fixed inset-0 z-100 flex items-center justify-center">
 			{/* Backdrop */}
 			<div
 				className="absolute inset-0 bg-black/50 backdrop-blur-sm"
@@ -66,15 +73,18 @@ export default function SuggestionModal({
 			/>
 
 			{/* Modal */}
-			<div className="relative w-full max-w-7xl h-[90vh] mx-4 bg-white rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+			<div className="relative w-full max-w-7xl h-[90vh] mx-4 bg-linear-to-br from-[#83c8f5] via-[#eff4f9] to-[#83c8f5] rounded-3xl shadow-2xl flex flex-col overflow-hidden">
 				{/* Header */}
 				<div className="flex items-center justify-between px-8 py-5 border-b border-gray-100 shrink-0">
 					<div>
-						<h2 className="text-2xl font-bold text-gray-900">
+						<div className="flex items-center gap-2">
+							<Sparkles className="size-5 text-sky-800" />
+							<h2 className="text-2xl font-bold text-gray-900">
 							{role === 'student'
 								? 'Suggested Alumni'
 								: 'Suggested Profiles'}
-						</h2>
+							</h2>
+						</div>
 
 						<p className="text-sm text-gray-500 mt-1">
 							People you may want to connect with
@@ -96,7 +106,7 @@ export default function SuggestionModal({
 							{Array.from({ length: 8 }).map((_, index) => (
 								<div
 									key={index}
-									className="bg-gray-50 rounded-3xl p-6 animate-pulse min-h-[430px] flex flex-col"
+									className="bg-gray-50 rounded-3xl p-6 animate-pulse min-h-107.5 flex flex-col"
 								>
 									<div className="w-20 h-20 rounded-full bg-gray-200 mx-auto" />
 

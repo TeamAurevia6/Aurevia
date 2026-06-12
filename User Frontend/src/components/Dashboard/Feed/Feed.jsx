@@ -45,10 +45,17 @@ export default function Feed({ currentUser, addToast }) {
 		}
 	};
 
-	// Filter out own posts
-	const filteredPosts = posts.filter(
-		(post) => post.userId !== currentUser?.id
-	);
+	// Filter out own posts and posts from blocked users
+	const filteredPosts = posts.filter((post) => {
+		if (post.userId === currentUser?.id) return false;
+		const authorId = post.user?.id || post.user?._id || post.userId;
+		if (authorId) {
+			const blockedIds = JSON.parse(localStorage.getItem('aurevia_blocked_user_ids') || '[]');
+			if (blockedIds.includes(authorId.toString())) return false;
+			if (localStorage.getItem(`aurevia_conn_${currentUser.id}_${authorId}`) === 'blocked') return false;
+		}
+		return true;
+	});
 
 	const role = currentUser?.role?.toLowerCase();
 

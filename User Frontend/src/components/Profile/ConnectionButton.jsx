@@ -16,6 +16,12 @@ export default function ConnectionButton({ userId, currentUser, addToast, onStat
 		if (!currentUser || !userId) return;
 		
 		const updateStatus = () => {
+			const blockedIds = JSON.parse(localStorage.getItem('aurevia_blocked_user_ids') || '[]');
+			if (blockedIds.includes(userId.toString())) {
+				setStatus('blocked');
+				onStatusChange?.('blocked');
+				return;
+			}
 			const storedStatus = localStorage.getItem(getStatusKey());
 			if (storedStatus) {
 				setStatus(storedStatus);
@@ -89,12 +95,41 @@ export default function ConnectionButton({ userId, currentUser, addToast, onStat
 
 	const handleBlock = () => {
 		localStorage.setItem(getStatusKey(), 'blocked');
+		if (userId) {
+			const blockedIds = JSON.parse(localStorage.getItem('aurevia_blocked_user_ids') || '[]');
+			if (!blockedIds.includes(userId.toString())) {
+				blockedIds.push(userId.toString());
+				localStorage.setItem('aurevia_blocked_user_ids', JSON.stringify(blockedIds));
+			}
+		}
 		setStatus('none');
 		onStatusChange?.('none');
 		setShowMenu(false);
 		addToast?.('User blocked', 'info');
 		window.dispatchEvent(new Event('aurevia_connection_change'));
+		window.dispatchEvent(new Event('aurevia_blocked_users_change'));
 	};
+
+	if (status === 'blocked') {
+		return (
+			<div className="flex items-center gap-2">
+				<button
+					disabled
+					className="flex items-center gap-2 px-5 py-2.5 bg-gray-150 border border-gray-200 text-gray-400 text-sm font-semibold rounded-xl cursor-not-allowed"
+				>
+					<UserPlus className="size-4" />
+					<span>Sync</span>
+				</button>
+				<button
+					disabled
+					className="flex items-center gap-2 px-5 py-2.5 bg-gray-150 border border-gray-200 text-gray-400 text-sm font-semibold rounded-xl cursor-not-allowed"
+				>
+					<MessageSquare className="size-4" />
+					<span>Message</span>
+				</button>
+			</div>
+		);
+	}
 
 	if (status === 'none') {
 		return (

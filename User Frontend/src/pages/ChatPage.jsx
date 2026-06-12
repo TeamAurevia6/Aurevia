@@ -46,11 +46,25 @@ export default function ChatPage() {
 			return;
 		}
 
-		// Seed/populate the chat users list (excluding self)
-		const filteredMockUsers = mockUsers.filter(
-			(u) => u.id.toString() !== currentUser.id.toString(),
-		);
-		setChatUsers(filteredMockUsers);
+		const updateChatUsers = () => {
+			const blockedIds = JSON.parse(localStorage.getItem('aurevia_blocked_user_ids') || '[]');
+			const filteredMockUsers = mockUsers.filter(
+				(u) => u.id.toString() !== currentUser.id.toString() &&
+				       !blockedIds.includes(u.id.toString()) &&
+				       localStorage.getItem(`aurevia_conn_${currentUser.id}_${u.id}`) !== 'blocked'
+			);
+			setChatUsers(filteredMockUsers);
+		};
+
+		updateChatUsers();
+		
+		window.addEventListener('aurevia_blocked_users_change', updateChatUsers);
+		window.addEventListener('aurevia_connection_change', updateChatUsers);
+
+		return () => {
+			window.removeEventListener('aurevia_blocked_users_change', updateChatUsers);
+			window.removeEventListener('aurevia_connection_change', updateChatUsers);
+		};
 	}, [currentUser, navigate]);
 
 	// Load initial conversation states (unread counts and last messages) from backend

@@ -60,6 +60,7 @@ import ChatPage from "./pages/ChatPage";
 import ProfilePage from "./pages/ProfilePage";
 import ProfilePostsPage from "./pages/ProfilePostsPage";
 import SavedPostsPage from "./pages/SavedPostsPage";
+import SettingsPage from "./pages/SettingsPage";
 
 import { EventProvider } from "./context/EventContext";
 import ProtectedRoute from "./routes/ProtectedRoute";
@@ -165,6 +166,14 @@ export default function App() {
           element={
             <ProtectedRoute>
               <NotificationPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/settings"
+          element={
+            <ProtectedRoute>
+              <SettingsPage />
             </ProtectedRoute>
           }
         />

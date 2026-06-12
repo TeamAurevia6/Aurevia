@@ -14,6 +14,7 @@ import {
 	Clock,
 } from 'lucide-react';
 import api from '../../../services/api';
+import { mockActivities } from '../../../mock/mockActivities';
 
 /**
  * PostCard — renders a single post in the feed.
@@ -32,7 +33,26 @@ export default function PostCard({
 	onSync,
 	addToast,
 }) {
-	const [liked, setLiked] = useState(false);
+	const [liked, setLiked] = useState(() => {
+		try {
+			let stored = localStorage.getItem('aurevia_likes');
+			if (!stored) {
+				const userStr = localStorage.getItem('user') || sessionStorage.getItem('user');
+				const myUser = userStr ? JSON.parse(userStr) : null;
+				if (myUser) {
+					const userKey = myUser.id.toString();
+					const activitiesData = mockActivities[userKey] || mockActivities['u_student_1'];
+					const initialLikes = activitiesData ? (activitiesData.likes || []) : [];
+					localStorage.setItem('aurevia_likes', JSON.stringify(initialLikes));
+					stored = JSON.stringify(initialLikes);
+				}
+			}
+			const likedPosts = JSON.parse(stored || '[]');
+			return likedPosts.some(p => p.id?.toString() === post.id?.toString());
+		} catch (e) {
+			return false;
+		}
+	});
 	const [likeCount, setLikeCount] = useState(post.likes || 0);
 	const [showMenu, setShowMenu] = useState(false);
 	const authorId = post.user?.id || post.user?._id || post.userId;
@@ -116,8 +136,25 @@ export default function PostCard({
 	}, [authorId, currentUser, post.user?.isFollowed]);
 
 	const handleLike = () => {
-		setLiked((prev) => !prev);
-		setLikeCount((prev) => (liked ? prev - 1 : prev + 1));
+		const willLike = !liked;
+		setLiked(willLike);
+		setLikeCount((prev) => (willLike ? prev + 1 : prev - 1));
+
+		try {
+			const key = 'aurevia_likes';
+			let existing = JSON.parse(localStorage.getItem(key) || '[]');
+			if (willLike) {
+				if (!existing.some(p => p.id?.toString() === post.id?.toString())) {
+					existing.unshift(post);
+				}
+			} else {
+				existing = existing.filter(p => p.id?.toString() !== post.id?.toString());
+			}
+			localStorage.setItem(key, JSON.stringify(existing));
+			window.dispatchEvent(new Event('aurevia_activities_change'));
+		} catch (e) {
+			console.error('Failed to update likes activity', e);
+		}
 	};
 
 	const handleSync = async () => {
@@ -172,9 +209,17 @@ export default function PostCard({
 					if (key) {
 						localStorage.setItem(key, 'blocked');
 					}
+					if (authorId) {
+						const blockedIds = JSON.parse(localStorage.getItem('aurevia_blocked_user_ids') || '[]');
+						if (!blockedIds.includes(authorId.toString())) {
+							blockedIds.push(authorId.toString());
+							localStorage.setItem('aurevia_blocked_user_ids', JSON.stringify(blockedIds));
+						}
+					}
 					setConnStatus('none');
 					addToast?.('User blocked', 'info');
 					window.dispatchEvent(new Event('aurevia_connection_change'));
+					window.dispatchEvent(new Event('aurevia_blocked_users_change'));
 				} catch (err) {
 					console.error('Error blocking user:', err);
 				}
@@ -212,7 +257,7 @@ export default function PostCard({
 					   post.user?._id?.toString() === currentUser?.id?.toString();
 
 	return (
-		<article className=' rounded-2xl shadow-sm border  overflow-visible  transition-shadow duration-300 bg-white/70 backdrop-blur-xl border-cyan-200/40 hover:bg-white/80 hover:shadow-lg'>
+		<article className={`rounded-2xl shadow-sm border overflow-visible transition-shadow duration-300 bg-white/70 backdrop-blur-xl border-cyan-200/40 hover:bg-white/80 hover:shadow-lg ${showMenu ? 'relative z-30' : 'relative z-10'}`}>
 			{/* Header */}
 			<div className='flex items-start justify-between px-5 pt-5 pb-3'>
 				<div className='flex items-center gap-3 min-w-0'>
@@ -224,7 +269,7 @@ export default function PostCard({
 							className='w-11 h-11 rounded-full object-cover ring-2 ring-gray-100'
 						/>
 					) : (
-						<div className='w-11 h-11 rounded-full bg-gradient-to-br from-violet-400 to-indigo-600 flex items-center justify-center text-white font-semibold text-sm ring-2 ring-gray-100 shrink-0'>
+						<div className='w-11 h-11 rounded-full bg-linear-to-br from-violet-400 to-indigo-600 flex items-center justify-center text-white font-semibold text-sm ring-2 ring-gray-100 shrink-0'>
 							{initials}
 						</div>
 					)}

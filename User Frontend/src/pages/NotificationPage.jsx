@@ -46,11 +46,25 @@ export default function NotificationPage() {
 			const res = await api.get('/api/notifications');
 			const data = res.data || [];
 
-			// Sort by newest first
-			data.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+			// Filter out notifications from blocked users
+			const blockedIds = JSON.parse(localStorage.getItem('aurevia_blocked_user_ids') || '[]');
+			const userStr = localStorage.getItem('user') || sessionStorage.getItem('user');
+			const myId = userStr ? JSON.parse(userStr).id : '';
+			
+			const filteredData = data.filter((n) => {
+				const senderId = n.senderId || n.sender?.id || n.sender?._id;
+				if (senderId) {
+					if (blockedIds.includes(senderId.toString())) return false;
+					if (localStorage.getItem(`aurevia_conn_${myId}_${senderId}`) === 'blocked') return false;
+				}
+				return true;
+			});
 
-			setNotifications(data);
-			setUnreadCount(data.filter((n) => !n.isRead).length);
+			// Sort by newest first
+			filteredData.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+			setNotifications(filteredData);
+			setUnreadCount(filteredData.filter((n) => !n.isRead).length);
 		} catch (err) {
 			console.error('Failed to fetch notifications:', err);
 			setError(true);
@@ -224,7 +238,7 @@ export default function NotificationPage() {
 				<Sidebar currentUser={currentUser} />
 
 				{/* Center notification panel */}
-				<main className="flex-1 min-w-0 flex flex-col min-h-screen pt-[76px] pb-7 px-4 sm:px-7 lg:pt-7 bg-linear-to-br from-[#83c8f5]/30 via-[#eff4f9] to-[#83c8f5]/20">
+				<main className="flex-1 min-w-0 flex flex-col min-h-screen pt-19 pb-7 px-4 sm:px-7 lg:pt-7 bg-linear-to-br from-[#83c8f5]/65 via-[#eff4f9]/85 to-[#83c8f5]/65">
 					<div className="max-w-2xl mx-auto w-full space-y-5">
 						{/* Header */}
 						<NotificationHeader

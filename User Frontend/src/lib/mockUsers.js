@@ -52,6 +52,7 @@ export const mockProfiles = [
     skills: ["UI/UX", "Figma", "Research"],
     mutualConnections: 8,
     connectionStatus: "pending",
+    blocked: true,
   },
   {
     id: 103,
@@ -72,6 +73,7 @@ export const mockProfiles = [
     skills: ["Python", "ML", "SQL"],
     mutualConnections: 3,
     connectionStatus: "synced",
+    blocked: true,
   },
   {
     id: 105,

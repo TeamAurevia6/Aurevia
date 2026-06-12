@@ -20,8 +20,14 @@ export default function AlumniSuggestionCarousel({ addToast }) {
 				setLoading(true);
 
 				const res = await api.get('/api/suggestions/alumni');
-
-				setSuggestions(res.data || []);
+				const userStr = localStorage.getItem('user') || sessionStorage.getItem('user');
+				const myId = userStr ? JSON.parse(userStr).id : '';
+				const blockedIds = JSON.parse(localStorage.getItem('aurevia_blocked_user_ids') || '[]');
+				const filtered = (res.data || []).filter(p => {
+					return !blockedIds.includes(p.id.toString()) && 
+					       localStorage.getItem(`aurevia_conn_${myId}_${p.id}`) !== 'blocked';
+				});
+				setSuggestions(filtered);
 			} catch (error) {
 				console.error('Failed to fetch alumni suggestions:', error);
 			} finally {
@@ -44,14 +50,14 @@ export default function AlumniSuggestionCarousel({ addToast }) {
 
 	if (loading) {
 		return (
-			<div className='bg-white rounded-3xl shadow-sm border border-gray-100 p-6'>
+			<div className='bg-white rounded-3xl shadow-sm border border-gray-100 p-6 '>
 				<div className='h-4 rounded w-1/3 mb-6 animate-pulse bg-white/70 backdrop-blur-xl border-cyan-200/40 shadow-sm hover:bg-white/80 hover:shadow-lg' />
 
 				<div className='flex gap-6 overflow-hidden'>
 					{[1, 2, 3, 4].map((item) => (
 						<div
 							key={item}
-							className='w-[240px] h-[410px] rounded-3xl bg-gray-100 animate-pulse shrink-0'
+							className='w-60 h-102.5 rounded-3xl bg-gray-100 animate-pulse shrink-0'
 						/>
 					))}
 				</div>
@@ -63,7 +69,7 @@ export default function AlumniSuggestionCarousel({ addToast }) {
 
 	return (
 		<>
-			<div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 overflow-hidden">
+			<div className=" bg-white/70 backdrop-blur-xl rounded-3xl shadow-sm border border-gray-100 p-6 overflow-hidden">
 				{/* Header */}
 				<div className="flex items-center justify-between mb-6">
 					<div className="flex items-center gap-2">
@@ -109,7 +115,7 @@ export default function AlumniSuggestionCarousel({ addToast }) {
 						prevEl: '.alumni-swiper-prev',
 						nextEl: '.alumni-swiper-next',
 					}}
-					className="overflow-visible!"
+					className="px-6"
 				>
 					{suggestions.map((profile) => (
 						<SwiperSlide

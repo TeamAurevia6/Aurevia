@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { UserPlus, ExternalLink, Users, Check, Clock } from "lucide-react";
+import { UserPlus, ExternalLink, Users, Check, Clock, Ban } from "lucide-react";
 import api from "../../services/api";
 import { getCurrentUser } from "../../services/authService";
 
@@ -13,6 +13,11 @@ const ProfileCard = ({ profile }) => {
 
   useEffect(() => {
     const updateStatus = () => {
+      const blockedIds = JSON.parse(localStorage.getItem('aurevia_blocked_user_ids') || '[]');
+      if (blockedIds.includes(profile.id.toString())) {
+        setStatus('blocked');
+        return;
+      }
       const key = getStatusKey();
       if (key) {
         const stored = localStorage.getItem(key);
@@ -151,6 +156,17 @@ const ProfileCard = ({ profile }) => {
                   Synced
                 </button>
               </div>
+            )}
+
+            {status === "blocked" && (
+              <button
+                disabled
+                onClick={(e) => e.stopPropagation()}
+                className="w-full flex items-center justify-center gap-1.5 py-2.5 bg-slate-100/50 border border-slate-200 text-slate-400 rounded-xl text-xs font-bold cursor-not-allowed"
+              >
+                <Ban size={15} />
+                Sync
+              </button>
             )}
           </div>
           <Link

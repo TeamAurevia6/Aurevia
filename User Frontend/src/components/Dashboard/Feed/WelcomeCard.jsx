@@ -17,10 +17,10 @@ export default function WelcomeCard({ currentUser }) {
 	return (
 		<div className="relative overflow-hidden bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-4">
 			{/* Gradient accent bar */}
-			<div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-500" />
+			<div className="absolute top-0 left-0 right-0 h-1 bg-linear-to-r from-cyan-400 via-blue-500 to-indigo-500" />
 
 			{/* Background decorative element */}
-			<div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-cyan-50 to-transparent rounded-bl-full opacity-60" />
+			<div className="absolute top-0 right-0 w-32 h-32 bg-linear-to-bl from-cyan-400 to-transparent rounded-bl-full opacity-60" />
 
 			<div className="relative flex items-center gap-4">
 				{/* Avatar */}
@@ -28,10 +28,10 @@ export default function WelcomeCard({ currentUser }) {
 					<img
 						src={currentUser.avatar}
 						alt={currentUser.name}
-						className="w-14 h-14 rounded-full object-cover ring-2 ring-cyan-100 shadow-md"
+						className="w-14 h-14 rounded-full object-cover ring-2 ring-cyan-600 shadow-md"
 					/>
 				) : (
-					<div className="w-14 h-14 rounded-full bg-gradient-to-br from-cyan-400 via-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-lg shadow-md ring-2 ring-cyan-100">
+					<div className="w-14 h-14 rounded-full bg-linear-to-br from-cyan-400 via-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-lg shadow-md ring-2 ring-cyan-100">
 						{initials}
 					</div>
 				)}
@@ -45,7 +45,7 @@ export default function WelcomeCard({ currentUser }) {
 						{currentUser.name}
 					</h2>
 					<div className="flex items-center gap-2 mt-1 flex-wrap">
-						<span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-sm">
+						<span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-linear-to-r from-cyan-500 to-blue-600 text-white shadow-sm">
 							{currentUser.role}
 						</span>
 						{currentUser.designation && (

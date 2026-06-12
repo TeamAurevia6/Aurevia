@@ -33,22 +33,9 @@ export default function SuggestionCard({
 	return (
 		<div
 			className={`
-				bg-white
-				rounded-3xl
-				border
-				border-gray-100
-				shadow-sm
-				hover:shadow-lg
-				hover:-translate-y-1
-				transition-all
-				duration-300
-				${compact ? 'w-[240px] min-w-[240px]' : 'w-full'}
-				h-[410px]
-				p-6
-				flex
-				flex-col
-				items-center
-				text-center
+				bg-white rounded-3xl border border-gray-200 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300
+				${compact ? 'w-60 min-w-60' : 'w-full'}
+				h-97 p-6 flex flex-col items-center text-center
 			`}
 		>
 			{/* Avatar */}
@@ -57,10 +44,10 @@ export default function SuggestionCard({
 					<img
 						src={profile.avatar}
 						alt={profile.name}
-						className="w-20 h-20 rounded-full object-cover border-4 border-white shadow-md"
+						className="w-15 h-15 rounded-full object-cover border-4 border-white shadow-md"
 					/>
 				) : (
-					<div className="w-20 h-20 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-white text-xl font-bold shadow-md">
+					<div className="w-15 h-15 rounded-full bg-linear-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-white text-xl font-bold shadow-md">
 						{initials}
 					</div>
 				)}
@@ -73,7 +60,7 @@ export default function SuggestionCard({
 			</div>
 
 			{/* Name & Designation */}
-			<div className="mt-5 h-[72px] flex flex-col justify-start">
+			<div className="mt-5 h-18 flex flex-col justify-start">
 				<h3 className="text-xl font-bold text-gray-900 line-clamp-1">
 					{profile.name}
 				</h3>
@@ -84,7 +71,7 @@ export default function SuggestionCard({
 			</div>
 
 			{/* Skills */}
-			<div className="h-[48px] flex flex-wrap justify-center items-start gap-2 mt-3 overflow-hidden">
+			<div className="h-6 flex flex-wrap justify-center items-start gap-1 mt-3 overflow-hidden">
 				{profile.skills?.slice(0, 2).map((skill) => (
 					<span
 						key={skill}
@@ -96,7 +83,7 @@ export default function SuggestionCard({
 			</div>
 
 			{/* Mutual Connections */}
-			<div className="flex items-center gap-2 mt-5 h-[24px]">
+			<div className="flex items-center gap-2 mt-5 h-4">
 				<Users className="size-4 text-sky-500" />
 
 				<span className="text-sm text-gray-500">
@@ -105,7 +92,7 @@ export default function SuggestionCard({
 			</div>
 
 			{/* Push buttons to bottom */}
-			<div className="mt-auto w-full pt-5">
+			<div className="mt-3 w-full pt-3">
 				{synced ? (
 					<button
 						disabled

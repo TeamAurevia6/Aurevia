@@ -98,7 +98,7 @@ export default function UpcomingEventsCard() {
 								</div>
 							</div>
 
-							<button className="mt-2.5 w-full flex items-center justify-center gap-1.5 py-1.5 text-[10px] font-semibold text-white bg-gradient-to-r from-cyan-500 to-blue-600 rounded-lg hover:shadow-md hover:scale-[1.02] transition-all duration-200 cursor-pointer">
+							<button className="mt-2.5 w-full flex items-center justify-center gap-1.5 py-1.5 text-[10px] font-semibold text-white bg-linear-to-r from-cyan-500 to-blue-600 rounded-lg hover:shadow-md hover:scale-[1.02] transition-all duration-200 cursor-pointer">
 								<ExternalLink className="size-3" />
 								Join Now
 							</button>
