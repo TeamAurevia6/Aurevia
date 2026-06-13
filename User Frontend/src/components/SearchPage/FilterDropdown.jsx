@@ -54,7 +54,7 @@ const FilterDropdown = ({ onApply, onClear }) => {
     <div className="relative w-full sm:w-auto" ref={dropdownRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full sm:w-auto relative group flex items-center justify-center gap-2 p-3.5 rounded-2xl font-bold transition-all shadow-sm border ${
+        className={`w-full sm:w-auto relative group flex items-center justify-center gap-2 p-3.5 rounded-2xl font-bold transition-all shadow-sm border md:w-65 lg:w-auto ${
           isOpen || selectedRole !== "All" || selectedSkills.length > 0
             ? "border-cyan-500 text-cyan-700 bg-cyan-500/10"
             : "border-slate-200/80 text-slate-700 bg-white/50 hover:border-slate-300"

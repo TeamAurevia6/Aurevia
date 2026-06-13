@@ -56,7 +56,7 @@ export default function About() {
 	}, []);
 
 	return (
-		<section id='about' className='py-24 bg-[#ddf7f8] scroll-mt-24'>
+		<section id='about' className='py-24 bg-[#ddf7f8] scroll-mt-24 overflow-hidden'>
 			<div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-10'>
 				{/* Institutional Mission */}
 				<div className='grid lg:grid-cols-2 gap-16 items-center mb-24'>
@@ -72,7 +72,7 @@ export default function About() {
 					</div>
 
 					<div className='relative'>
-						<div className='relative z-10' data-aos='flip-down' data-aos-duration="1500">
+						<div className='relative z-10' data-aos='fade-left' data-aos-duration="1000">
 							<h2 className='text-3xl md:text-5xl font-bold text-[#021263] mb-6'>
 								Bridging the Gap
 								<br />
