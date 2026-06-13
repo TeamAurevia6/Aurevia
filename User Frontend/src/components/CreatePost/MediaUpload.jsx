@@ -1,16 +1,8 @@
 import { useRef } from 'react';
 import { ImagePlus, Video, X, AlertCircle } from 'lucide-react';
+import { toast } from 'sonner';
 
 const MAX_IMAGES = 10;
-const MAX_VIDEO_SIZE = 100 * 1024 * 1024;
-
-const IMAGE_TYPES = [
-	'image/jpeg',
-	'image/png',
-	'image/svg+xml',
-];
-
-const VIDEO_TYPES = ['video/mp4'];
 
 export default function MediaUpload({
 	images,
@@ -25,13 +17,34 @@ export default function MediaUpload({
 
 	const handleImageSelect = (e) => {
 		const files = Array.from(e.target.files || []);
+		if (files.length === 0) return;
 
-		const validFiles = files.filter((f) =>
-			IMAGE_TYPES.includes(f.type)
-		);
+		const validFiles = [];
+		for (const file of files) {
+			const extension = file.name.split('.').pop()?.toLowerCase();
+			const isAllowedExt = ['jpg', 'jpeg', 'png', 'webp'].includes(extension);
+			const isAllowedMime = ['image/jpeg', 'image/png', 'image/webp'].includes(file.type);
+
+			if (!isAllowedExt && !isAllowedMime) {
+				toast.error('Unsupported file format');
+				continue;
+			}
+
+			if (file.size > 5 * 1024 * 1024) {
+				toast.error('Image size must be less than 5 MB');
+				continue;
+			}
+
+			validFiles.push(file);
+		}
+
+		if (validFiles.length === 0) {
+			e.target.value = '';
+			return;
+		}
 
 		if (images.length + validFiles.length > MAX_IMAGES) {
-			onError(`Maximum ${MAX_IMAGES} images allowed.`);
+			toast.error(`Maximum ${MAX_IMAGES} images allowed.`);
 			e.target.value = '';
 			return;
 		}
@@ -49,17 +62,20 @@ export default function MediaUpload({
 
 	const handleVideoSelect = (e) => {
 		const file = e.target.files?.[0];
-
 		if (!file) return;
 
-		if (!VIDEO_TYPES.includes(file.type)) {
-			onError('Only .mp4 video files are allowed.');
+		const extension = file.name.split('.').pop()?.toLowerCase();
+		const isAllowedExt = ['mp4', 'mov', 'webm'].includes(extension);
+		const isAllowedMime = ['video/mp4', 'video/quicktime', 'video/webm'].includes(file.type);
+
+		if (!isAllowedExt && !isAllowedMime) {
+			toast.error('Unsupported file format');
 			e.target.value = '';
 			return;
 		}
 
-		if (file.size > MAX_VIDEO_SIZE) {
-			onError('Video must be under 100MB.');
+		if (file.size > 100 * 1024 * 1024) {
+			toast.error('Video size must be less than 100 MB');
 			e.target.value = '';
 			return;
 		}
@@ -97,28 +113,13 @@ export default function MediaUpload({
 	return (
 		<div className="space-y-4">
 			{/* Upload Buttons */}
-			<div className="flex flex-wrap gap-3">
+			<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+				{/* Image Upload Button */}
 				<button
 					type="button"
 					onClick={() => imageInputRef.current?.click()}
 					disabled={images.length >= MAX_IMAGES}
-					className="
-            flex items-center gap-2
-            rounded-xl
-            border border-cyan-100
-            bg-white
-            px-4 py-2.5
-            text-lg font-medium
-            text-[#5B2D91]
-            shadow-sm
-            transition-all duration-300
-            hover:border-cyan-200
-            hover:bg-cyan-50
-            hover:shadow-md
-            active:scale-[0.97]
-            disabled:cursor-not-allowed
-            disabled:opacity-40
-          "
+					className="flex items-center justify-center gap-2 rounded-xl border border-cyan-100 bg-white px-4 py-2.5 text-lg font-medium shadow-sm transition-all duration-300 hover:border-cyan-200 hover:bg-cyan-50 hover:shadow-md active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 w-auto"
 				>
 					<ImagePlus
 						className="h-4 w-4 text-cyan-500"
@@ -129,41 +130,21 @@ export default function MediaUpload({
 
 					{images.length > 0 && (
 						<span
-							className="
-                rounded-md
-                bg-cyan-100
-                px-2 py-0.5
-                text-[10px]
-                font-bold
-                text-[#5B2D91]
-              "
+							className="rounded-md bg-cyan-100 px-2 py-0.5 text-[10px] font-bold text-[#5B2D91]"
 						>
 							{images.length}/{MAX_IMAGES}
+
 						</span>
+
 					)}
 				</button>
 
+				{/* Video Upload Button */}
 				<button
 					type="button"
 					onClick={() => videoInputRef.current?.click()}
 					disabled={!!video}
-					className="
-            flex items-center gap-2
-            rounded-xl
-            border border-cyan-100
-            bg-white
-            px-4 py-2.5
-            text-lg font-medium
-            text-[#5B2D91]
-            shadow-sm
-            transition-all duration-300
-            hover:border-cyan-200
-            hover:bg-cyan-50
-            hover:shadow-md
-            active:scale-[0.97]
-            disabled:cursor-not-allowed
-            disabled:opacity-40
-          "
+					className="flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-100 bg-white px-4 py-2.5 text-lg font-medium shadow-sm transition-all duration-300 hover:border-cyan-200 hover:bg-cyan-50 hover:shadow-md active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
 				>
 					<Video
 						className="h-4 w-4 text-cyan-500"
@@ -176,7 +157,7 @@ export default function MediaUpload({
 				<input
 					ref={imageInputRef}
 					type="file"
-					accept=".jpg,.jpeg,.png,.svg"
+					accept=".jpg,.jpeg,.png,.webp"
 					multiple
 					onChange={handleImageSelect}
 					className="hidden"
@@ -185,7 +166,7 @@ export default function MediaUpload({
 				<input
 					ref={videoInputRef}
 					type="file"
-					accept=".mp4"
+					accept=".mp4,.mov,.webm"
 					onChange={handleVideoSelect}
 					className="hidden"
 				/>
@@ -211,52 +192,18 @@ export default function MediaUpload({
 					{images.map((img) => (
 						<div
 							key={img.id}
-							className="
-                group
-                relative
-                aspect-square
-                overflow-hidden
-                rounded-xl
-                border border-cyan-100
-                bg-white
-                shadow-sm
-              "
+							className="group relative aspect-square overflow-hidden rounded-xl border border-cyan-100 bg-white shadow-sm"
 						>
 							<img
 								src={img.preview}
 								alt="Preview"
-								className="
-                  h-full
-                  w-full
-                  object-cover
-                  transition-transform
-                  duration-300
-                  group-hover:scale-105
-                "
+								className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
 							/>
 
 							<button
 								type="button"
 								onClick={() => removeImage(img.id)}
-								className="
-                  absolute
-                  right-2
-                  top-2
-                  flex
-                  h-7
-                  w-7
-                  items-center
-                  justify-center
-                  rounded-full
-                  bg-[#5B2D91]
-                  text-white
-                  opacity-0
-                  shadow-sm
-                  transition-all
-                  duration-300
-                  group-hover:opacity-100
-                  hover:bg-red-500
-                "
+								className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-[#5B2D91] text-white opacity-0 shadow-sm transition-all duration-300 group-hover:opacity-100 hover:bg-red-500"
 							>
 								<X
 									className="h-3.5 w-3.5"
@@ -271,15 +218,7 @@ export default function MediaUpload({
 			{/* Video Preview */}
 			{video && (
 				<div
-					className="
-            group
-            relative
-            overflow-hidden
-            rounded-2xl
-            border border-cyan-100
-            bg-white
-            shadow-sm
-          "
+					className="group relative overflow-hidden rounded-2xl border border-cyan-100 bg-white shadow-sm"
 				>
 					<video
 						src={video.preview}
@@ -290,25 +229,7 @@ export default function MediaUpload({
 					<button
 						type="button"
 						onClick={removeVideo}
-						className="
-              absolute
-              right-3
-              top-3
-              flex
-              h-8
-              w-8
-              items-center
-              justify-center
-              rounded-full
-              bg-[#5B2D91]
-              text-white
-              opacity-0
-              shadow-lg
-              transition-all
-              duration-300
-              group-hover:opacity-100
-              hover:bg-red-500
-            "
+						className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-[#5B2D91] text-white opacity-0 shadow-lg transition-all duration-300 group-hover:opacity-100 hover:bg-red-500"
 					>
 						<X
 							className="h-4 w-4"

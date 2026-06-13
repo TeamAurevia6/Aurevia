@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 
 export default function ConfirmModal({
@@ -5,22 +6,93 @@ export default function ConfirmModal({
 	onCancel,
 	onLeave,
 }) {
+	const modalRef = useRef(null);
+
+	// ESC key listener to close modal
+	useEffect(() => {
+		if (!open) return;
+
+		const handleKeyDown = (e) => {
+			if (e.key === 'Escape') {
+				onCancel();
+			}
+		};
+
+		window.addEventListener('keydown', handleKeyDown);
+		return () => window.removeEventListener('keydown', handleKeyDown);
+	}, [open, onCancel]);
+
+	// Focus trap & focus restoration
+	useEffect(() => {
+		if (!open) return;
+
+		const previousActiveElement = document.activeElement;
+
+		// Focus the first button inside the modal on open
+		const focusableElements = modalRef.current?.querySelectorAll(
+			'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+		) || [];
+
+		if (focusableElements.length > 0) {
+			// Focus the primary/first interactive element (e.g. "Stay Here" button)
+			focusableElements[0].focus();
+		}
+
+		const handleTabKey = (e) => {
+			if (e.key !== 'Tab') return;
+
+			const focusables = Array.from(focusableElements);
+			if (focusables.length === 0) return;
+
+			const firstElement = focusables[0];
+			const lastElement = focusables[focusables.length - 1];
+
+			if (e.shiftKey) {
+				// Shift + Tab (backward)
+				if (document.activeElement === firstElement) {
+					lastElement.focus();
+					e.preventDefault();
+				}
+			} else {
+				// Tab (forward)
+				if (document.activeElement === lastElement) {
+					firstElement.focus();
+					e.preventDefault();
+				}
+			}
+		};
+
+		window.addEventListener('keydown', handleTabKey);
+
+		return () => {
+			window.removeEventListener('keydown', handleTabKey);
+			// Restore focus when the modal closes
+			if (previousActiveElement && typeof previousActiveElement.focus === 'function') {
+				previousActiveElement.focus();
+			}
+		};
+	}, [open]);
+
 	if (!open) return null;
 
 	return (
-		<div className="fixed inset-0 z-[100] flex items-center justify-center">
+		<div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
 			{/* Backdrop */}
 			<div
 				className="absolute inset-0 bg-black/40 backdrop-blur-[2px]"
 				onClick={onCancel}
 			/>
 
-			{/* Modal */}
+			{/* Modal Container */}
 			<div
+				ref={modalRef}
+				role="dialog"
+				aria-modal="true"
+				aria-labelledby="confirm-modal-title"
+				aria-describedby="confirm-modal-description"
 				className="
           relative
           z-10
-          mx-4
           w-full
           max-w-md
           overflow-hidden
@@ -43,6 +115,7 @@ export default function ConfirmModal({
 					{/* Close Button */}
 					<button
 						onClick={onCancel}
+						aria-label="Close modal"
 						className="
               absolute
               right-4
@@ -56,6 +129,9 @@ export default function ConfirmModal({
               text-cyan-500
               transition-all
               hover:bg-cyan-50
+              focus:outline-hidden
+              focus-visible:ring-2
+              focus-visible:ring-cyan-500
             "
 					>
 						<X className="h-4 w-4" strokeWidth={2} />
@@ -70,14 +146,13 @@ export default function ConfirmModal({
 					</div>
 
 					{/* Title */}
-					<h3 className="mt-4 text-lg font-bold text-[#5B2D91]">
-						Unsaved Changes
+					<h3 id="confirm-modal-title" className="mt-4 text-lg font-bold text-[#5B2D91]">
+						Discard Changes?
 					</h3>
 
 					{/* Description */}
-					<p className="mt-2 text-sm leading-relaxed text-slate-600">
-						You have unsaved changes. If you leave this page now,
-						your post draft will be lost.
+					<p id="confirm-modal-description" className="mt-2 text-sm leading-relaxed text-slate-600">
+						You have unsaved changes. Are you sure you want to leave this page?
 					</p>
 
 					{/* Buttons */}
@@ -96,6 +171,9 @@ export default function ConfirmModal({
                 text-[#5B2D91]
                 transition-all
                 hover:bg-cyan-50
+                focus:outline-hidden
+                focus-visible:ring-2
+                focus-visible:ring-cyan-500
               "
 						>
 							Stay Here
@@ -117,6 +195,9 @@ export default function ConfirmModal({
                 shadow-lg
                 transition-all
                 hover:scale-[1.02]
+                focus:outline-hidden
+                focus-visible:ring-2
+                focus-visible:ring-cyan-500
               "
 						>
 							Leave Page

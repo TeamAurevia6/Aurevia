@@ -118,16 +118,10 @@ export default function TagUsers({
 	return (
 		<div
 			ref={containerRef}
-			className="
-        overflow-hidden
-        rounded-2xl
-        border border-cyan-100
-        bg-white
-        shadow-lg shadow-cyan-100/40
-      "
+			className="overflow-hidden rounded-2xl border border-cyan-100 bg-white shadow-lg shadow-cyan-100/40"
 		>
 			{/* Gradient Accent */}
-			<div className="h-1 w-full bg-gradient-to-r from-[#5B2D91] via-[#4F7DF3] to-[#34D6E8]" />
+			<div className="h-1 w-full bg-linear-to-r from-[#5B2D91] via-[#4F7DF3] to-[#34D6E8]" />
 
 			<div className="p-5">
 				{/* Header */}
@@ -137,7 +131,7 @@ export default function TagUsers({
 						strokeWidth={1.8}
 					/>
 
-					<h3 className="text-lg font-semibold text-[#5B2D91]">
+					<h3 className="text-lg font-semibold">
 						Tag People
 					</h3>
 				</div>
@@ -148,15 +142,7 @@ export default function TagUsers({
 						{taggedUsers.map((user) => (
 							<span
 								key={user.id}
-								className="
-                  inline-flex items-center gap-2
-                  rounded-xl
-                  border border-cyan-100
-                  bg-cyan-50
-                  px-3 py-1.5
-                  text-lg font-medium
-                  text-[#5B2D91]
-                "
+								className="inline-flex items-center gap-2 rounded-xl border border-cyan-100 bg-cyan-50 px-3 py-1.5 text-lg font-medium"
 							>
 								<img
 									src={user.avatar}
@@ -171,14 +157,7 @@ export default function TagUsers({
 									onClick={() =>
 										removeTag(user.id)
 									}
-									className="
-                    flex h-4 w-4 items-center justify-center
-                    rounded-full
-                    text-cyan-500
-                    transition-all
-                    hover:bg-cyan-200
-                    hover:text-[#5B2D91]
-                  "
+									className="flex h-4 w-4 items-center justify-center rounded-full text-gray-600 transition-all hover:bg-cyan-200 hover:text-[#5B2D91]"
 								>
 									<X
 										className="h-3 w-3"
@@ -193,13 +172,7 @@ export default function TagUsers({
 				{/* Search Input */}
 				<div className="relative">
 					<Search
-						className="
-              pointer-events-none
-              absolute left-3 top-1/2
-              h-4 w-4
-              -translate-y-1/2
-              text-cyan-500
-            "
+						className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-cyan-500"
 						strokeWidth={1.8}
 					/>
 
@@ -211,36 +184,14 @@ export default function TagUsers({
 						}
 						onFocus={() => setOpen(true)}
 						placeholder="Search followers to tag..."
-						className="
-              h-11 w-full
-              rounded-xl
-              border border-cyan-100
-              bg-cyan-50
-              pl-10 pr-4
-              text-lg text-slate-700
-              placeholder:text-cyan-400
-              outline-none
-              transition-all duration-300
-              focus:border-cyan-300
-              focus:bg-cyan-100/40
-              focus:ring-4
-              focus:ring-cyan-100
-            "
+						className="h-11 w-full rounded-xl border border-gray-300 bg-gray-50 pl-10 pr-4 text-lg text-slate-700 outline-none transition-all duration-300 focus:border-cyan-300 focus:bg-cyan-100/40 focus:ring-4 focus:ring-cyan-100"
 					/>
 				</div>
 
 				{/* Dropdown */}
 				{open && (
 					<div
-						className="
-              mt-3
-              max-h-64
-              overflow-y-auto
-              rounded-xl
-              border border-cyan-100
-              bg-white
-              shadow-xl shadow-cyan-100/50
-            "
+						className="mt-3 max-h-64 overflow-y-auto rounded-xl border border-cyan-100 bg-white shadow-xl shadow-cyan-100/50"
 					>
 						{filtered.length > 0 ? (
 							filtered.map((user) => (
@@ -250,30 +201,20 @@ export default function TagUsers({
 									onClick={() =>
 										addTag(user)
 									}
-									className="
-                    flex w-full items-center gap-3
-                    px-4 py-3
-                    transition-all
-                    hover:bg-cyan-50
-                  "
+									className="flex w-full items-center gap-3 px-4 py-3 transition-all hover:bg-cyan-50"
 								>
 									<img
 										src={user.avatar}
 										alt={user.name}
-										className="
-                      h-9 w-9
-                      rounded-full
-                      object-cover
-                      ring-2 ring-cyan-100
-                    "
+										className="h-9 w-9 rounded-full object-cover ring-2 ring-cyan-600"
 									/>
 
 									<div className="text-left">
-										<p className="text-lg font-medium text-[#5B2D91]">
+										<p className="text-lg font-medium">
 											{user.name}
 										</p>
 
-										<p className="text-[16px] text-cyan-500">
+										<p className="text-[16px] text-gray-600">
 											{user.role}
 										</p>
 									</div>
@@ -281,7 +222,7 @@ export default function TagUsers({
 							))
 						) : (
 							<div className="px-4 py-4 text-center">
-								<p className="text-lg text-cyan-500">
+								<p className="text-lg text-gray-600">
 									No followers found.
 								</p>
 							</div>

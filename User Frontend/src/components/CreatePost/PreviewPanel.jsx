@@ -5,24 +5,23 @@ export default function PreviewPanel({
 	images,
 	video,
 	visibility,
-	taggedUsers,
 	user,
 }) {
 	const hasContent =
 		content.trim() || images.length > 0 || video;
 
 	return (
-		<div className="overflow-hidden rounded-2xl border border-cyan-100 bg-white shadow-lg shadow-cyan-100/40">
+		<div className="overflow-hidden rounded-2xl bg-white shadow-lg shadow-cyan-100/40 ">
 			{/* Aurevia Gradient Top Border */}
-			<div className="h-1 w-full bg-gradient-to-r from-[#5B2D91] via-[#4F7DF3] to-[#34D6E8]" />
+			<div className="h-1 w-full bg-linear-to-r from-[#5B2D91] via-[#4F7DF3] to-[#34D6E8]" />
 
 			{/* Header */}
-			<div className="border-b border-cyan-100 px-5 py-4">
-				<h3 className="text-lg font-semibold text-[#5B2D91]">
+			<div className="border-b border-cyan-100 px-5 py-0.5">
+				<h3 className="text-lg font-semibold ">
 					Live Preview
 				</h3>
 
-				<p className="mt-1 text-[16px] text-cyan-500">
+				<p className="mt-1 text-[16px] text-gray-500">
 					How your post will look in the feed
 				</p>
 			</div>
@@ -43,20 +42,20 @@ export default function PreviewPanel({
 							/>
 
 							<div className="min-w-0 flex-1">
-								<p className="text-lg font-semibold text-[#5B2D91]">
+								<p className="text-lg font-semibold">
 									{user?.name || 'Your Name'}
 								</p>
 
 								<div className="flex items-center gap-1.5">
-									<p className="text-lg text-cyan-500">
+									<p className="text-lg text-gray-500">
 										{user?.role === 'alumni'
 											? 'Alumni'
 											: 'Student'}
 									</p>
 
-									<span className="text-cyan-300">•</span>
+									<span className="text-gray-300">•</span>
 
-									<span className="flex items-center gap-1 text-[16px] text-cyan-500">
+									<span className="flex items-center gap-1 text-[16px] text-gray-500">
 										{visibility === 'public' ? (
 											<Globe
 												className="h-3 w-3"
@@ -74,9 +73,9 @@ export default function PreviewPanel({
 											: 'Private'}
 									</span>
 
-									<span className="text-cyan-300">•</span>
+									<span className="text-gray-300">•</span>
 
-									<span className="text-[16px] text-cyan-400">
+									<span className="text-[16px] text-gray-500">
 										Just now
 									</span>
 								</div>
@@ -85,20 +84,11 @@ export default function PreviewPanel({
 
 						{/* Post Content */}
 						{content.trim() && (
-							<p className="mt-4 whitespace-pre-line text-lg leading-relaxed text-slate-700">
+							<p className="mt-4 whitespace-pre-line wrap-break-word text-lg leading-relaxed text-slate-700">
 								{content}
 							</p>
 						)}
 
-						{/* Tagged Users */}
-						{taggedUsers.length > 0 && (
-							<p className="mt-3 text-lg text-cyan-500">
-								with{' '}
-								<span className="font-semibold text-[#5B2D91]">
-									{taggedUsers.map((u) => u.name).join(', ')}
-								</span>
-							</p>
-						)}
 
 						{/* Images */}
 						{images.length > 0 && (
@@ -114,7 +104,7 @@ export default function PreviewPanel({
 									<div
 										key={img.id}
 										className={`relative overflow-hidden rounded-lg ${images.length === 1
-											? 'aspect-[16/9]'
+											? 'aspect-video'
 											: images.length === 3 && i === 0
 												? 'row-span-2 aspect-square'
 												: 'aspect-square'
@@ -151,11 +141,11 @@ export default function PreviewPanel({
 
 						{/* Engagement Stats */}
 						<div className="mt-4 flex items-center gap-4 border-t border-cyan-100 pt-3">
-							<span className="text-lg text-cyan-500">
+							<span className="text-lg text-gray-700">
 								0 likes
 							</span>
 
-							<span className="text-lg text-cyan-500">
+							<span className="text-lg text-gray-700">
 								0 comments
 							</span>
 						</div>
@@ -163,45 +153,21 @@ export default function PreviewPanel({
 						{/* Action Buttons */}
 						<div className="mt-2 flex items-center gap-1 border-t border-cyan-100 pt-2">
 							<button
-								className="
-                  flex flex-1 items-center justify-center gap-2
-                  rounded-lg py-2
-                  text-lg font-medium
-                  text-cyan-600
-                  transition-all duration-200
-                  hover:bg-cyan-50
-                  hover:text-[#5B2D91]
-                "
+								className="flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-lg font-medium text-cyan-600 transition-all duration-200 hover:bg-cyan-50 hover:text-[#5B2D91]"
 							>
 								<Heart className="h-4 w-4" />
 								Like
 							</button>
 
 							<button
-								className="
-                  flex flex-1 items-center justify-center gap-2
-                  rounded-lg py-2
-                  text-lg font-medium
-                  text-cyan-600
-                  transition-all duration-200
-                  hover:bg-cyan-50
-                  hover:text-[#5B2D91]
-                "
+								className="flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-lg font-medium text-cyan-600 transition-all duration-200 hover:bg-cyan-50 hover:text-[#5B2D91]"
 							>
 								<MessageCircle className="h-4 w-4" />
 								Comment
 							</button>
 
 							<button
-								className="
-                  flex flex-1 items-center justify-center gap-2
-                  rounded-lg py-2
-                  text-lg font-medium
-                  text-cyan-600
-                  transition-all duration-200
-                  hover:bg-cyan-50
-                  hover:text-[#5B2D91]
-                "
+								className="flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-lg font-medium text-cyan-600 transition-all duration-200 hover:bg-cyan-50 hover:text-[#5B2D91]"
 							>
 								<Share2 className="h-4 w-4" />
 								Share
@@ -214,11 +180,11 @@ export default function PreviewPanel({
 							<span className="text-2xl"><SquarePen className="h-6 w-6" /></span>
 						</div>
 
-						<p className="mt-4 text-lg font-medium text-[#5B2D91]">
+						<p className="mt-4 text-lg font-medium">
 							Start writing to see a preview
 						</p>
 
-						<p className="mt-1 text-lg text-cyan-500">
+						<p className="mt-1 text-lg text-gray-500">
 							Your post preview will appear here
 						</p>
 					</div>

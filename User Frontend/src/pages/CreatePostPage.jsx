@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
+import { useNavigate, useBlocker } from 'react-router-dom';
 import { Send, Loader2, AlertCircle } from 'lucide-react';
 import CreatePostHeader from '@/components/CreatePost/CreatePostHeader';
 import PostInput from '@/components/CreatePost/PostInput';
@@ -31,23 +31,39 @@ export default function CreatePostPage() {
 	const [error, setError] = useState('');
 	const [submitting, setSubmitting] = useState(false);
 	const [showConfirm, setShowConfirm] = useState(false);
-	const [pendingPath, setPendingPath] = useState(null);
+
+	/* Submit Redirect Tracking Ref */
+	const isSubmitRedirectingRef = useRef(false);
+
+	/* Schedule Confirmation Tracking */
+	const [lastConfirmedSchedule, setLastConfirmedSchedule] = useState(null);
+	const [hasShownScheduleToast, setHasShownScheduleToast] = useState(false);
 
 	// Mock check for existing queued post
 	const [hasQueuedPost] = useState(() => {
 		try {
 			const posts = JSON.parse(localStorage.getItem('aurevia_posts') || '[]');
 			if (posts.some(p => p.isScheduled)) return true;
-		} catch (e) {}
+		} catch (e) { }
 		const user = JSON.parse(localStorage.getItem('ac_user') || '{}');
 		return !!user.hasScheduledPost;
 	});
 
-	const hasChanges = content.trim() || images.length > 0 || video;
+	/* Derived Unsaved Changes State */
+	const hasUnsavedChanges = !!(
+		content.trim() ||
+		images.length > 0 ||
+		video !== null ||
+		visibility !== 'public' ||
+		taggedUsers.length > 0 ||
+		isScheduled ||
+		scheduledAt !== null
+	);
 
+	// Browser refresh/tab close protection
 	useEffect(() => {
 		const handleBeforeUnload = (e) => {
-			if (hasChanges) {
+			if (hasUnsavedChanges && !isSubmitRedirectingRef.current) {
 				e.preventDefault();
 				e.returnValue = '';
 			}
@@ -55,54 +71,45 @@ export default function CreatePostPage() {
 		window.addEventListener('beforeunload', handleBeforeUnload);
 		return () =>
 			window.removeEventListener('beforeunload', handleBeforeUnload);
-	}, [hasChanges]);
+	}, [hasUnsavedChanges]);
+
+	// React Router navigation blocker
+	const blocker = useBlocker(
+		({ currentLocation, nextLocation }) =>
+			hasUnsavedChanges && !isSubmitRedirectingRef.current && currentLocation.pathname !== nextLocation.pathname
+	);
 
 	useEffect(() => {
-		if (!hasChanges) return;
-
-		const handleInternalNavigation = (e) => {
-			const link = e.target.closest('a');
-			if (
-				link &&
-				link.getAttribute('href') &&
-				!link.getAttribute('href').startsWith('#')
-			) {
-				const href = link.getAttribute('href');
-				const currentPath = window.location.pathname;
-
-				if (href !== currentPath && !href.startsWith('http')) {
-					e.preventDefault();
-					e.stopPropagation();
-					setPendingPath(href);
-					setShowConfirm(true);
-				}
-			}
-		};
-
-		document.addEventListener('click', handleInternalNavigation, true);
-		return () =>
-			document.removeEventListener(
-				'click',
-				handleInternalNavigation,
-				true,
-			);
-	}, [hasChanges]);
+		if (blocker.state === 'blocked') {
+			setShowConfirm(true);
+		}
+	}, [blocker.state]);
 
 	const handleBack = () => {
-		if (hasChanges) {
-			setPendingPath(null);
-			setShowConfirm(true);
-		} else {
-			navigate(-1);
-		}
+		navigate(-1);
 	};
 
 	const handleConfirmLeave = () => {
 		setShowConfirm(false);
-		if (pendingPath) {
-			navigate(pendingPath);
-		} else {
-			navigate(-1);
+		if (blocker.state === 'blocked') {
+			blocker.proceed();
+		}
+	};
+
+	const handleCancelLeave = () => {
+		setShowConfirm(false);
+		if (blocker.state === 'blocked') {
+			blocker.reset();
+		}
+	};
+
+	const confirmSchedule = (val, nextIsScheduled) => {
+		if (nextIsScheduled && val) {
+			if (val !== lastConfirmedSchedule) {
+				toast.success(`Schedule confirmed for ${new Date(val).toLocaleString()}`);
+				setLastConfirmedSchedule(val);
+				setHasShownScheduleToast(true);
+			}
 		}
 	};
 
@@ -165,9 +172,14 @@ export default function CreatePostPage() {
 					: 'Post published!',
 			);
 
+			isSubmitRedirectingRef.current = true;
 			setContent('');
 			setImages([]);
 			setVideo(null);
+			setVisibility('public');
+			setTaggedUsers([]);
+			setIsScheduled(false);
+			setScheduledAt(null);
 
 			navigate('/dashboard');
 		} catch (err) {
@@ -196,42 +208,24 @@ export default function CreatePostPage() {
 				<Sidebar currentUser={currentUser} />
 
 				{/* Main Content */}
-				<div className='flex-1 pt-16 lg:pt-0 bg-linear-to-br from-[#83c8f5] via-[#eff4f9] to-[#83c8f5]'>
+				<div className='flex-1 pt-20 pb-6 lg:pt-4 sm:pt-20 sm:pb-6 sm:px-4 bg-linear-to-br from-[#83c8f5] via-[#eff4f9] to-[#83c8f5]'>
 					<div className='fixed inset-0 -z-10' />
 
-					<div className='mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 pb-20'>
+					<div className='mx-auto w-full max-w-7xl px-4 pb-20'>
 						<CreatePostHeader
-							visibility={visibility}
-							onVisibilityChange={setVisibility}
 							onBack={handleBack}
 						/>
 
 						<div
-							className='
-                mt-6
-                grid
-                grid-cols-1
-                gap-6
-                lg:mt-8
-                lg:gap-8
-                lg:grid-cols-[minmax(0,1fr)_360px]
-              '
+							className='mt-6 grid grid-cols-1 gap-6 lg:mt-8 lg:gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(200px,32%)]
+'
 						>
 							{/* Left Content */}
 							<div className='min-w-0 space-y-6'>
-								{hasQueuedPost && (
-									<div className='flex items-start gap-3 rounded-2xl border border-cyan-200 bg-cyan-50 p-4 text-cyan-800 animate-in fade-in slide-in-from-top-2'>
-										<AlertCircle className='size-5 shrink-0 text-cyan-500 mt-0.5' />
-
-										<p className='font-body text-sm sm:text-base lg:text-lg font-medium text-[#5B2D91] leading-relaxed'>
-											You have a post already scheduled.
-											Manage it in your profile before
-											creating a new one.
-										</p>
-									</div>
-								)}
 
 								<PostInput
+									visibility={visibility}
+									onVisibilityChange={setVisibility}
 									content={content}
 									onChange={setContent}
 									user={user}
@@ -259,12 +253,15 @@ export default function CreatePostPage() {
 											toast.error('You already have a scheduled post.');
 											return;
 										}
-										setIsScheduled(!isScheduled);
+										const nextScheduled = !isScheduled;
+										setIsScheduled(nextScheduled);
 										setError('');
+										confirmSchedule(scheduledAt, nextScheduled);
 									}}
 									onDateTimeChange={(val) => {
 										setScheduledAt(val);
 										setError('');
+										confirmSchedule(val, isScheduled);
 									}}
 								/>
 
@@ -274,35 +271,10 @@ export default function CreatePostPage() {
 										onClick={handlePost}
 										disabled={
 											submitting ||
-											!hasChanges ||
+											!hasUnsavedChanges ||
 											(isScheduled && !scheduledAt)
 										}
-										className='
-                      flex
-                      w-full
-                      items-center
-                      justify-center
-                      gap-2
-                      rounded-xl
-                      bg-linear-to-r
-                      from-[#5B2D91]
-                      via-[#4F7DF3]
-                      to-[#34D6E8]
-                      py-4
-                      text-sm
-                      sm:text-base
-                      font-bold
-                      text-white
-                      shadow-xl
-                      shadow-cyan-200/50
-                      transition-all
-                      duration-300
-                      hover:scale-[1.02]
-                      hover:shadow-2xl
-                      active:scale-[0.98]
-                      disabled:cursor-not-allowed
-                      disabled:opacity-50
-                    '
+										className='flex w-full items-center justify-center gap-2 rounded-xl bg-linear-to-r from-[#5B2D91] via-[#4F7DF3] to-[#34D6E8] py-4 text-sm sm:text-base font-bold text-white shadow-xl shadow-cyan-200/50 transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70'
 									>
 										{submitting ? (
 											<>
@@ -337,34 +309,10 @@ export default function CreatePostPage() {
 										onClick={handlePost}
 										disabled={
 											submitting ||
-											!hasChanges ||
+											!hasUnsavedChanges ||
 											(isScheduled && !scheduledAt)
 										}
-										className='
-                      flex
-                      w-full
-                      items-center
-                      justify-center
-                      gap-2
-                      rounded-xl
-                      bg-linear-to-r
-                      from-[#5B2D91]
-                      via-[#4F7DF3]
-                      to-[#34D6E8]
-                      py-4
-                      text-base
-                      font-bold
-                      text-white
-                      shadow-xl
-                      shadow-cyan-200/50
-                      transition-all
-                      duration-300
-                      hover:scale-[1.02]
-                      hover:shadow-2xl
-                      active:scale-[0.98]
-                      disabled:cursor-not-allowed
-                      disabled:opacity-50
-                    '
+										className='flex w-full items-center justify-center gap-2 rounded-xl bg-linear-to-r from-[#5B2D91] via-[#4F7DF3] to-[#34D6E8] py-4 text-base font-bold text-white shadow-xl shadow-cyan-200/50 transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70'
 									>
 										{submitting ? (
 											<>
@@ -386,10 +334,7 @@ export default function CreatePostPage() {
 
 						<ConfirmModal
 							open={showConfirm}
-							onCancel={() => {
-								setShowConfirm(false);
-								setPendingPath(null);
-							}}
+							onCancel={handleCancelLeave}
 							onLeave={handleConfirmLeave}
 						/>
 					</div>

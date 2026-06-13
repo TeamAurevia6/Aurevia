@@ -65,7 +65,7 @@ export default function SchedulePost({
 	return (
 		<div className="overflow-hidden rounded-2xl border border-cyan-100 bg-white shadow-lg shadow-cyan-100/40">
 			{/* Gradient Accent */}
-			<div className="h-1 w-full bg-gradient-to-r from-[#5B2D91] via-[#4F7DF3] to-[#34D6E8]" />
+			<div className="h-1 w-full bg-linear-to-r from-[#5B2D91] via-[#4F7DF3] to-[#34D6E8]" />
 
 			<div className="p-5">
 				{/* Header */}
@@ -76,7 +76,7 @@ export default function SchedulePost({
 							strokeWidth={1.8}
 						/>
 
-						<span className="text-lg font-semibold text-[#5B2D91]">
+						<span className="text-lg font-semibold">
 							Schedule Post
 						</span>
 					</div>
@@ -87,26 +87,13 @@ export default function SchedulePost({
 						role="switch"
 						aria-checked={isScheduled}
 						onClick={onToggle}
-						className={`
-              relative h-6 w-11 rounded-full
-              transition-all duration-300
-              ${isScheduled
-								? 'bg-gradient-to-r from-[#5B2D91] via-[#4F7DF3] to-[#34D6E8]'
-								: 'bg-cyan-200'
-							}
-            `}
+						className={`relative h-6 w-11 rounded-full transition-all duration-300 ${isScheduled
+							? 'bg-linear-to-r from-[#5B2D91] via-[#4F7DF3] to-[#34D6E8]'
+							: 'bg-cyan-200'
+							}`}
 					>
 						<span
-							className={`
-                absolute top-0.5 left-0.5
-                h-5 w-5 rounded-full
-                bg-white shadow-md
-                transition-transform duration-300
-                ${isScheduled
-									? 'translate-x-5'
-									: 'translate-x-0'
-								}
-              `}
+							className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow-md transition-transform duration-300 ${isScheduled ? 'translate-x-5' : 'translate-x-0'}`}
 						/>
 					</button>
 				</div>
@@ -117,9 +104,9 @@ export default function SchedulePost({
 						<div className="flex flex-col gap-3 md:flex-row">
 							{/* Date */}
 							<div className="flex-1">
-								<label className="mb-2 flex items-center gap-1 text-lg font-medium text-cyan-600">
+								<label className="mb-2 flex items-center gap-1 text-lg font-medium">
 									<CalendarDays
-										className="h-3.5 w-3.5"
+										className="h-3.5 w-3.5 text-cyan-600"
 										strokeWidth={1.8}
 									/>
 									Date
@@ -131,32 +118,15 @@ export default function SchedulePost({
 									min={minDateStr}
 									max={maxDateStr}
 									onChange={handleDateChange}
-									className="
-                    h-11
-                    w-full
-                    rounded-xl
-                    border
-                    border-cyan-100
-                    bg-cyan-50
-                    px-3
-                    text-lg
-                    text-slate-700
-                    outline-none
-                    transition-all
-                    duration-300
-                    focus:border-cyan-300
-                    focus:bg-cyan-100/40
-                    focus:ring-4
-                    focus:ring-cyan-100
-                  "
+									className="h-11 w-full rounded-xl border border-gray-300 bg-gray-50 px-3 text-lg text-slate-700 outline-none transition-all duration-300 focus:border-cyan-300 focus:bg-cyan-100/40 focus:ring-4 focus:ring-cyan-100"
 								/>
 							</div>
 
 							{/* Time */}
 							<div className="flex-1">
-								<label className="mb-2 flex items-center gap-1 text-lg font-medium text-cyan-600">
+								<label className="mb-2 flex items-center gap-1 text-lg font-medium">
 									<Clock
-										className="h-3.5 w-3.5"
+										className="h-3.5 w-3.5 text-cyan-600"
 										strokeWidth={1.8}
 									/>
 									Time
@@ -166,24 +136,7 @@ export default function SchedulePost({
 									type="time"
 									value={timeValue}
 									onChange={handleTimeChange}
-									className="
-                    h-11
-                    w-full
-                    rounded-xl
-                    border
-                    border-cyan-100
-                    bg-cyan-50
-                    px-3
-                    text-lg
-                    text-slate-700
-                    outline-none
-                    transition-all
-                    duration-300
-                    focus:border-cyan-300
-                    focus:bg-cyan-100/40
-                    focus:ring-4
-                    focus:ring-cyan-100
-                  "
+									className="h-11 w-full rounded-xl border border-gray-300 bg-gray-50 px-3 text-lg text-slate-700 outline-none transition-all duration-300 focus:border-cyan-300 focus:bg-cyan-100/40 focus:ring-4 focus:ring-cyan-100"
 								/>
 							</div>
 						</div>
@@ -195,9 +148,9 @@ export default function SchedulePost({
 								strokeWidth={2}
 							/>
 
-							<p className="text-[16px] leading-relaxed text-cyan-700">
+							<p className="text-[16px] leading-relaxed">
 								You can schedule posts up to
-								<span className="font-semibold text-[#5B2D91]">
+								<span className="text-transparent bg-clip-text bg-linear-to-r from-cyan-600 to-blue-600">
 									{' '}
 									24 hours
 								</span>{' '}
