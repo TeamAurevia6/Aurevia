@@ -217,11 +217,11 @@ export default function CreatePostPage() {
 						/>
 
 						<div
-							className='mt-6 grid grid-cols-1 gap-6 lg:mt-8 lg:gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(200px,32%)]
+							className='mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2.5fr)_minmax(320px,1fr)]
 '
 						>
 							{/* Left Content */}
-							<div className='min-w-0 space-y-6'>
+							<div className='min-w-0 space-y-6 overflow-hidden'>
 
 								<PostInput
 									visibility={visibility}
@@ -294,7 +294,7 @@ export default function CreatePostPage() {
 							</div>
 
 							{/* Desktop Right Panel */}
-							<div className='hidden lg:block'>
+							<div className='hidden lg:block min-w-0'>
 								<div className='sticky top-6 space-y-6'>
 									<PreviewPanel
 										content={content}

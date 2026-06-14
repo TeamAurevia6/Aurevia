@@ -96,14 +96,14 @@ export default function ProfileSuggestionCarousel({ addToast }) {
 
 						<div className="flex items-center gap-2">
 							<button
-								className="profile-swiper-prev w-9 h-9 rounded-full border border-gray-200 flex items-center justify-center hover:bg-gray-100 transition cursor-pointer"
+								className="profile-swiper-prev w-9 h-9 rounded-full border border-gray-200 flex items-center justify-center hover:bg-gray-100 transition cursor-pointer disabled:cursor-not-allowed"
 								aria-label="Previous"
 							>
 								<ChevronLeft className="size-4 text-gray-600" />
 							</button>
 
 							<button
-								className="profile-swiper-next w-9 h-9 rounded-full border border-gray-200 flex items-center justify-center hover:bg-gray-100 transition cursor-pointer"
+								className="profile-swiper-next w-9 h-9 rounded-full border border-gray-200 flex items-center justify-center hover:bg-gray-100 transition cursor-pointer disabled:cursor-not-allowed"
 								aria-label="Next"
 							>
 								<ChevronRight className="size-4 text-gray-600" />

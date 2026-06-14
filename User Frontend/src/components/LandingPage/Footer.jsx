@@ -13,26 +13,26 @@ export default function Footer() {
 	return (
 		<footer className='bg-white border-t pt-20 pb-8'>
 			<div className='container mx-auto px-4 md:px-6'>
-				<div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16'>
+			<div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr] gap-8 mb-16 items-start'>
 					{/* Brand */}
-					<div className='space-y-6'>
+					<div className='space-y-4'>
 						<Link
 							to='/'
-							className='flex items-center gap-2 cursor-pointer'
+							className='flex items-center gap-1 cursor-pointer'
 						>
 							<img
 								src='/Icon.png'
 								alt='Aurevia Logo'
-								className='h-20 w-auto'
+								className='h-16 w-auto'
 							/>
 							<img
 								src='/Name.png'
 								alt='Aurevia Logo'
-								className='h-10 w-auto'
+								className='h-8 w-auto'
 							/>
 						</Link>
 
-						<p className='text-gray-500 text-sm leading-relaxed max-w-xs'>
+						<p className='text-gray-500 text-md leading-relaxed max-w-md'>
 							An institutional platform dedicated to bridging the
 							gap between students and alumni. Fostering a
 							community of growth, mentorship, and professional
@@ -44,7 +44,7 @@ export default function Footer() {
 					<div>
 						<h4 className='font-bold text-lg mb-6'>Quick Links</h4>
 
-						<ul className='space-y-4 text-sm text-gray-500'>
+						<ul className='space-y-4 max-w-70 text-sm text-gray-500'>
 							{quickLinks.map((link) => (
 								<li key={link.href}>
 									<a
@@ -69,7 +69,7 @@ export default function Footer() {
 							Support & Policy
 						</h4>
 
-						<ul className='space-y-4 text-sm text-gray-500'>
+						<ul className='space-y-4 max-w-70 text-sm text-gray-500'>
 							<li>
 								<a
 									href='#'
@@ -97,14 +97,6 @@ export default function Footer() {
 								</a>
 							</li>
 
-							<li>
-								<a
-									href='#'
-									className='hover:text-gray-700 transition-colors'
-								>
-									Moderation Guidelines
-								</a>
-							</li>
 
 							<li>
 								<a
@@ -132,7 +124,7 @@ export default function Footer() {
 							Contact Institutional
 						</h4>
 
-						<ul className='space-y-4 text-sm text-gray-500'>
+						<ul className='space-y-4 max-w-70 text-sm text-gray-500'>
 							<li className='flex items-start gap-3'>
 								<MapPin className='h-5 w-5 text-gray-700 shrink-0 mt-0.5' />
 								<span>

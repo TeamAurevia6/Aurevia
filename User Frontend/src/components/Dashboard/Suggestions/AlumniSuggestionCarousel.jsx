@@ -90,14 +90,14 @@ export default function AlumniSuggestionCarousel({ addToast }) {
 
 						<div className="flex items-center gap-1">
 							<button
-								className="alumni-swiper-prev p-2 rounded-xl border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer"
+								className="alumni-swiper-prev p-2 rounded-xl border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer disabled:cursor-not-allowed"
 								aria-label="Previous"
 							>
 								<ChevronLeft className="size-4 text-gray-600" />
 							</button>
 
 							<button
-								className="alumni-swiper-next p-2 rounded-xl border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer"
+								className="alumni-swiper-next p-2 rounded-xl border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer disabled:cursor-not-allowed"
 								aria-label="Next"
 							>
 								<ChevronRight className="size-4 text-gray-600" />

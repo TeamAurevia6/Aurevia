@@ -119,7 +119,7 @@ export default function PreviewPanel({
 										{i === 3 && images.length > 4 && (
 											<div className="absolute inset-0 flex items-center justify-center bg-[#5B2D91]/70">
 												<span className="text-xl font-bold text-white">
-													+{images.length - 4}
+													+{images.length - 3}
 												</span>
 											</div>
 										)}

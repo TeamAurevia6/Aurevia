@@ -6,7 +6,7 @@ export default function CreatePostHeader({
 
 
 	return (
-		<div className="flex items-center justify-between gap-4">
+		<div className="relative bg-white/45 backdrop-blur-xl border border-white/40 rounded-2xl p-5 sm:p-6 shadow-sm flex items-center justify-between gap-4">
 			{/* Back Button */}
 			<button
 				onClick={onBack}

@@ -74,7 +74,7 @@ export default function PostInput({ content, onChange, user, visibility, onVisib
 	};
 
 	return (
-		<div className="relative overflow-hidden rounded-2xl bg-white p-5 shadow-lg shadow-cyan-100/40">
+		<div className="relative overflow-hidden rounded-2xl bg-white p-5 w-full max-w-full shadow-lg shadow-cyan-100/40">
 			{/* Aurevia Gradient Accent */}
 			<div className="absolute left-0 top-0 h-1 w-full bg-linear-to-r from-[#5B2D91] via-[#4F7DF3] to-[#34D6E8]" />
 
@@ -178,7 +178,7 @@ export default function PostInput({ content, onChange, user, visibility, onVisib
 				onChange={(e) => onChange(e.target.value)}
 				placeholder="What's on your mind? Share an update, ask a question, or celebrate a win..."
 				rows={5}
-				className="w-full resize-none rounded-2xl border border-gray-300 bg-gray-50 p-4 text-lg leading-relaxed text-slate-700 outline-none transition-all duration-300 focus:border-cyan-300 focus:bg-cyan-100/40 focus:ring-4 focus:ring-cyan-100"
+				className="w-full wrap-break-word resize-none rounded-2xl border border-gray-300 bg-gray-50 p-4 text-lg leading-relaxed text-slate-700 outline-none transition-all duration-300 focus:border-cyan-300 focus:bg-cyan-100/40 focus:ring-4 focus:ring-cyan-100"
 			/>
 
 			{/* Bottom Actions */}

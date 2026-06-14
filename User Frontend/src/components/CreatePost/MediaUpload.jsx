@@ -113,17 +113,17 @@ export default function MediaUpload({
 	return (
 		<div className="space-y-4">
 			{/* Upload Buttons */}
-			<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+			<div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
 				{/* Image Upload Button */}
 				<button
 					type="button"
 					onClick={() => imageInputRef.current?.click()}
 					disabled={images.length >= MAX_IMAGES}
-					className="flex items-center justify-center gap-2 rounded-xl border border-cyan-100 bg-white px-4 py-2.5 text-lg font-medium shadow-sm transition-all duration-300 hover:border-cyan-200 hover:bg-cyan-50 hover:shadow-md active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 w-auto"
+					className="flex items-center justify-center gap-1 rounded-xl border border-cyan-100 bg-white px-4 py-2.5 text-lg font-medium shadow-sm transition-all duration-300 hover:border-cyan-200 hover:bg-cyan-50 hover:shadow-md active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 w-auto"
 				>
 					<ImagePlus
 						className="h-4 w-4 text-cyan-500"
-						strokeWidth={1.8}
+						strokeWidth={1.6}
 					/>
 
 					Upload Images
@@ -144,11 +144,11 @@ export default function MediaUpload({
 					type="button"
 					onClick={() => videoInputRef.current?.click()}
 					disabled={!!video}
-					className="flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-100 bg-white px-4 py-2.5 text-lg font-medium shadow-sm transition-all duration-300 hover:border-cyan-200 hover:bg-cyan-50 hover:shadow-md active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
+					className="flex w-full items-center justify-center gap-1 rounded-xl border border-cyan-100 bg-white px-4 py-2.5 text-lg font-medium shadow-sm transition-all duration-300 hover:border-cyan-200 hover:bg-cyan-50 hover:shadow-md active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
 				>
 					<Video
 						className="h-4 w-4 text-cyan-500"
-						strokeWidth={1.8}
+						strokeWidth={1.6}
 					/>
 
 					Upload Video
