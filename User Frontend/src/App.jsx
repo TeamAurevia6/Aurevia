@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useLayoutEffect } from "react";
 import { getToken, getUser } from './services/authService';
 import { HelpdeskProvider } from './context/HelpdeskContext';
 import HelpdeskWidget from './components/helpdesk/HelpdeskWidget';
+import { createBrowserRouter, RouterProvider, Route, createRoutesFromElements, Outlet } from "react-router-dom";
 
 function AuthAwareHelpdesk() {
 	const [show, setShow] = useState(false);
@@ -52,7 +53,37 @@ function AuthAwareHelpdesk() {
 		</HelpdeskProvider>
 	);
 }
-import { createBrowserRouter, RouterProvider, Route, createRoutesFromElements } from "react-router-dom";
+
+function ScrollToTopLayout() {
+  useLayoutEffect(() => {
+    const savedPosition = sessionStorage.getItem("scrollPosition");
+
+    if (savedPosition) {
+      window.scrollTo(0, Number(savedPosition));
+
+      setTimeout(() => {
+        window.scrollTo({
+          top: 0,
+          behavior: "smooth",
+        });
+      }, 100);
+    }
+  }, []);
+
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      sessionStorage.setItem("scrollPosition", window.scrollY.toString());
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, []);
+
+  return <Outlet />;
+}
 import { Toaster } from 'sonner';
 import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/LoginPage";
@@ -76,7 +107,7 @@ import PublicRoute from "./routes/PublicRoute";
 
 const router = createBrowserRouter(
   createRoutesFromElements(
-    <Route>
+    <Route element={<ScrollToTopLayout />}>
       {/* Public Routes */}
       <Route
         path="/"
@@ -224,6 +255,12 @@ const router = createBrowserRouter(
 );
 
 export default function App() {
+  useEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+  }, []);
+
   return (
     <EventProvider>
       <RouterProvider router={router} />

@@ -4,6 +4,7 @@ import PostCard from '../Dashboard/Feed/PostCard';
 import ScheduledPostCard from './ScheduledPostCard';
 import EditPostModal from './EditPostModal';
 import PostOptionsMenu from './PostOptionsMenu';
+import CommentModal from '../Dashboard/Comments/CommentModal';
 import api from '../../services/api';
 import { ArrowRight, FileText, Heart, MessageCircle, Share2, Pin as PinIcon } from 'lucide-react';
 
@@ -12,6 +13,7 @@ export default function PostsPreview({ profile, currentUser, addToast }) {
 	const [posts, setPosts] = useState([]);
 	const [loading, setLoading] = useState(true);
 	const [editingPost, setEditingPost] = useState(null);
+	const [commentPost, setCommentPost] = useState(null);
 
 	const isOwner = currentUser?.id?.toString() === profile?.id?.toString();
 
@@ -313,6 +315,7 @@ export default function PostsPreview({ profile, currentUser, addToast }) {
 							post={post}
 							currentUser={currentUser}
 							addToast={addToast}
+							onOpenComments={setCommentPost}
 						/>
 					);
 				})}
@@ -337,6 +340,15 @@ export default function PostsPreview({ profile, currentUser, addToast }) {
 				}}
 				addToast={addToast}
 			/>
+
+			{commentPost && (
+				<CommentModal
+					post={commentPost}
+					currentUser={currentUser}
+					onClose={() => setCommentPost(null)}
+					addToast={addToast}
+				/>
+			)}
 		</div>
 	);
 }

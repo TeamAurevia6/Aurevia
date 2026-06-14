@@ -22,6 +22,7 @@ import ExperienceModal from '../components/Profile/ExperienceModal';
 import SkillsModal from '../components/Profile/SkillsModal';
 import SavedPostsSection from '../components/Profile/SavedPostsSection';
 import UserListModal from '../components/Profile/UserListModal';
+import CommentModal from '../components/Dashboard/Comments/CommentModal';
 
 // Icons
 import { ArrowLeft } from 'lucide-react';
@@ -44,6 +45,7 @@ export default function ProfilePage() {
 	// User list modal states (Followers/Following)
 	const [userListModalOpen, setUserListModalOpen] = useState(false);
 	const [userListType, setUserListType] = useState('followers');
+	const [commentPost, setCommentPost] = useState(null);
 
 	const isOwner = currentUser?.id?.toString() === id?.toString();
 	const isPostsView = location.pathname.endsWith('/posts');
@@ -229,6 +231,7 @@ export default function ProfilePage() {
                         post={post}
                         currentUser={currentUser}
                         addToast={addToast}
+                        onOpenComments={setCommentPost}
                       />
                     ))
                   )}
@@ -357,6 +360,15 @@ export default function ProfilePage() {
         type={userListType}
         addToast={addToast}
       />
+
+      {commentPost && (
+        <CommentModal
+          post={commentPost}
+          currentUser={currentUser}
+          onClose={() => setCommentPost(null)}
+          addToast={addToast}
+        />
+      )}
 
       {/* Global toasts handler */}
       <Toast toasts={toasts} removeToast={removeToast} />

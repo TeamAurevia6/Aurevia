@@ -66,7 +66,7 @@ const ProfileCard = ({ profile }) => {
     <>
       <div
         onClick={() => navigate(`/profile/${profile.id}`)}
-        className="bg-white/40 backdrop-blur-2xl rounded-3xl p-5 border border-white/40 group relative cursor-pointer shadow-sm hover:-translate-y-2 hover:shadow-[0_0_30px_rgba(2,30,169,0.5)] transition-all duration-300"
+        className="bg-white/40 backdrop-blur-2xl rounded-3xl p-5 border border-white/40 group relative cursor-pointer shadow-sm hover:-translate-y-2 hover:shadow-[0_0_30px_rgba(2,30,169,0.5)] transition-all duration-300 flex flex-col h-full"
       >
         {/* Role Badge */}
         <div className="absolute top-3 right-3">
@@ -117,9 +117,9 @@ const ProfileCard = ({ profile }) => {
           </div>
         </div>
 
-        <div className="mt-4 pt-4 border-t border-slate-200/50 flex flex-wrap items-center gap-2">
+        <div className="mt-auto pt-4 border-t border-slate-200/50 flex items-center gap-2">
           {/* Connection Action Button */}
-          <div className="flex-1 min-w-27.5">
+          <div className="flex-1 min-w-0">
             {status === "none" && (
               <button
                 onClick={handleSyncRequest}
@@ -156,7 +156,7 @@ const ProfileCard = ({ profile }) => {
           <Link
             to={`/profile/${profile.id}`}
             onClick={(e) => e.stopPropagation()}
-            className="flex-1 min-w-27.5 flex items-center justify-center gap-1.5 py-2.5 bg-linear-to-r from-cyan-500 to-blue-600 text-white rounded-xl text-xs font-bold hover:from-cyan-400 hover:to-blue-500 transition-all duration-300 shadow-[0_0_12px_rgba(6,182,212,0.2)] hover:shadow-[0_0_18px_rgba(6,182,212,0.4)]"
+            className="flex-1 min-w-0 flex items-center justify-center gap-1.5 py-2.5 bg-linear-to-r from-cyan-500 to-blue-600 text-white rounded-xl text-xs font-bold hover:from-cyan-400 hover:to-blue-500 transition-all duration-300 shadow-[0_0_12px_rgba(6,182,212,0.2)] hover:shadow-[0_0_18px_rgba(6,182,212,0.4)]"
           >
             <ExternalLink size={15} />
             Profile

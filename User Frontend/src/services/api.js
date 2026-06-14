@@ -346,6 +346,9 @@ const api = {
 			let profile = profiles.find(p => p.id.toString() === id.toString());
 			if (profile && profile.name === "User Name") {
 				const mockP = mockProfiles.find(p => p.id.toString() === id.toString());
+				const suggestion = [...MOCK_ALUMNI_SUGGESTIONS, ...MOCK_PROFILE_SUGGESTIONS].find(
+					(p) => p.id.toString() === id.toString()
+				);
 				if (mockP) {
 					profile.name = mockP.name;
 					profile.avatar = mockP.avatar;
@@ -355,6 +358,21 @@ const api = {
 					profile.experiences = [
 						{
 							role: mockP.designation,
+							company: "Aurevia Partner",
+							duration: "2021 - Present",
+							description: "Working in the domain of expertise."
+						}
+					];
+					localStorage.setItem("aurevia_profiles_v2", JSON.stringify(profiles));
+				} else if (suggestion) {
+					profile.name = suggestion.name;
+					profile.avatar = suggestion.avatar || `https://i.pravatar.cc/150?u=${id}`;
+					profile.bio = suggestion.designation || "Aurevia Professional";
+					profile.skills = suggestion.skills || ["React", "Node.js", "MongoDB", "Problem Solving"];
+					profile.about = `Welcome to the profile of ${suggestion.name}. I am a professional member in Aurevia.`;
+					profile.experiences = [
+						{
+							role: suggestion.designation || "Professional",
 							company: "Aurevia Partner",
 							duration: "2021 - Present",
 							description: "Working in the domain of expertise."
@@ -442,6 +460,9 @@ const api = {
 				profile = currentList.find(p => p.id.toString() === id.toString());
 				if (!profile) {
 					const mockP = mockProfiles.find(p => p.id.toString() === id.toString());
+					const suggestion = [...MOCK_ALUMNI_SUGGESTIONS, ...MOCK_PROFILE_SUGGESTIONS].find(
+						(p) => p.id.toString() === id.toString()
+					);
 					if (mockP) {
 						profile = {
 							id: id.toString(),
@@ -462,6 +483,27 @@ const api = {
 								}
 							],
 							skills: mockP.skills
+						};
+					} else if (suggestion) {
+						profile = {
+							id: id.toString(),
+							name: suggestion.name,
+							avatar: suggestion.avatar || `https://i.pravatar.cc/150?u=${id}`,
+							coverImage: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&fit=crop",
+							bio: suggestion.designation || "Aurevia Professional",
+							followers: 120,
+							following: 90,
+							postsCount: 32,
+							about: `Welcome to the profile of ${suggestion.name}. I am a professional member in Aurevia.`,
+							experiences: [
+								{
+									role: suggestion.designation || "Professional",
+									company: "Aurevia Partner",
+									duration: "2021 - Present",
+									description: "Working in the domain of expertise."
+								}
+							],
+							skills: suggestion.skills || ["React", "Node.js", "MongoDB", "Problem Solving"]
 						};
 					} else {
 						profile = {
