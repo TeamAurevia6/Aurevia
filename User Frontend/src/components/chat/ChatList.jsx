@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Search, Quote } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Search } from 'lucide-react';
 import ChatCard from './ChatCard';
 import ChatOptionsMenu from './ChatOptionsMenu';
 
@@ -34,7 +34,7 @@ export default function ChatList({
 					<h2 className="text-xl font-bold bg-linear-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
 						Conversations
 					</h2>
-					
+
 					{/* Options Menu */}
 					<ChatOptionsMenu
 						onMarkAllRead={onMarkAllRead}
@@ -45,7 +45,6 @@ export default function ChatList({
 
 				{/* Glass Hero Section - Top Quote */}
 				<div className="mb-4 p-3 bg-linear-to-r from-cyan-500/10 to-blue-500/10 border border-white/50 rounded-xl relative overflow-hidden shadow-xs">
-					<Quote className="absolute -right-2 -bottom-2 size-16 text-cyan-500/5 rotate-180 pointer-events-none" />
 					<p className="text-xs font-semibold text-cyan-800 leading-tight">
 						"Connect, share, and grow your network"
 					</p>

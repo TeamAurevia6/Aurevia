@@ -20,7 +20,7 @@ export default function CreateEventPage() {
 	}, [navigate]);
 
 	return (
-		<div className="min-h-screen bg-slate-950 text-white py-12 px-4">
+		<div className="min-h-screen bg-linear-to-br from-[#83c8f5] via-[#eff4f9] to-[#83c8f5] text-slate-800 py-12 px-4">
 			{/* Toast Alerts */}
 			<Toast />
 
@@ -28,9 +28,9 @@ export default function CreateEventPage() {
 				{/* Back button */}
 				<button
 					onClick={() => navigate('/events/my')}
-					className="inline-flex items-center gap-2 text-sm font-bold text-cyan-300 hover:text-white transition-colors cursor-pointer group"
+					className="inline-flex items-center gap-1 text-xl font-bold text-cyan-800 hover:text-cyan-950 transition-colors cursor-pointer group"
 				>
-					<ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
+					<ArrowLeft size={20} className="mt-0.5 group-hover:-translate-x-1 transition-transform" />
 					Back to Events Feed
 				</button>
 

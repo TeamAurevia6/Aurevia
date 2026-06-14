@@ -1,94 +1,113 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Plus,
-  Trash,
-  UserPlus,
-  FileImage,
-  Sparkles,
-  AlertCircle,
-  X,
-  Save,
+	Plus,
+	Trash,
+	UserPlus,
+	FileImage,
+	Sparkles,
+	AlertCircle,
+	X,
+	Save,
+	ChevronDown,
 } from "lucide-react";
 import { useEvents } from "../../context/EventContext";
 import { mockUsers } from "../../lib/mockUsers";
 import { getCurrentUser } from '../../services/authService';
 
 const PRESET_BANNERS = [
-  {
-    name: "Tech / AI",
-    url: "https://plus.unsplash.com/premium_photo-1683121710572-7723bd2e235d?q=80&w=1032&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-  },
-  {
-    name: "Hackathon",
-    url: "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=800&q=80",
-  },
-  {
-    name: "Networking / Fair",
-    url: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=800&q=80",
-  },
-  {
-    name: "Design / UX",
-    url: "https://images.unsplash.com/photo-1586281380349-632531db7ed4?auto=format&fit=crop&w=800&q=80",
-  },
+	{
+		name: "Tech / AI",
+		url: "https://plus.unsplash.com/premium_photo-1683121710572-7723bd2e235d?q=80&w=1032&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+	},
+	{
+		name: "Hackathon",
+		url: "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=800&q=80",
+	},
+	{
+		name: "Networking / Fair",
+		url: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=800&q=80",
+	},
+	{
+		name: "Design / UX",
+		url: "https://images.unsplash.com/photo-1586281380349-632531db7ed4?auto=format&fit=crop&w=800&q=80",
+	},
 ];
 
 // Helper to convert '04:00 PM' to '16:00'
 const convert12to24 = (time12) => {
-  if (!time12) return "";
-  const match = time12.trim().match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
-  if (!match) return "";
-  let [_, hoursStr, minutesStr, ampm] = match;
-  let hours = parseInt(hoursStr, 10);
-  if (ampm.toUpperCase() === "PM" && hours < 12) hours += 12;
-  if (ampm.toUpperCase() === "AM" && hours === 12) hours = 0;
-  const formattedHours = hours < 10 ? `0${hours}` : hours;
-  return `${formattedHours}:${minutesStr}`;
+	if (!time12) return "";
+	const match = time12.trim().match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+	if (!match) return "";
+	let [hoursStr, minutesStr, ampm] = match;
+	let hours = parseInt(hoursStr, 10);
+	if (ampm.toUpperCase() === "PM" && hours < 12) hours += 12;
+	if (ampm.toUpperCase() === "AM" && hours === 12) hours = 0;
+	const formattedHours = hours < 10 ? `0${hours}` : hours;
+	return `${formattedHours}:${minutesStr}`;
 };
 
 // Helper to convert '16:00' to '04:00 PM'
 const convert24to12 = (time24) => {
-  if (!time24) return "";
-  const [hoursStr, minutesStr] = time24.split(":");
-  let hours = parseInt(hoursStr, 10);
-  const ampm = hours >= 12 ? "PM" : "AM";
-  hours = hours % 12;
-  hours = hours ? hours : 12;
-  const formattedHours = hours < 10 ? `0${hours}` : hours;
-  return `${formattedHours}:${minutesStr} ${ampm}`;
+	if (!time24) return "";
+	const [hoursStr, minutesStr] = time24.split(":");
+	let hours = parseInt(hoursStr, 10);
+	const ampm = hours >= 12 ? "PM" : "AM";
+	hours = hours % 12;
+	hours = hours ? hours : 12;
+	const formattedHours = hours < 10 ? `0${hours}` : hours;
+	return `${formattedHours}:${minutesStr} ${ampm}`;
 };
 
 export default function EventForm({
-  event = null,
-  isModal = false,
-  onClose = () => {},
+	event = null,
+	isModal = false,
+	onClose = () => { },
 }) {
-  const navigate = useNavigate();
-  const { createEvent, updateEvent, loading, addToast } = useEvents();
+	const navigate = useNavigate();
+	const { createEvent, updateEvent, loading, addToast } = useEvents();
 
-  const isEditMode = !!event;
+	const isEditMode = !!event;
 
-  const minDate = new Date();
-  minDate.setDate(minDate.getDate() + 3);
-  const minDateStr = minDate.toISOString().split('T')[0];
+	const minDate = new Date();
+	minDate.setDate(minDate.getDate() + 3);
+	const minDateStr = minDate.toISOString().split('T')[0];
 
-  const maxDate = new Date();
-  maxDate.setMonth(maxDate.getMonth() + 1);
-  const maxDateStr = maxDate.toISOString().split('T')[0];
+	const maxDate = new Date();
+	maxDate.setMonth(maxDate.getMonth() + 1);
+	const maxDateStr = maxDate.toISOString().split('T')[0];
 
-  const [formData, setFormData] = useState(() => ({
-    title: event?.title || "",
-    description: event?.description || event?.about || "",
-    date: event?.date || "",
-    time: event?.time || "",
-    mode: event?.mode || "Online",
-    location: event?.location || "Online",
-    maxCapacity: event?.maxCapacity || "",
-    bannerImage: event?.bannerImage || PRESET_BANNERS[0].url,
-    meetingLink: event?.meetingLink || "",
-  }));
+	const [formData, setFormData] = useState(() => ({
+		title: event?.title || "",
+		description: event?.description || event?.about || "",
+		date: event?.date || "",
+		time: event?.time || "",
+		mode: event?.mode || "Online",
+		location: event?.location || "Online",
+		maxCapacity: event?.maxCapacity || "",
+		bannerImage: event?.bannerImage || PRESET_BANNERS[0].url,
+		meetingLink: event?.meetingLink || "",
+	}));
 
-  const getInitialTimes = () => {
+	const [isModeDropdownOpen, setIsModeDropdownOpen] = useState(false);
+	const modeDropdownRef = useRef(null);
+
+	useEffect(() => {
+		const handleClickOutside = (event) => {
+			if (modeDropdownRef.current && !modeDropdownRef.current.contains(event.target)) {
+				setIsModeDropdownOpen(false);
+			}
+		};
+
+		if (isModeDropdownOpen) {
+			document.addEventListener('mousedown', handleClickOutside);
+		}
+		return () => {
+			document.removeEventListener('mousedown', handleClickOutside);
+		};
+	}, [isModeDropdownOpen]);
+
+	const getInitialTimes = () => {
 		let start = '';
 		let end = '';
 		if (event?.time) {
@@ -99,13 +118,13 @@ export default function EventForm({
 			if (parts[1]) end = convert12to24(parts[1]);
 		}
 		return { start, end };
-  };
+	};
 
-  const initialTimes = getInitialTimes();
-  const [startTime, setStartTime] = useState(initialTimes.start);
-  const [endTime, setEndTime] = useState(initialTimes.end);
+	const initialTimes = getInitialTimes();
+	const [startTime, setStartTime] = useState(initialTimes.start);
+	const [endTime, setEndTime] = useState(initialTimes.end);
 
-  const handleStartTimeChange = (val) => {
+	const handleStartTimeChange = (val) => {
 		setStartTime(val);
 		const newTimeStr =
 			val && endTime
@@ -118,9 +137,9 @@ export default function EventForm({
 		if (errors.time) {
 			setErrors((prev) => ({ ...prev, time: null }));
 		}
-  };
+	};
 
-  const handleEndTimeChange = (val) => {
+	const handleEndTimeChange = (val) => {
 		setEndTime(val);
 		const newTimeStr =
 			startTime && val
@@ -133,47 +152,47 @@ export default function EventForm({
 		if (errors.time) {
 			setErrors((prev) => ({ ...prev, time: null }));
 		}
-  };
+	};
 
-  const [errors, setErrors] = useState({});
+	const [errors, setErrors] = useState({});
 
-  const [tempImage, setTempImage] = useState(null);
-  const [showAdjuster, setShowAdjuster] = useState(false);
-  const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [isDragging, setIsDragging] = useState(false);
-  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+	const [tempImage, setTempImage] = useState(null);
+	const [showAdjuster, setShowAdjuster] = useState(false);
+	const [zoom, setZoom] = useState(1);
+	const [pan, setPan] = useState({ x: 0, y: 0 });
+	const [isDragging, setIsDragging] = useState(false);
+	const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
 
-  // Agenda States
-  const [enableAgenda, setEnableAgenda] = useState(() => {
+	// Agenda States
+	const [enableAgenda, setEnableAgenda] = useState(() => {
 		return !!(event?.agenda && event.agenda.length > 0);
-  });
-  const [agenda, setAgenda] = useState(() => {
+	});
+	const [agenda, setAgenda] = useState(() => {
 		return event?.agenda && event.agenda.length > 0
 			? event.agenda
 			: [{ time: '', description: '' }];
-  });
+	});
 
-  // Hosts & Speakers lookup states (only for Create view usually, but supported)
-  const [searchQuery, setSearchQuery] = useState('');
-  const [hosts, setHosts] = useState(() => {
+	// Hosts & Speakers lookup states (only for Create view usually, but supported)
+	const [searchQuery, setSearchQuery] = useState('');
+	const [hosts, setHosts] = useState(() => {
 		if (event?.hosts) return event.hosts;
 		const currentUser = getCurrentUser();
 		return currentUser
 			? [
-					{
-						id: currentUser.id,
-						name: currentUser.name,
-						role: currentUser.designation || 'Alumni Host',
-						avatar: currentUser.avatar || null,
-					},
-				]
+				{
+					id: currentUser.id,
+					name: currentUser.name,
+					role: currentUser.designation || 'Alumni Host',
+					avatar: currentUser.avatar || null,
+				},
+			]
 			: [];
-  });
-  const [speakers, setSpeakers] = useState(() => event?.speakers || []);
+	});
+	const [speakers, setSpeakers] = useState(() => event?.speakers || []);
 
-  // Full pool of mock users to select from
-  const userPool = [
+	// Full pool of mock users to select from
+	const userPool = [
 		...mockUsers,
 		{
 			id: 'alumni_2',
@@ -199,199 +218,211 @@ export default function EventForm({
 			role: 'student',
 			info: 'Sophomore Student',
 		},
-  ];
+	];
 
-  // Filter users who are not yet added as speakers
-  const filteredSuggestions =
+	// Filter users who are not yet added as speakers
+	const filteredSuggestions =
 		searchQuery.trim() === ''
 			? []
 			: userPool.filter(
-					(u) =>
-						u.name
-							.toLowerCase()
-							.includes(searchQuery.toLowerCase()) &&
-						!speakers.some((s) => s.id === u.id),
-				);
+				(u) =>
+					u.name
+						.toLowerCase()
+						.includes(searchQuery.toLowerCase()) &&
+					!speakers.some((s) => s.id === u.id),
+			);
 
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-      // Sync location if mode is Online
-      location:
-        name === "mode" && value === "Online"
-          ? "Online"
-          : name === "location"
-            ? value
-            : prev.location,
-    }));
-    if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: null }));
-    }
-  };
-
-  // File Upload Handler (Simulated base64 converter)
-  const handleFileUpload = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      if (file.size > 2 * 1024 * 1024) {
-        addToast("Banner image must be under 2MB", "error");
-        return;
-      }
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setTempImage(reader.result);
-		setZoom(1);
-		setPan({ x: 0, y: 0 });
-		setShowAdjuster(true);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  // Agenda handlers
-  const handleAgendaChange = (index, field, value) => {
-    const updated = [...agenda];
-    updated[index][field] = value;
-    setAgenda(updated);
-  };
-
-  const addAgendaRow = () => {
-    setAgenda([...agenda, { time: "", description: "" }]);
-  };
-
-  const removeAgendaRow = (index) => {
-    if (agenda.length > 1) {
-      setAgenda(agenda.filter((_, i) => i !== index));
-    }
-  };
-
-  // Hosts/Speakers handlers
-  const addParticipant = (user, type) => {
-    const normalized = {
-      id: user.id,
-      name: user.name,
-      role:
-        user.info || (user.role === "alumni" ? "Alumni Host" : "Student Lead"),
-      avatar: null,
-    };
-
-    if (type === "host") {
-      setHosts([...hosts, normalized]);
-    } else {
-      setSpeakers([...speakers, normalized]);
-    }
-    setSearchQuery("");
-  };
-
-  const removeParticipant = (id, type) => {
-    if (type === "host") {
-      setHosts(hosts.filter((h) => h.id !== id));
-    } else {
-      setSpeakers(speakers.filter((s) => s.id !== id));
-    }
-  };
-
-  // Validations
-  const validateForm = () => {
-    const tempErrors = {};
-    if (!formData.title.trim()) tempErrors.title = "Topic Name is required";
-    if (!formData.description.trim())
-      tempErrors.description = "About description is required";
-    
-    if (!formData.date) {
-		tempErrors.date = 'Date is required';
-	} else {
-		const minDate = new Date();
-		minDate.setDate(minDate.getDate() + 3);
-		const minDateStr = minDate.toISOString().split('T')[0];
-
-		const maxDate = new Date();
-		maxDate.setMonth(maxDate.getMonth() + 1);
-		const maxDateStr = maxDate.toISOString().split('T')[0];
-
-		if (formData.date < minDateStr || formData.date > maxDateStr) {
-			tempErrors.date = `Date must be between ${minDateStr} and ${maxDateStr}`;
+	const handleInputChange = (e) => {
+		const { name, value } = e.target;
+		setFormData((prev) => ({
+			...prev,
+			[name]: value,
+			// Sync location if mode is Online
+			location:
+				name === "mode" && value === "Online"
+					? "Online"
+					: name === "location"
+						? value
+						: prev.location,
+		}));
+		if (errors[name]) {
+			setErrors((prev) => ({ ...prev, [name]: null }));
 		}
-	}
-	if (!startTime || !endTime) {
-		tempErrors.time = 'Both Start Time and End Time are required';
-	} else if (startTime >= endTime) {
-		tempErrors.time = 'End Time must be after Start Time';
-	}
+	};
 
-    const capacity = parseInt(formData.maxCapacity, 10);
-    if (isNaN(capacity) || capacity <= 0) {
-      tempErrors.maxCapacity = "Capacity must be an integer greater than zero";
-    }
+	const handleModeChange = (value) => {
+		setFormData((prev) => ({
+			...prev,
+			mode: value,
+			// Sync location if mode is Online
+			location: value === "Online" ? "Online" : prev.location,
+		}));
+		if (errors.mode) {
+			setErrors((prev) => ({ ...prev, mode: null }));
+		}
+	};
 
-    if (formData.mode === "Offline" && !formData.location.trim()) {
-      tempErrors.location = "Location address is required for offline events";
-    }
+	// File Upload Handler (Simulated base64 converter)
+	const handleFileUpload = (e) => {
+		const file = e.target.files[0];
+		if (file) {
+			if (file.size > 2 * 1024 * 1024) {
+				addToast("Banner image must be under 2MB", "error");
+				return;
+			}
+			const reader = new FileReader();
+			reader.onloadend = () => {
+				setTempImage(reader.result);
+				setZoom(1);
+				setPan({ x: 0, y: 0 });
+				setShowAdjuster(true);
+			};
+			reader.readAsDataURL(file);
+		}
+	};
 
-    setErrors(tempErrors);
-    return Object.keys(tempErrors).length === 0;
-  };
+	// Agenda handlers
+	const handleAgendaChange = (index, field, value) => {
+		const updated = [...agenda];
+		updated[index][field] = value;
+		setAgenda(updated);
+	};
 
-  // Submit
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!validateForm()) {
-      addToast("Please fix the validation errors in the form", "error");
-      return;
-    }
+	const addAgendaRow = () => {
+		setAgenda([...agenda, { time: "", description: "" }]);
+	};
 
-    const payload = {
-      title: formData.title,
-      description: formData.description,
-      date: formData.date,
-      time: formData.time,
-      mode: formData.mode,
-      location: formData.location,
-      maxCapacity: parseInt(formData.maxCapacity, 10),
-      bannerImage: formData.bannerImage,
-      meetingLink: formData.mode === "Online" ? formData.meetingLink : null,
-      agenda: enableAgenda
-        ? agenda.filter(
-            (a) => a.time.trim() !== "" && a.description.trim() !== "",
-          )
-        : [],
-      hosts:
-        hosts.length > 0
-          ? hosts
-          : [
-              {
-                id: "u_alumni_1",
-                name: "Dr. Sarah Chen",
-                role: "Director of Product at Google",
-              },
-            ],
-      speakers,
-    };
+	const removeAgendaRow = (index) => {
+		if (agenda.length > 1) {
+			setAgenda(agenda.filter((_, i) => i !== index));
+		}
+	};
 
-    if (isEditMode) {
-      const res = await updateEvent(event.id, payload);
-      if (res.success) {
-        onClose();
-      }
-    } else {
-      const res = await createEvent(payload);
-      if (res.success) {
-        navigate("/events/my");
-      }
-    }
-  };
+	// Hosts/Speakers handlers
+	const addParticipant = (user, type) => {
+		const normalized = {
+			id: user.id,
+			name: user.name,
+			role:
+				user.info || (user.role === "alumni" ? "Alumni Host" : "Student Lead"),
+			avatar: null,
+		};
 
-  const formContent = (
+		if (type === "host") {
+			setHosts([...hosts, normalized]);
+		} else {
+			setSpeakers([...speakers, normalized]);
+		}
+		setSearchQuery("");
+	};
+
+	const removeParticipant = (id, type) => {
+		if (type === "host") {
+			setHosts(hosts.filter((h) => h.id !== id));
+		} else {
+			setSpeakers(speakers.filter((s) => s.id !== id));
+		}
+	};
+
+	// Validations
+	const validateForm = () => {
+		const tempErrors = {};
+		if (!formData.title.trim()) tempErrors.title = "Topic Name is required";
+		if (!formData.description.trim())
+			tempErrors.description = "About description is required";
+
+		if (!formData.date) {
+			tempErrors.date = 'Date is required';
+		} else {
+			const minDate = new Date();
+			minDate.setDate(minDate.getDate() + 3);
+			const minDateStr = minDate.toISOString().split('T')[0];
+
+			const maxDate = new Date();
+			maxDate.setMonth(maxDate.getMonth() + 1);
+			const maxDateStr = maxDate.toISOString().split('T')[0];
+
+			if (formData.date < minDateStr || formData.date > maxDateStr) {
+				tempErrors.date = `Date must be between ${minDateStr} and ${maxDateStr}`;
+			}
+		}
+		if (!startTime || !endTime) {
+			tempErrors.time = 'Both Start Time and End Time are required';
+		} else if (startTime >= endTime) {
+			tempErrors.time = 'End Time must be after Start Time';
+		}
+
+		const capacity = parseInt(formData.maxCapacity, 10);
+		if (isNaN(capacity) || capacity <= 0) {
+			tempErrors.maxCapacity = "Capacity must be an integer greater than zero";
+		}
+
+		if (formData.mode === "Offline" && !formData.location.trim()) {
+			tempErrors.location = "Location address is required for offline events";
+		}
+
+		setErrors(tempErrors);
+		return Object.keys(tempErrors).length === 0;
+	};
+
+	// Submit
+	const handleSubmit = async (e) => {
+		e.preventDefault();
+		if (!validateForm()) {
+			addToast("Please fix the validation errors in the form", "error");
+			return;
+		}
+
+		const payload = {
+			title: formData.title,
+			description: formData.description,
+			date: formData.date,
+			time: formData.time,
+			mode: formData.mode,
+			location: formData.location,
+			maxCapacity: parseInt(formData.maxCapacity, 10),
+			bannerImage: formData.bannerImage,
+			meetingLink: formData.mode === "Online" ? formData.meetingLink : null,
+			agenda: enableAgenda
+				? agenda.filter(
+					(a) => a.time.trim() !== "" && a.description.trim() !== "",
+				)
+				: [],
+			hosts:
+				hosts.length > 0
+					? hosts
+					: [
+						{
+							id: "u_alumni_1",
+							name: "Dr. Sarah Chen",
+							role: "Director of Product at Google",
+						},
+					],
+			speakers,
+		};
+
+		if (isEditMode) {
+			const res = await updateEvent(event.id, payload);
+			if (res.success) {
+				onClose();
+			}
+		} else {
+			const res = await createEvent(payload);
+			if (res.success) {
+				navigate("/events/my");
+			}
+		}
+	};
+
+	const formContent = (
 		<form onSubmit={handleSubmit} className="space-y-6 text-left">
 			{/* Banner upload section */}
 			<div className="space-y-3">
-				<label className="block text-sm font-black uppercase tracking-wider text-gray-300">
+				<label className="block text-sm font-black uppercase tracking-wider text-slate-700">
 					Event Banner Image
 				</label>
 				<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-					<div className="relative h-40 rounded-2xl overflow-hidden border border-white/10 bg-slate-950 flex items-center justify-center">
+					<div className="relative h-40 rounded-2xl overflow-hidden border border-slate-350 bg-slate-100 flex items-center justify-center">
 						{formData.bannerImage ? (
 							<img
 								src={formData.bannerImage}
@@ -399,7 +430,7 @@ export default function EventForm({
 								className="h-full w-full object-cover"
 							/>
 						) : (
-							<span className="text-xs text-gray-500">
+							<span className="text-xs text-slate-500">
 								Banner Preview
 							</span>
 						)}
@@ -407,7 +438,7 @@ export default function EventForm({
 
 					<div className="space-y-4">
 						<div>
-							<span className="block text-xs font-bold text-gray-400 mb-2">
+							<span className="block text-xs font-bold text-slate-500 mb-2">
 								Choose from presets:
 							</span>
 							<div className="flex flex-wrap gap-2">
@@ -421,11 +452,10 @@ export default function EventForm({
 												bannerImage: pb.url,
 											}))
 										}
-										className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
-											formData.bannerImage === pb.url
-												? 'bg-cyan-500/20 text-cyan-300 border-cyan-400'
-												: 'bg-white/5 border-white/10 text-gray-300 hover:text-white'
-										}`}
+										className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${formData.bannerImage === pb.url
+											? 'bg-cyan-500/20 text-cyan-700 border-cyan-400'
+											: 'bg-white/40 border-slate-300 text-slate-700 hover:text-slate-900 hover:bg-slate-50'
+											}`}
 									>
 										{pb.name}
 									</button>
@@ -434,7 +464,7 @@ export default function EventForm({
 						</div>
 
 						<div className="relative">
-							<label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-white/10 hover:bg-white/5 text-gray-300 text-xs font-bold cursor-pointer transition-colors w-full justify-center">
+							<label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white/40 hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer transition-colors w-full justify-center">
 								<FileImage size={14} />
 								Upload Custom Image (Max 2MB)
 								<input
@@ -452,7 +482,7 @@ export default function EventForm({
 			{/* Topic Name & About */}
 			<div className="grid grid-cols-1 gap-6">
 				<div className="space-y-1.5">
-					<label className="block text-sm font-black uppercase tracking-wider text-gray-300">
+					<label className="block text-sm font-black uppercase tracking-wider text-slate-700">
 						Topic Name
 					</label>
 					<input
@@ -461,11 +491,10 @@ export default function EventForm({
 						value={formData.title}
 						onChange={handleInputChange}
 						placeholder="e.g. AI Product Management Masterclass"
-						className={`w-full bg-slate-950 border rounded-xl py-3 px-4 text-sm font-medium text-white placeholder:text-gray-600 focus:outline-none focus:ring-1 ${
-							errors.title
-								? 'border-red-500 focus:ring-red-500/20'
-								: 'border-white/10 focus:border-cyan-500/50 focus:ring-cyan-500/20'
-						}`}
+						className={`w-full bg-white/60 border rounded-xl py-3 px-4 text-sm font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 ${errors.title
+							? 'border-red-500 focus:ring-red-500/20'
+							: 'border-slate-300 focus:border-cyan-500/50 focus:ring-cyan-500/20'
+							}`}
 					/>
 					{errors.title && (
 						<span className="text-xs text-red-400 flex items-center gap-1">
@@ -476,7 +505,7 @@ export default function EventForm({
 				</div>
 
 				<div className="space-y-1.5">
-					<label className="block text-sm font-black uppercase tracking-wider text-gray-300">
+					<label className="block text-sm font-black uppercase tracking-wider text-slate-700">
 						About Event
 					</label>
 					<textarea
@@ -485,11 +514,10 @@ export default function EventForm({
 						onChange={handleInputChange}
 						rows={4}
 						placeholder="Enter details on what the event is about, target audience, prerequisites, etc."
-						className={`w-full bg-slate-950 border rounded-xl py-3 px-4 text-sm font-medium text-white placeholder:text-gray-600 focus:outline-none focus:ring-1 ${
-							errors.description
-								? 'border-red-500 focus:ring-red-500/20'
-								: 'border-white/10 focus:border-cyan-500/50 focus:ring-cyan-500/20'
-						}`}
+						className={`w-full bg-white/60 border rounded-xl py-3 px-4 text-sm font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 ${errors.description
+							? 'border-red-500 focus:ring-red-500/20'
+							: 'border-slate-300 focus:border-cyan-500/50 focus:ring-cyan-500/20'
+							}`}
 					/>
 					{errors.description && (
 						<span className="text-xs text-red-400 flex items-center gap-1">
@@ -503,10 +531,10 @@ export default function EventForm({
 			{/* Date, Time, Mode & Capacity */}
 			<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 				<div className="space-y-1.5">
-					<label className="block text-sm font-black uppercase tracking-wider text-gray-300">
+					<label className="block text-sm font-black uppercase tracking-wider text-slate-700">
 						Date
 					</label>
-					<span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+					<span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
 						Choose Your Date
 					</span>
 					<input
@@ -516,11 +544,10 @@ export default function EventForm({
 						max={maxDateStr}
 						value={formData.date}
 						onChange={handleInputChange}
-						className={`w-full bg-slate-950 border rounded-xl py-3 px-4 text-sm font-medium text-white focus:outline-none focus:ring-1 ${
-							errors.date
-								? 'border-red-500 focus:ring-red-500/20'
-								: 'border-white/10 focus:border-cyan-500/50 focus:ring-cyan-500/20'
-						}`}
+						className={`w-full bg-white/60 border rounded-xl py-3 px-4 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-1 ${errors.date
+							? 'border-red-500 focus:ring-red-500/20'
+							: 'border-slate-300 focus:border-cyan-500/50 focus:ring-cyan-500/20'
+							}`}
 					/>
 					{errors.date && (
 						<span className="text-xs text-red-400 flex items-center gap-1">
@@ -531,12 +558,12 @@ export default function EventForm({
 				</div>
 
 				<div className="space-y-1.5">
-					<label className="block text-sm font-black uppercase tracking-wider text-gray-300">
+					<label className="block text-sm font-black uppercase tracking-wider text-slate-700">
 						Time Range
 					</label>
 					<div className="grid grid-cols-2 gap-4">
 						<div className="space-y-1">
-							<span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+							<span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
 								Start Time
 							</span>
 							<input
@@ -545,15 +572,14 @@ export default function EventForm({
 								onChange={(e) =>
 									handleStartTimeChange(e.target.value)
 								}
-								className={`w-full bg-slate-950 border rounded-xl py-3 px-4 text-sm font-medium text-white focus:outline-none focus:ring-1 ${
-									errors.time
-										? 'border-red-500 focus:ring-red-500/20'
-										: 'border-white/10 focus:border-cyan-500/50 focus:ring-cyan-500/20'
-								}`}
+								className={`w-full bg-white/60 border rounded-xl py-3 px-4 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-1 ${errors.time
+									? 'border-red-500 focus:ring-red-500/20'
+									: 'border-slate-300 focus:border-cyan-500/50 focus:ring-cyan-500/20'
+									}`}
 							/>
 						</div>
 						<div className="space-y-1">
-							<span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+							<span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
 								End Time
 							</span>
 							<input
@@ -562,11 +588,10 @@ export default function EventForm({
 								onChange={(e) =>
 									handleEndTimeChange(e.target.value)
 								}
-								className={`w-full bg-slate-950 border rounded-xl py-3 px-4 text-sm font-medium text-white focus:outline-none focus:ring-1 ${
-									errors.time
-										? 'border-red-500 focus:ring-red-500/20'
-										: 'border-white/10 focus:border-cyan-500/50 focus:ring-cyan-500/20'
-								}`}
+								className={`w-full bg-white/60 border rounded-xl py-3 px-4 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-1 ${errors.time
+									? 'border-red-500 focus:ring-red-500/20'
+									: 'border-slate-300 focus:border-cyan-500/50 focus:ring-cyan-500/20'
+									}`}
 							/>
 						</div>
 					</div>
@@ -579,7 +604,7 @@ export default function EventForm({
 				</div>
 
 				<div className="space-y-1.5">
-					<label className="block text-sm font-black uppercase tracking-wider text-gray-300">
+					<label className="block text-sm font-black uppercase tracking-wider text-slate-700">
 						Max Capacity
 					</label>
 					<input
@@ -588,11 +613,10 @@ export default function EventForm({
 						value={formData.maxCapacity}
 						onChange={handleInputChange}
 						placeholder="e.g. 100"
-						className={`w-full bg-slate-950 border rounded-xl py-3 px-4 text-sm font-medium text-white placeholder:text-gray-600 focus:outline-none focus:ring-1 ${
-							errors.maxCapacity
-								? 'border-red-500 focus:ring-red-500/20'
-								: 'border-white/10 focus:border-cyan-500/50 focus:ring-cyan-500/20'
-						}`}
+						className={`w-full bg-white/60 border rounded-xl py-3 px-4 text-sm font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 ${errors.maxCapacity
+							? 'border-red-500 focus:ring-red-500/20'
+							: 'border-slate-300 focus:border-cyan-500/50 focus:ring-cyan-500/20'
+							}`}
 					/>
 					{errors.maxCapacity && (
 						<span className="text-xs text-red-400 flex items-center gap-1">
@@ -603,23 +627,57 @@ export default function EventForm({
 				</div>
 
 				<div className="space-y-1.5">
-					<label className="block text-sm font-black uppercase tracking-wider text-gray-300">
+					<label className="block text-sm font-black uppercase tracking-wider text-slate-700">
 						Event Mode
 					</label>
-					<select
-						name="mode"
-						value={formData.mode}
-						onChange={handleInputChange}
-						className="w-full bg-slate-950 border border-white/10 rounded-xl py-3 px-4 text-sm font-medium text-white focus:outline-none focus:border-cyan-500/50 cursor-pointer"
-					>
-						<option value="Online">Online Meeting</option>
-						<option value="Offline">Offline Address</option>
-					</select>
+					<div className="relative" ref={modeDropdownRef}>
+						<button
+							type="button"
+							onClick={() => setIsModeDropdownOpen(!isModeDropdownOpen)}
+							className="w-full bg-white/60 border border-slate-300 rounded-xl py-3 px-4 text-sm font-semibold text-slate-800 focus:outline-none focus:border-cyan-500/50 cursor-pointer flex items-center justify-between shadow-xs select-none transition-all duration-200"
+						>
+							<span>
+								{formData.mode === 'Online' ? '💻 Online' : '📍 Offline'}
+							</span>
+							<ChevronDown size={16} className={`text-slate-600 transition-transform duration-200 ${isModeDropdownOpen ? 'rotate-180' : ''}`} />
+						</button>
+
+						{isModeDropdownOpen && (
+							<div className="absolute left-0 right-0 mt-1 bg-white border border-slate-300 rounded-xl p-1.5 shadow-lg z-50 animate-in fade-in slide-in-from-top-2 duration-150 origin-top">
+								<button
+									type="button"
+									onClick={() => {
+										handleModeChange('Online');
+										setIsModeDropdownOpen(false);
+									}}
+									className={`w-full text-left px-4 py-2.5 text-sm font-semibold rounded-lg transition-colors cursor-pointer ${formData.mode === 'Online'
+										? 'bg-cyan-500/10 text-cyan-600 border-l-2 border-cyan-400'
+										: 'text-slate-700 hover:bg-slate-100'
+										}`}
+								>
+									💻 Online
+								</button>
+								<button
+									type="button"
+									onClick={() => {
+										handleModeChange('Offline');
+										setIsModeDropdownOpen(false);
+									}}
+									className={`w-full text-left px-4 py-2.5 text-sm font-semibold rounded-lg transition-colors cursor-pointer mt-1 ${formData.mode === 'Offline'
+										? 'bg-cyan-500/10 text-cyan-600 border-l-2 border-cyan-400'
+										: 'text-slate-700 hover:bg-slate-100'
+										}`}
+								>
+									📍 Offline
+								</button>
+							</div>
+						)}
+					</div>
 				</div>
 
 				{formData.mode === 'Offline' ? (
 					<div className="space-y-1.5 md:col-span-2">
-						<label className="block text-sm font-black uppercase tracking-wider text-gray-300">
+						<label className="block text-sm font-black uppercase tracking-wider text-slate-700">
 							Location Address
 						</label>
 						<input
@@ -628,11 +686,10 @@ export default function EventForm({
 							value={formData.location}
 							onChange={handleInputChange}
 							placeholder="e.g. Main Auditorium, Block A, Campus SKFGI"
-							className={`w-full bg-slate-950 border rounded-xl py-3 px-4 text-sm font-medium text-white placeholder:text-gray-600 focus:outline-none focus:ring-1 ${
-								errors.location
-									? 'border-red-500 focus:ring-red-500/20'
-									: 'border-white/10 focus:border-cyan-500/50 focus:ring-cyan-500/20'
-							}`}
+							className={`w-full bg-white/60 border rounded-xl py-3 px-4 text-sm font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 ${errors.location
+								? 'border-red-500 focus:ring-red-500/20'
+								: 'border-slate-300 focus:border-cyan-500/50 focus:ring-cyan-500/20'
+								}`}
 						/>
 						{errors.location && (
 							<span className="text-xs text-red-400 flex items-center gap-1">
@@ -643,7 +700,7 @@ export default function EventForm({
 					</div>
 				) : (
 					<div className="space-y-1.5 md:col-span-2">
-						<label className="block text-sm font-black uppercase tracking-wider text-gray-300">
+						<label className="block text-sm font-black uppercase tracking-wider text-slate-700">
 							Meeting Link URL (Optional)
 						</label>
 						<input
@@ -652,35 +709,33 @@ export default function EventForm({
 							value={formData.meetingLink}
 							onChange={handleInputChange}
 							placeholder="https://meet.google.com/..."
-							className="w-full bg-slate-950 border border-white/10 rounded-xl py-3 px-4 text-sm font-medium text-white placeholder:text-gray-650 focus:outline-none focus:border-cyan-500/30"
+							className="w-full bg-white/60 border border-slate-300 rounded-xl py-3 px-4 text-sm font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500/30"
 						/>
 					</div>
 				)}
 			</div>
 
 			{/* Agenda Section */}
-			<div className="space-y-4 border-t border-white/5 pt-6">
+			<div className="space-y-4 border-t border-slate-200 pt-6">
 				<div className="flex items-center justify-between">
-					<label className="block text-sm font-black uppercase tracking-wider text-gray-300">
+					<label className="block text-sm font-black uppercase tracking-wider text-slate-700">
 						Event Agenda
 					</label>
 					<div className="flex items-center gap-2">
-						<span className="text-xs text-gray-400 font-bold">
+						<span className="text-xs text-slate-500 font-bold">
 							Enable Agenda:
 						</span>
 						<button
 							type="button"
 							onClick={() => setEnableAgenda(!enableAgenda)}
-							className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
-								enableAgenda ? 'bg-cyan-500' : 'bg-slate-800'
-							}`}
+							className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${enableAgenda ? 'bg-cyan-500' : 'bg-slate-300'
+								}`}
 						>
 							<span
-								className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
-									enableAgenda
-										? 'translate-x-5'
-										: 'translate-x-0'
-								}`}
+								className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${enableAgenda
+									? 'translate-x-5'
+									: 'translate-x-0'
+									}`}
 							/>
 						</button>
 					</div>
@@ -691,7 +746,7 @@ export default function EventForm({
 						{agenda.map((row, index) => (
 							<div
 								key={index}
-								className="flex flex-col sm:flex-row gap-3 items-start sm:items-center bg-white/5 p-3 rounded-2xl border border-white/5"
+								className="flex flex-col sm:flex-row gap-3 items-start sm:items-center bg-white/55 p-3 rounded-2xl border border-slate-200"
 							>
 								<input
 									type="text"
@@ -704,7 +759,7 @@ export default function EventForm({
 										)
 									}
 									placeholder="e.g. 04:00 PM"
-									className="w-full sm:w-1/4 bg-slate-950 border border-white/10 rounded-xl py-2 px-3 text-xs text-white placeholder:text-gray-650 focus:outline-none"
+									className="w-full sm:w-1/4 bg-white/70 border border-slate-300 rounded-xl py-2 px-3 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500/50"
 								/>
 								<input
 									type="text"
@@ -717,13 +772,13 @@ export default function EventForm({
 										)
 									}
 									placeholder="e.g. Opening remarks & introductions"
-									className="flex-1 w-full bg-slate-950 border border-white/10 rounded-xl py-2 px-3 text-xs text-white placeholder:text-gray-650 focus:outline-none"
+									className="flex-1 w-full bg-white/70 border border-slate-300 rounded-xl py-2 px-3 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500/50"
 								/>
 								<button
 									type="button"
 									onClick={() => removeAgendaRow(index)}
 									disabled={agenda.length === 1}
-									className="p-2 border border-white/10 hover:border-red-500/30 hover:bg-red-500/10 text-red-400 rounded-xl cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+									className="p-2 border border-slate-200 hover:border-red-500/30 hover:bg-red-50/55 text-red-500 rounded-xl cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
 								>
 									<Trash size={14} />
 								</button>
@@ -733,7 +788,7 @@ export default function EventForm({
 						<button
 							type="button"
 							onClick={addAgendaRow}
-							className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-dashed border-white/20 hover:border-cyan-400 hover:text-cyan-400 text-gray-400 text-xs font-bold cursor-pointer transition-colors"
+							className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-dashed border-slate-350 hover:border-cyan-550 hover:text-cyan-600 text-slate-500 text-xs font-bold cursor-pointer transition-colors"
 						>
 							<Plus size={12} />
 							Add Agenda Item
@@ -744,21 +799,21 @@ export default function EventForm({
 
 			{/* Hosts & Speakers Selection (only shown/used in full page view) */}
 			{!isModal && (
-				<div className="space-y-4 border-t border-white/5 pt-6">
-					<label className="block text-sm font-black uppercase tracking-wider text-gray-300">
+				<div className="space-y-4 border-t border-slate-200 pt-6">
+					<label className="block text-sm font-black uppercase tracking-wider text-slate-700">
 						Hosts & Speakers Selection
 					</label>
 
 					<div className="space-y-3">
 						{hosts.length > 0 && (
 							<div className="flex flex-wrap gap-2 items-center">
-								<span className="text-xs font-extrabold text-gray-400 mr-1">
+								<span className="text-xs font-extrabold text-slate-500 mr-1">
 									Hosts:
 								</span>
 								{hosts.map((h) => (
 									<div
 										key={h.id}
-										className="inline-flex items-center gap-1 bg-cyan-500/10 border border-cyan-500/30 px-3 py-1 rounded-full text-xs font-bold text-cyan-300"
+										className="inline-flex items-center gap-1 bg-cyan-500/10 border border-cyan-500/30 px-3 py-1 rounded-full text-xs font-bold text-cyan-700"
 									>
 										{h.name}
 									</div>
@@ -768,13 +823,13 @@ export default function EventForm({
 
 						{speakers.length > 0 && (
 							<div className="flex flex-wrap gap-2 items-center">
-								<span className="text-xs font-extrabold text-gray-400 mr-1">
+								<span className="text-xs font-extrabold text-slate-500 mr-1">
 									Speakers:
 								</span>
 								{speakers.map((s) => (
 									<div
 										key={s.id}
-										className="inline-flex items-center gap-1 bg-indigo-500/10 border border-indigo-500/30 px-3 py-1 rounded-full text-xs font-bold text-indigo-300"
+										className="inline-flex items-center gap-1 bg-indigo-500/10 border border-indigo-500/30 px-3 py-1 rounded-full text-xs font-bold text-indigo-700"
 									>
 										{s.name}
 										<button
@@ -785,7 +840,7 @@ export default function EventForm({
 													'speaker',
 												)
 											}
-											className="text-indigo-400 hover:text-white ml-0.5 cursor-pointer"
+											className="text-indigo-650 hover:text-indigo-900 ml-0.5 cursor-pointer"
 										>
 											×
 										</button>
@@ -801,20 +856,20 @@ export default function EventForm({
 							value={searchQuery}
 							onChange={(e) => setSearchQuery(e.target.value)}
 							placeholder="Search database users to add as hosts or speakers..."
-							className="w-full bg-slate-950 border border-white/10 rounded-xl py-3 px-4 text-xs font-semibold text-white placeholder:text-gray-600 focus:outline-none focus:border-cyan-500/30"
+							className="w-full bg-white/60 border border-slate-300 rounded-xl py-3 px-4 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500/30"
 						/>
 						{filteredSuggestions.length > 0 && (
-							<div className="absolute top-full left-0 right-0 mt-1.5 bg-slate-900 border border-white/10 rounded-2xl shadow-2xl overflow-hidden z-20 max-h-52 overflow-y-auto">
+							<div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-slate-350 rounded-2xl shadow-2xl overflow-hidden z-20 max-h-52 overflow-y-auto">
 								{filteredSuggestions.map((user) => (
 									<div
 										key={user.id}
-										className="flex items-center justify-between px-4 py-3 hover:bg-white/5 border-b border-white/5 last:border-b-0 transition-colors"
+										className="flex items-center justify-between px-4 py-3 hover:bg-slate-50 border-b border-slate-100 last:border-b-0 transition-colors"
 									>
 										<div>
-											<p className="text-xs font-bold text-white leading-none">
+											<p className="text-xs font-bold text-slate-800 leading-none">
 												{user.name}
 											</p>
-											<span className="text-[10px] text-gray-400 capitalize font-medium">
+											<span className="text-[10px] text-slate-500 capitalize font-medium">
 												{user.role} •{' '}
 												{user.info || 'Member'}
 											</span>
@@ -828,7 +883,7 @@ export default function EventForm({
 														'speaker',
 													)
 												}
-												className="px-2 py-1 bg-indigo-500/10 hover:bg-indigo-500 text-indigo-300 hover:text-white rounded-lg text-[10px] font-black tracking-wider transition-colors cursor-pointer flex items-center gap-1"
+												className="px-2 py-1 bg-indigo-500/10 hover:bg-indigo-600 text-indigo-650 hover:text-white rounded-lg text-[10px] font-black tracking-wider transition-colors cursor-pointer flex items-center gap-1"
 											>
 												<UserPlus size={8} />+ Speaker
 											</button>
@@ -842,11 +897,11 @@ export default function EventForm({
 			)}
 
 			{/* Action Buttons */}
-			<div className="pt-4 border-t border-white/5 flex items-center justify-end gap-3">
+			<div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3">
 				<button
 					type="button"
 					onClick={isModal ? onClose : () => navigate('/events')}
-					className="px-5 py-3 rounded-xl border border-white/10 hover:bg-white/5 text-gray-350 hover:text-white text-xs font-bold transition-colors cursor-pointer"
+					className="px-5 py-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-600 hover:text-slate-900 text-xs font-bold transition-colors cursor-pointer"
 				>
 					Cancel
 				</button>
@@ -863,15 +918,15 @@ export default function EventForm({
 				</button>
 			</div>
 		</form>
-  );
+	);
 
-  const renderAdjuster = () => {
+	const renderAdjuster = () => {
 		if (!showAdjuster || !tempImage) return null;
 		return (
-			<div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-sm animate-in fade-in duration-200">
-				<div className="bg-slate-900 border border-white/10 p-6 rounded-3xl w-full max-w-lg shadow-2xl space-y-6">
-					<div className="flex items-center justify-between pb-3 border-b border-white/5">
-						<h3 className="text-lg font-black text-white flex items-center gap-2">
+			<div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200">
+				<div className="bg-white border border-slate-300 p-6 rounded-3xl w-full max-w-lg shadow-2xl space-y-6">
+					<div className="flex items-center justify-between pb-3 border-b border-slate-200">
+						<h3 className="text-lg font-black text-slate-800 flex items-center gap-2">
 							<Sparkles className="text-cyan-400 size-5" />
 							Adjust Banner Image
 						</h3>
@@ -881,19 +936,19 @@ export default function EventForm({
 								setShowAdjuster(false);
 								setTempImage(null);
 							}}
-							className="text-gray-400 hover:text-white p-1"
+							className="text-slate-400 hover:text-slate-700 p-1"
 						>
 							<X size={18} />
 						</button>
 					</div>
 
-					<p className="text-xs text-gray-400 font-semibold leading-relaxed">
+					<p className="text-xs text-slate-500 font-semibold leading-relaxed">
 						Drag the image to adjust its position. Use the slider
 						below to zoom.
 					</p>
 
 					<div
-						className="relative w-full bg-slate-950 border border-white/10 rounded-2xl overflow-hidden cursor-move select-none"
+						className="relative w-full bg-slate-100 border border-slate-300 rounded-2xl overflow-hidden cursor-move select-none"
 						style={{ height: '192px' }}
 						onMouseDown={(e) => {
 							setIsDragging(true);
@@ -943,13 +998,13 @@ export default function EventForm({
 								height: '100%',
 							}}
 						/>
-						<div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[280px] h-[140px] border-2 border-dashed border-cyan-400/80 rounded-lg pointer-events-none shadow-[0_0_0_9999px_rgba(15,23,42,0.65)]" />
+						<div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[280px] h-[140px] border-2 border-dashed border-cyan-400/80 rounded-lg pointer-events-none shadow-[0_0_0_9999px_rgba(15,23,42,0.45)]" />
 					</div>
 
 					<div className="space-y-2">
-						<div className="flex justify-between items-center text-xs font-bold text-gray-400">
+						<div className="flex justify-between items-center text-xs font-bold text-slate-500">
 							<span>Zoom Level:</span>
-							<span className="text-cyan-400">
+							<span className="text-cyan-600">
 								{Math.round(zoom * 100)}%
 							</span>
 						</div>
@@ -962,18 +1017,18 @@ export default function EventForm({
 							onChange={(e) =>
 								setZoom(parseFloat(e.target.value))
 							}
-							className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-cyan-500"
+							className="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-cyan-500"
 						/>
 					</div>
 
-					<div className="flex justify-end gap-3 pt-3 border-t border-white/5">
+					<div className="flex justify-end gap-3 pt-3 border-t border-slate-200">
 						<button
 							type="button"
 							onClick={() => {
 								setShowAdjuster(false);
 								setTempImage(null);
 							}}
-							className="px-4 py-2.5 rounded-xl border border-white/10 hover:bg-white/5 text-gray-300 text-xs font-bold cursor-pointer transition-colors"
+							className="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer transition-colors"
 						>
 							Cancel
 						</button>
@@ -1058,43 +1113,43 @@ export default function EventForm({
 				</div>
 			</div>
 		);
-  };
+	};
 
-  if (isModal) {
-    return (
-		<>
-			<div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm overflow-y-auto">
-				<div className="relative bg-slate-900 border border-white/10 rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl p-6 md:p-8 animate-in zoom-in-95 duration-200">
-					{/* Modal Header */}
-					<div className="flex items-center justify-between pb-4 border-b border-white/5 mb-6">
-						<h3 className="text-xl font-black text-white flex items-center gap-2">
-							<Save className="text-cyan-400 size-5" />
-							Edit Event Details
-						</h3>
-						<button
-							onClick={onClose}
-							className="p-1 rounded-lg border border-white/10 hover:bg-white/5 text-gray-400 hover:text-white cursor-pointer"
-						>
-							<X size={18} />
-						</button>
+	if (isModal) {
+		return (
+			<>
+				<div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm overflow-y-auto">
+					<div className="relative bg-white border border-slate-350 rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl p-6 md:p-8 animate-in zoom-in-95 duration-200">
+						{/* Modal Header */}
+						<div className="flex items-center justify-between pb-4 border-b border-slate-200 mb-6">
+							<h3 className="text-xl font-black text-slate-850 flex items-center gap-2">
+								<Save className="text-cyan-500 size-5" />
+								Edit Event Details
+							</h3>
+							<button
+								onClick={onClose}
+								className="p-1 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-500 hover:text-slate-800 cursor-pointer"
+							>
+								<X size={18} />
+							</button>
+						</div>
+						{formContent}
 					</div>
-					{formContent}
 				</div>
-			</div>
-			{renderAdjuster()}
-		</>
-	);
-  }
+				{renderAdjuster()}
+			</>
+		);
+	}
 
-  return (
+	return (
 		<>
-			<div className="bg-slate-900 border border-white/10 rounded-3xl p-6 md:p-8 shadow-2xl max-w-4xl mx-auto space-y-8">
+			<div className="bg-white/45 backdrop-blur-xl border border-white/40  rounded-3xl p-6 md:p-8 shadow-2xl max-w-4xl mx-auto space-y-8">
 				<div>
-					<h2 className="text-2xl font-black text-white flex items-center gap-2">
-						<Sparkles className="text-cyan-400 size-6" />
+					<h2 className="text-2xl font-black text-slate-850 flex items-center gap-2">
+						<Sparkles className="text-cyan-600 size-6" />
 						Create Event Request
 					</h2>
-					<p className="text-gray-400 text-sm font-semibold mt-1">
+					<p className="text-slate-600 text-sm font-semibold mt-1">
 						Fill out the details below. Events created by Alumni are
 						sent to the administrator panel for approval.
 					</p>
@@ -1103,5 +1158,5 @@ export default function EventForm({
 			</div>
 			{renderAdjuster()}
 		</>
-  );
+	);
 }

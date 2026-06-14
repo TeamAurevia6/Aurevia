@@ -27,6 +27,10 @@ export function EventProvider({ children }) {
 		}, 3000);
 	}, []);
 
+	const removeToast = useCallback((id) => {
+		setToasts((prev) => prev.filter((t) => t.id !== id));
+	}, []);
+
 	// Load all approved events
 	const loadEvents = useCallback(async () => {
 		setState((prev) => ({ ...prev, loading: true }));
@@ -284,6 +288,7 @@ export function EventProvider({ children }) {
 				filteredEvents,
 				toasts,
 				addToast,
+				removeToast,
 				loadEvents,
 				loadMyEvents,
 				loadEventById,

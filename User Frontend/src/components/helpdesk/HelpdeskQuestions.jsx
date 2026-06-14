@@ -1,6 +1,3 @@
-"use client";
-
-import React from 'react';
 import { HelpCircle, ArrowRight, MessageSquarePlus } from 'lucide-react';
 import { useHelpdesk } from '@/context/HelpdeskContext';
 import HelpdeskPagination from './HelpdeskPagination';

@@ -1,8 +1,3 @@
-"use client";
-
-import React from 'react';
-
-
 export default function HelpdeskAgentBanner() {
     return (
         <div className="flex items-center gap-3">

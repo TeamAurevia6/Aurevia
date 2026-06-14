@@ -28,28 +28,29 @@ import EventForm from "./EventForm";
    ========================================== */
 function CapacityBadge({ registered, capacity }) {
 	const ratio = capacity > 0 ? (registered / capacity) * 100 : 0;
-	let colorClass = 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
-	let progressColor = 'bg-emerald-500';
+
+	let colorClass = "text-emerald-700 bo";
+	let progressColor = "bg-emerald-500";
 
 	if (ratio >= 95) {
-		colorClass = 'bg-rose-500/10 text-rose-400 border-rose-500/20';
-		progressColor = 'bg-rose-500';
+		colorClass = "text-rose-700";
+		progressColor = "bg-rose-500";
 	} else if (ratio >= 75) {
-		colorClass = 'bg-amber-500/10 text-amber-400 border-amber-500/20';
-		progressColor = 'bg-amber-500';
+		colorClass = "text-amber-700";
+		progressColor = "bg-amber-500";
 	}
-
+	
 	return (
 		<div className="flex flex-col gap-1.5 w-full">
-			<div className={`inline-flex items-center justify-between border px-3 py-1 rounded-lg text-xs font-bold ${colorClass}`}>
+			<div className={`inline-flex items-center justify-between px-3 py-1 rounded-lg text-xs font-bold ${colorClass}`}>
 				<span className="flex items-center gap-1">
 					<Users size={12} />
 					Capacity: {registered}/{capacity}
 				</span>
 				<span>{Math.round(ratio)}% Full</span>
 			</div>
-			<div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
-				<div 
+			<div className="h-1.5 w-full bg-slate-200/60 rounded-full overflow-hidden">
+				<div
 					className={`h-full rounded-full transition-all duration-500 ${progressColor}`}
 					style={{ width: `${Math.min(ratio, 100)}%` }}
 				/>
@@ -64,26 +65,26 @@ function CapacityBadge({ registered, capacity }) {
 function AgendaTimeline({ agenda }) {
 	if (!agenda || agenda.length === 0) {
 		return (
-			<div className="bg-white/5 border border-white/10 rounded-2xl p-6 text-center text-gray-400 text-sm font-medium">
+			<div className="bg-white/40 backdrop-blur-2xl border border-white/40 rounded-2xl p-6 text-center text-slate-500 text-sm font-medium">
 				No agenda timeline specified for this event.
 			</div>
 		);
 	}
 
 	return (
-		<div className="relative border-l border-white/10 pl-6 ml-3 space-y-8 py-2">
+		<div className="relative border-l border-blue-400 pl-6 ml-3 space-y-8 py-2">
 			{agenda.map((item, index) => (
 				<div key={index} className="relative group">
-					<div className="absolute -left-[31px] top-1 h-4 w-4 rounded-full bg-slate-900 border-2 border-cyan-400 group-hover:scale-125 transition-transform duration-200 flex items-center justify-center">
-						<div className="h-1.5 w-1.5 rounded-full bg-cyan-400 animate-ping group-hover:block hidden" />
+					<div className="absolute -left-7.75 top-1 h-4 w-4 rounded-full bg-white border-2 border-cyan-500 group-hover:scale-125 transition-transform duration-200 flex items-center justify-center shadow-sm">
+						<div className="h-1.5 w-1.5 rounded-full bg-cyan-550 bg-cyan-500 animate-ping group-hover:block hidden" />
 					</div>
 
-					<div className="bg-white/5 border border-white/10 rounded-2xl p-4 hover:bg-white/10 transition-colors duration-200">
-						<span className="flex items-center gap-1.5 text-cyan-300 font-bold text-xs uppercase tracking-wider mb-1">
+					<div className="bg-white/40 backdrop-blur-2xl border border-gray-300 rounded-2xl p-4 hover:bg-white/50 hover:shadow-[0_0_20px_rgba(2,30,169,0.5)] transition-colors duration-200">
+						<span className="flex items-center gap-1.5 text-cyan-605 text-cyan-600 font-bold text-xs uppercase tracking-wider mb-1">
 							<Clock size={12} />
 							{item.time}
 						</span>
-						<p className="text-gray-300 text-sm leading-relaxed font-semibold">
+						<p className="text-slate-700 text-sm leading-relaxed font-semibold">
 							{item.description}
 						</p>
 					</div>
@@ -110,7 +111,7 @@ function HostCard({ user }) {
 	return (
 		<div
 			onClick={handleProfileClick}
-			className="flex items-center gap-3 bg-white/5 border border-white/10 p-3.5 rounded-2xl hover:bg-white/10 hover:border-cyan-500/30 transition-all duration-300 cursor-pointer group"
+			className="flex items-center gap-3 bg-white/40 backdrop-blur-2xl border border-white/40 p-3.5 rounded-2xl hover:bg-white/50 hover:border-cyan-500/40 hover:shadow-sm transition-all duration-300 cursor-pointer group"
 		>
 			<div className="h-10 w-10 rounded-full bg-linear-to-br from-cyan-400 to-indigo-500 text-slate-950 font-bold flex items-center justify-center select-none group-hover:scale-105 transition-transform duration-200">
 				{user.avatar ? (
@@ -120,11 +121,11 @@ function HostCard({ user }) {
 				)}
 			</div>
 			<div className="overflow-hidden text-left">
-				<h5 className="font-bold text-sm text-white group-hover:text-cyan-300 transition-colors duration-200 truncate">
+				<h5 className="font-bold text-sm text-slate-800 group-hover:text-cyan-600 transition-colors duration-200 truncate">
 					{user.name}
 				</h5>
-				<span className="text-xs text-gray-400 flex items-center gap-1 mt-0.5 leading-none">
-					<UserCheck size={10} className="text-cyan-400" />
+				<span className="text-xs text-slate-600 flex items-center gap-1 mt-0.5 leading-none">
+					<UserCheck size={10} className="text-cyan-600" />
 					{user.role || 'Host/Speaker'}
 				</span>
 			</div>
@@ -247,28 +248,28 @@ export default function EventDetails({ event }) {
 				<div className="space-y-3">
 					<button
 						disabled
-						className="w-full py-3 rounded-2xl border border-white/5 bg-slate-800 text-gray-500 font-bold text-sm cursor-not-allowed flex items-center justify-center gap-1.5"
+						className="w-full py-3 rounded-2xl border border-slate-400 bg-slate-100 text-slate-400 font-bold text-sm cursor-not-allowed flex items-center justify-center gap-1.5"
 					>
 						<Edit size={15} />
 						Edit Event (Pending)
 					</button>
 					<button
 						disabled
-						className="w-full py-3 rounded-2xl border border-white/5 bg-slate-800 text-gray-500 font-bold text-sm cursor-not-allowed flex items-center justify-center gap-1.5"
+						className="w-full py-3 rounded-2xl border border-slate-400 bg-slate-100 text-slate-400 font-bold text-sm cursor-not-allowed flex items-center justify-center gap-1.5"
 					>
 						<Trash2 size={15} />
 						Delete Event (Pending)
 					</button>
 					<button
 						disabled
-						className="w-full py-3 rounded-2xl border border-white/5 bg-slate-800 text-gray-500 font-bold text-sm cursor-not-allowed flex items-center justify-center gap-1.5"
+						className="w-full py-3 rounded-2xl border border-slate-400 bg-slate-100 text-slate-400 font-bold text-sm cursor-not-allowed flex items-center justify-center gap-1.5"
 					>
 						<Share2 size={15} />
 						Share Event (Pending)
 					</button>
 					<button
 						onClick={() => simulateApprove(event.id)}
-						className="w-full py-3 rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 font-black text-xs uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+						className="w-full py-3 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-700 font-black text-xs uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-1.5"
 					>
 						<Sparkles size={14} />
 						Simulate Admin Approval
@@ -282,29 +283,29 @@ export default function EventDetails({ event }) {
 				<div className="space-y-3">
 					<button
 						onClick={() => setIsEditOpen(true)}
-						className="w-full py-3 rounded-2xl border border-white/10 hover:bg-white/5 text-gray-350 hover:text-white font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+						className="w-full py-3 rounded-2xl border border-slate-400 hover:bg-slate-50 text-slate-700 font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5"
 					>
-						<Edit size={15} className="text-cyan-400" />
+						<Edit size={15} className="text-cyan-605 text-cyan-600" />
 						Edit Event
 					</button>
 					<button
 						onClick={handleDelete}
-						className="w-full py-3 rounded-2xl border border-white/10 hover:bg-red-500/10 hover:border-red-500/30 text-gray-355 hover:text-red-400 font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+						className="w-full py-3 rounded-2xl border border-red-400 hover:bg-red-50 text-red-650 hover:text-red-600 font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5"
 					>
-						<Trash2 size={15} className="text-red-400" />
+						<Trash2 size={15} className="text-red-600" />
 						Delete Event
 					</button>
 					<button
 						onClick={handleShare}
-						className="w-full py-3 rounded-2xl border border-white/10 hover:bg-white/5 text-gray-350 hover:text-white font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+						className="w-full py-3 rounded-2xl border border-slate-400 hover:bg-slate-50 text-slate-700 font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5"
 					>
-						<Share2 size={15} className="text-cyan-400" />
+						<Share2 size={15} className="text-cyan-605 text-cyan-600" />
 						Share Event
 					</button>
 
 					{event.mode === "Online" && (
-						<div className="space-y-1.5 pt-2 border-t border-white/5">
-							<label className="block text-xs font-black uppercase tracking-wider text-gray-400">
+						<div className="space-y-1.5 pt-2 border-t border-slate-200/50">
+							<label className="block text-xs font-black uppercase tracking-wider text-slate-600">
 								Meeting Link URL
 							</label>
 							<input
@@ -314,7 +315,7 @@ export default function EventDetails({ event }) {
 									setMeetingLinkInput(e.target.value)
 								}
 								placeholder="https://meet.google.com/..."
-								className="w-full bg-slate-950 border border-white/10 rounded-xl py-2.5 px-3.5 text-xs font-medium text-white placeholder:text-gray-650 focus:outline-none focus:border-cyan-500/30"
+								className="w-full bg-white/60 border border-slate-200 rounded-xl py-2.5 px-3.5 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500/50"
 							/>
 						</div>
 					)}
@@ -336,33 +337,32 @@ export default function EventDetails({ event }) {
 				<div className="space-y-3">
 					<button
 						onClick={() => setIsEditOpen(true)}
-						className="w-full py-3 rounded-2xl border border-white/10 hover:bg-white/5 text-gray-350 hover:text-white font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+						className="w-full py-3 rounded-2xl border border-slate-400 hover:bg-slate-300 text-slate-700 font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5"
 					>
-						<Edit size={15} className="text-cyan-400" />
+						<Edit size={15} className="text-cyan-605 text-cyan-600" />
 						Edit Event
 					</button>
 					<button
 						onClick={handleDelete}
-						className="w-full py-3 rounded-2xl border border-white/10 hover:bg-red-500/10 hover:border-red-500/30 text-gray-355 hover:text-red-400 font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+						className="w-full py-3 rounded-2xl border border-red-400 hover:bg-red-100 text-red-600 hover:text-red-600 font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5"
 					>
-						<Trash2 size={15} className="text-red-400" />
+						<Trash2 size={15} className="text-red-600" />
 						Delete Event
 					</button>
 					<button
 						onClick={handleShare}
-						className="w-full py-3 rounded-2xl border border-white/10 hover:bg-white/5 text-gray-350 hover:text-white font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+						className="w-full py-3 rounded-2xl border border-slate-400 hover:bg-slate-50 text-slate-700 font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5"
 					>
-						<Share2 size={15} className="text-cyan-400" />
+						<Share2 size={15} className="text-cyan-605 text-cyan-600" />
 						Share Event
 					</button>
 					<button
 						onClick={handleGoLive}
 						disabled={!liveEnabled}
-						className={`w-full py-3.5 rounded-2xl font-black text-sm transition-all duration-300 flex items-center justify-center gap-1.5 cursor-pointer ${
-							liveEnabled
-								? "bg-linear-to-r from-red-600 to-rose-600 hover:from-red-550 hover:to-rose-500 text-white hover:scale-[1.02] active:scale-[0.98] shadow-[0_4px_20px_rgba(239,68,68,0.25)]"
-								: "bg-slate-800 border border-slate-700 text-gray-500 cursor-not-allowed select-none"
-						}`}
+						className={`w-full py-3.5 rounded-2xl font-black text-sm transition-all duration-300 flex items-center justify-center gap-1.5 cursor-pointer ${liveEnabled
+							? " bg-[linear-gradient(90deg,#bd1111_0%,#f33a3a_50%,#bd1111_100%)] bg-size-[200%_100%] bg-right hover:bg-left transition-[background-position] duration-700 ease-in-out text-white active:scale-90 shadow-[0_4px_20px_rgba(239,68,68,0.25)]"
+							: "bg-slate-100 border border-slate-300 text-slate-400 cursor-not-allowed select-none"
+							}`}
 					>
 						<Radio
 							size={16}
@@ -377,15 +377,15 @@ export default function EventDetails({ event }) {
 		if (isLive) {
 			return (
 				<div className="space-y-3">
-					<div className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-red-500/10 border border-red-500/25 text-red-400 text-sm font-black select-none">
+					<div className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-600 text-sm font-black select-none">
 						<Radio size={16} className="animate-pulse" />
 						Event is Live
 					</div>
 					<button
 						onClick={handleShare}
-						className="w-full py-3 rounded-2xl border border-white/10 hover:bg-white/5 text-gray-350 hover:text-white font-bold text-sm transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1.5"
+						className="w-full py-3 rounded-2xl border border-slate-400 hover:bg-slate-50 text-slate-700 font-bold text-sm transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1.5"
 					>
-						<Share2 size={15} className="text-cyan-400" />
+						<Share2 size={15} className="text-cyan-605 text-cyan-600" />
 						Share Event
 					</button>
 				</div>
@@ -397,7 +397,7 @@ export default function EventDetails({ event }) {
 
 	useEffect(() => {
 		if (!event) return;
-		
+
 		const checkRegistrationClosed = () => {
 			try {
 				const startTimeStr = event.time ? event.time.split(' – ')[0] : '12:00 PM';
@@ -450,11 +450,11 @@ export default function EventDetails({ event }) {
 			{/* Back button */}
 			<button
 				onClick={() => navigate("/events")}
-				className="inline-flex items-center gap-2 text-sm font-bold text-cyan-300 hover:text-white transition-colors cursor-pointer group"
+				className="flex items-center gap-1 text-xl font-bold text-cyan-600 hover:text-cyan-800 transition-colors cursor-pointer group"
 			>
 				<ArrowLeft
-					size={16}
-					className="group-hover:-translate-x-1 transition-transform"
+					size={20}
+					className="mt-0.5 group-hover:-translate-x-1 transition-transform"
 				/>
 				Back to Events
 			</button>
@@ -464,7 +464,7 @@ export default function EventDetails({ event }) {
 				{/* Left Column (Banner, Title, Agenda) */}
 				<div className="lg:col-span-2 space-y-8">
 					{/* Banner */}
-					<div className="relative h-64 md:h-96 w-full rounded-3xl overflow-hidden border border-white/10 shadow-2xl">
+					<div className="relative h-64 md:h-96 w-full rounded-3xl overflow-hidden border border-slate-200/60 shadow-2xl">
 						{event.bannerImage ? (
 							<img
 								src={event.bannerImage}
@@ -472,8 +472,8 @@ export default function EventDetails({ event }) {
 								className="h-full w-full object-cover"
 							/>
 						) : (
-							<div className="h-full w-full bg-linear-to-br from-cyan-900 via-indigo-950 to-slate-900 flex items-center justify-center">
-								<span className="font-extrabold text-3xl text-cyan-400 opacity-60 tracking-wider">
+							<div className="h-full w-full bg-linear-to-br from-cyan-500/20 via-indigo-500/20 to-slate-100 flex items-center justify-center">
+								<span className="font-extrabold text-3xl text-cyan-600 opacity-60 tracking-wider">
 									AUREVIA
 								</span>
 							</div>
@@ -487,11 +487,10 @@ export default function EventDetails({ event }) {
 								</span>
 							)}
 							<span
-								className={`inline-flex items-center gap-1 text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full shadow-md ${
-									event.mode === "Online"
-										? "bg-cyan-400 text-slate-955"
-										: "bg-indigo-650 text-white"
-								}`}
+								className={`inline-flex items-center gap-1 text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full shadow-md ${event.mode === "Online"
+									? "bg-cyan-500 text-slate-900"
+									: "bg-indigo-650 text-white"
+									}`}
 							>
 								{event.mode === "Online" ? (
 									<Video size={10} />
@@ -505,37 +504,37 @@ export default function EventDetails({ event }) {
 
 					{/* Title and Metadata */}
 					<div className="space-y-4">
-						<h1 className="text-3xl md:text-4xl font-black text-white tracking-tight leading-tight text-left">
+						<h1 className="text-3xl md:text-4xl font-black text-slate-800 tracking-tight leading-tight text-left">
 							{event.title}
 						</h1>
 
-						<div className="grid grid-cols-1 md:grid-cols-3 gap-4 py-6 border-y border-white/10 text-sm font-semibold text-gray-300">
+						<div className="grid grid-cols-1 md:grid-cols-3 gap-4 py-6 border-y border-slate-200/60 text-sm font-semibold text-slate-650">
 							<div className="flex items-start gap-3 text-left">
-								<div className="p-2 rounded-lg bg-cyan-500/10 text-cyan-400 mt-0.5">
+								<div className="p-2 rounded-lg bg-cyan-500/10 text-cyan-605 text-cyan-600 mt-0.5">
 									<Calendar size={18} />
 								</div>
 								<div>
-									<h4 className="text-xs font-black uppercase tracking-wider text-gray-400 mb-0.5">
+									<h4 className="text-xs font-black uppercase tracking-wider text-slate-600 mb-0.5">
 										Date
 									</h4>
-									<p>{formattedDate}</p>
+									<p className="text-slate-800 font-semibold">{formattedDate}</p>
 								</div>
 							</div>
 
 							<div className="flex items-start gap-3 text-left">
-								<div className="p-2 rounded-lg bg-cyan-500/10 text-cyan-400 mt-0.5">
+								<div className="p-2 rounded-lg bg-cyan-500/10 text-cyan-605 text-cyan-605 text-cyan-600 mt-0.5">
 									<Clock size={18} />
 								</div>
 								<div>
-									<h4 className="text-xs font-black uppercase tracking-wider text-gray-400 mb-0.5">
+									<h4 className="text-xs font-black uppercase tracking-wider text-slate-600 mb-0.5">
 										Time
 									</h4>
-									<p>{event.time}</p>
+									<p className="text-slate-800 font-semibold">{event.time}</p>
 								</div>
 							</div>
 
 							<div className="flex items-start gap-3 text-left">
-								<div className="p-2 rounded-lg bg-cyan-500/10 text-cyan-400 mt-0.5 shrink-0">
+								<div className="p-2 rounded-lg bg-cyan-500/10 text-cyan-605 text-cyan-600 mt-0.5 shrink-0">
 									{event.mode === "Online" ? (
 										<Video size={18} />
 									) : (
@@ -543,29 +542,29 @@ export default function EventDetails({ event }) {
 									)}
 								</div>
 								<div className="overflow-hidden">
-									<h4 className="text-xs font-black uppercase tracking-wider text-gray-400 mb-0.5">
+									<h4 className="text-xs font-black uppercase tracking-wider text-slate-600 mb-0.5">
 										Location
 									</h4>
-									<p className="truncate">{event.location}</p>
+									<p className="truncate text-slate-800 font-semibold">{event.location}</p>
 								</div>
 							</div>
 						</div>
 					</div>
 
 					{/* Description */}
-					<div className="space-y-3 bg-white/5 border border-white/10 p-6 rounded-3xl shadow-sm text-left">
-						<h3 className="text-lg font-bold text-white flex items-center gap-2">
-							<FileText size={18} className="text-cyan-400" />
+					<div className="space-y-3 bg-white/40 backdrop-blur-2xl border border-white/40 p-6 rounded-3xl shadow-[0_0_10px_rgba(2,30,169,0.5)] text-left">
+						<h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+							<FileText size={18} className="text-cyan-600" />
 							About this Event
 						</h3>
-						<p className="text-gray-300 text-sm leading-relaxed font-medium whitespace-pre-line">
+						<p className="text-slate-700 text-sm leading-relaxed font-medium whitespace-pre-line">
 							{event.description || event.about}
 						</p>
 					</div>
 
 					{/* Capacity */}
-					<div className="space-y-3 p-6 bg-slate-900 border border-white/10 rounded-3xl text-left">
-						<h3 className="text-lg font-bold text-white">
+					<div className="space-y-3 p-6 bg-white/40 backdrop-blur-2xl border border-white/40 rounded-3xl text-left shadow-[0_0_10px_rgba(2,30,169,0.5)]">
+						<h3 className="text-lg font-bold text-slate-800">
 							Event Registration Capacity
 						</h3>
 						<CapacityBadge
@@ -576,7 +575,7 @@ export default function EventDetails({ event }) {
 
 					{/* Agenda */}
 					<div className="space-y-6 text-left">
-						<h3 className="text-xl font-bold text-white border-l-4 border-cyan-400 pl-3 leading-none">
+						<h3 className="text-xl font-bold text-slate-800 border-l-4 border-cyan-500 pl-3 leading-none">
 							Event Agenda
 						</h3>
 						<AgendaTimeline agenda={event.agenda} />
@@ -586,11 +585,11 @@ export default function EventDetails({ event }) {
 				{/* Right Column (Access Options & Hosts) */}
 				<div className="lg:col-span-1 space-y-6">
 					{/* Registration card */}
-					<div className="bg-slate-900 border border-white/10 rounded-3xl p-6 shadow-xl space-y-4 text-left">
-						<h3 className="text-lg font-black text-white flex items-center gap-2">
+					<div className="bg-white/40 backdrop-blur-2xl border border-white/40 rounded-3xl p-6 shadow-[0_0_10px_rgba(2,30,169,0.5)] space-y-4 text-left">
+						<h3 className="text-lg font-black text-slate-800 flex items-center gap-2">
 							<CalendarClock
 								size={18}
-								className="text-cyan-400"
+								className="text-cyan-605 text-cyan-600"
 							/>
 							Access Options
 						</h3>
@@ -602,7 +601,7 @@ export default function EventDetails({ event }) {
 								<>
 									{isRegistered ? (
 										<>
-											<div className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-sm font-black select-none">
+											<div className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-emerald-300 border border-emerald-200/60 text-black text-sm font-black select-none">
 												<CheckCircle2 size={16} />
 												You Are Registered
 											</div>
@@ -614,34 +613,33 @@ export default function EventDetails({ event }) {
 															event,
 														)
 													}
-													className={`w-full py-3.5 rounded-2xl font-black text-sm transition-all duration-300 flex items-center justify-center gap-1.5 cursor-pointer ${
-														isJoinButtonEnabled(
-															event,
-														)
-															? "bg-linear-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 hover:scale-[1.02] active:scale-[0.98] shadow-[0_4px_20px_rgba(16,185,129,0.25)]"
-															: "bg-slate-800 border border-slate-700 text-gray-500 cursor-not-allowed select-none"
-													}`}
+													className={`w-full py-3.5 rounded-2xl font-black text-sm transition-all duration-300 flex items-center justify-center gap-1.5 cursor-pointer ${isJoinButtonEnabled(
+														event,
+													)
+														? "bg-linear-to-r from-blue-500 to-blue-600 hover:from-blue-400 hover:to-blue-500 text-slate-200 hover:scale-[1.02] active:scale-[0.98] shadow-[0_4px_20px_rgba(16,185,129,0.25)]"
+														: "bg-slate-100 border border-slate-200 text-slate-400 cursor-not-allowed select-none"
+														}`}
 												>
 													<Video size={16} />
 													Join Now
 													{isJoinButtonEnabled(
 														event,
 													) && (
-														<ExternalLink
-															size={12}
-														/>
-													)}
+															<ExternalLink
+																size={12}
+															/>
+														)}
 												</button>
 											) : (
-												<div className="w-full p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/25 text-indigo-300 text-sm font-semibold flex flex-col gap-1.5">
-													<span className="text-xs font-black uppercase tracking-wider text-gray-400 flex items-center gap-1">
+												<div className="w-full p-4 rounded-2xl bg-indigo-100 border border-indigo-300 text-indigo-700 text-sm font-semibold flex flex-col gap-1.5">
+													<span className="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-1">
 														<MapPin
-															size={12}
-															className="text-cyan-400"
+															size={15}
+															className="text-cyan-600"
 														/>
 														Event Location Details
 													</span>
-													<p className="text-white text-sm font-medium mt-1 leading-relaxed">
+													<p className="text-slate-800 text-sm font-medium mt-1 leading-relaxed">
 														{event.location}
 													</p>
 												</div>
@@ -650,14 +648,14 @@ export default function EventDetails({ event }) {
 									) : isClosed ? (
 										<button
 											disabled
-											className="w-full py-3.5 rounded-2xl bg-slate-800 border border-slate-700 text-gray-500 text-sm font-black cursor-not-allowed select-none"
+											className="w-full py-3.5 rounded-2xl bg-slate-200 border border-slate-400 text-slate-400 text-sm font-black cursor-not-allowed select-none"
 										>
 											Registration Closed
 										</button>
 									) : isFull ? (
 										<button
 											disabled
-											className="w-full py-3.5 rounded-2xl bg-slate-800 border border-slate-700 text-gray-500 text-sm font-black cursor-not-allowed select-none"
+											className="w-full py-3.5 rounded-2xl bg-slate-100 border border-slate-200 text-slate-400 text-sm font-black cursor-not-allowed select-none"
 										>
 											Event is Full
 										</button>
@@ -673,9 +671,9 @@ export default function EventDetails({ event }) {
 
 									<button
 										onClick={handleShare}
-										className="w-full py-3 rounded-2xl border border-white/10 hover:bg-white/5 text-gray-350 hover:text-white font-bold text-sm transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1.5"
+										className="w-full py-3 rounded-2xl border border-slate-400 hover:bg-slate-50 text-slate-700 font-bold text-sm transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1.5"
 									>
-										<Share2 size={15} />
+										<Share2 size={15} className="text-cyan-605 text-cyan-600" />
 										Share Event
 									</button>
 								</>
@@ -684,15 +682,15 @@ export default function EventDetails({ event }) {
 					</div>
 
 					{/* Hosts and Speakers */}
-					<div className="bg-slate-900 border border-white/10 rounded-3xl p-6 shadow-xl space-y-6 text-left">
-						<h3 className="text-lg font-black text-white flex items-center gap-2 border-b border-white/5 pb-3">
-							<Users size={18} className="text-cyan-400" />
+					<div className="bg-white/40 backdrop-blur-2xl border border-white/40 rounded-3xl p-6 shadow-[0_0_10px_rgba(2,30,169,0.5)] space-y-6 text-left">
+						<h3 className="text-lg font-black text-slate-800 flex items-center gap-2 border-b border-slate-200/60 pb-3">
+							<Users size={18} className="text-cyan-600" />
 							Hosts & Speakers
 						</h3>
 
 						{event.hosts && event.hosts.length > 0 && (
 							<div className="space-y-3">
-								<h4 className="text-xs font-black uppercase tracking-wider text-gray-400">
+								<h4 className="text-xs font-black uppercase tracking-wider text-slate-600">
 									Hosts
 								</h4>
 								<div className="space-y-2.5">
@@ -705,7 +703,7 @@ export default function EventDetails({ event }) {
 
 						{event.speakers && event.speakers.length > 0 && (
 							<div className="space-y-3 pt-2">
-								<h4 className="text-xs font-black uppercase tracking-wider text-gray-400">
+								<h4 className="text-xs font-black uppercase tracking-wider text-slate-600">
 									Speakers
 								</h4>
 								<div className="space-y-2.5">

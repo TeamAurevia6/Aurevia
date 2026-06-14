@@ -73,7 +73,7 @@ export default function MyEventsPage() {
 				<Sidebar currentUser={currentUser} />
 
 				{/* Center Feed */}
-				<div className="flex-1 min-w-0 pt-16 lg:pt-0">
+				<div className="flex-1 min-w-0 pt-16 lg:pt-0 bg-linear-to-br from-[#83c8f5] via-[#eff4f9] to-[#83c8f5]">
 					{/* Toasts */}
 					<Toast />
 

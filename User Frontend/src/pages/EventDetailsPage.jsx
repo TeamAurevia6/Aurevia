@@ -18,7 +18,7 @@ export default function EventDetailsPage() {
 
 	if (loading && !selectedEvent) {
 		return (
-			<div className="min-h-screen bg-slate-950 text-white flex items-center justify-center">
+			<div className="min-h-screen bg-linear-to-br from-[#83c8f5] via-[#eff4f9] to-[#83c8f5] text-white flex items-center justify-center">
 				<div className="flex flex-col items-center gap-3 animate-pulse">
 					<div className="h-10 w-10 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin" />
 					<p className="text-gray-400 text-sm font-semibold">Loading event details...</p>
@@ -29,7 +29,7 @@ export default function EventDetailsPage() {
 
 	if (!selectedEvent) {
 		return (
-			<div className="min-h-screen bg-slate-950 text-white flex flex-col items-center justify-center p-6 text-center">
+			<div className="min-h-screen bg-linear-to-br from-[#83c8f5] via-[#eff4f9] to-[#83c8f5] text-white flex flex-col items-center justify-center p-6 text-center">
 				<h3 className="text-2xl font-black text-white mb-2">Event Not Found</h3>
 				<p className="text-gray-400 text-sm max-w-sm mb-6 font-semibold">
 					The event details could not be found or the event may have been deleted.
@@ -46,7 +46,7 @@ export default function EventDetailsPage() {
 	}
 
 	return (
-		<div className="min-h-screen bg-slate-950 text-white">
+		<div className="min-h-screen bg-linear-to-br from-[#83c8f5] via-[#eff4f9] to-[#83c8f5] text-white">
 			{/* Toast System */}
 			<Toast />
 

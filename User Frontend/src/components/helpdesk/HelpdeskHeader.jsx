@@ -1,6 +1,3 @@
-"use client";
-
-import React from 'react';
 import { X, Trash2 } from 'lucide-react';
 import HelpdeskAgentBanner from './HelpdeskAgentBanner';
 import { useHelpdesk } from '@/context/HelpdeskContext';
@@ -9,7 +6,7 @@ export default function HelpdeskHeader() {
     const { toggleOpen, clearChat, conversation } = useHelpdesk();
 
     return (
-        <div className="flex items-center justify-between border-b border-warm-100 bg-blue-900 px-5 py-4 cursor-move handle">
+        <div className="flex items-center justify-between border-b border-warm-100 bg-blue-900 px-5 py-4 cursor-move handle touch-none">
             <HelpdeskAgentBanner />
 
             <div className="flex items-center gap-1">

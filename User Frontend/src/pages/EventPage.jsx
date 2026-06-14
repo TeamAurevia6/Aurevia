@@ -58,39 +58,39 @@ export default function EventPage() {
       : filteredEvents.filter((e) => registeredEvents.some((regEvent) => regEvent.id === e.id));
 
   return (
-		<div className="min-h-screen bg-gray-50/80">
-			{/* Mobile sidebar + top bar */}
-			<MobileSidebar currentUser={currentUser} />
+    <div className="min-h-screen bg-gray-50/80">
+      {/* Mobile sidebar + top bar */}
+      <MobileSidebar currentUser={currentUser} />
 
-			<div className="flex">
-				{/* Left sidebar — desktop */}
-				<Sidebar currentUser={currentUser} />
+      <div className="flex">
+        {/* Left sidebar — desktop */}
+        <Sidebar currentUser={currentUser} />
 
-				{/* Center content */}
-				<div className="flex-1 min-w-0 pt-16 lg:pt-0">
-					{/* Toast Alerts System */}
-					<Toast />
+        {/* Center content */}
+        <div className="flex-1 min-w-0 pt-16 lg:pt-0 bg-linear-to-br from-[#83c8f5] via-[#eff4f9] to-[#83c8f5]">
+          {/* Toast Alerts System */}
+          <Toast />
 
-					<main className="flex-1 p-6 md:p-8 space-y-6 max-w-7xl mx-auto w-full">
-						{/* Top Header Section */}
-						<EventHeader
-							activeTab={activeTab}
-							isAlumni={isAlumni}
-							showSearchFilters={true}
-						/>
+          <main className="flex-1 p-6 md:p-8 space-y-6 max-w-7xl mx-auto w-full">
+            {/* Top Header Section */}
+            <EventHeader
+              activeTab={activeTab}
+              isAlumni={isAlumni}
+              showSearchFilters={true}
+            />
 
-						{/* Event Listings Feed */}
-						<div className="pt-2">
-							<EventListings
-								events={displayedEvents}
-								loading={loading}
-								isAlumni={isAlumni}
-								isManagementView={false}
-							/>
-						</div>
-					</main>
-				</div>
-			</div>
-		</div>
+            {/* Event Listings Feed */}
+            <div className="pt-2">
+              <EventListings
+                events={displayedEvents}
+                loading={loading}
+                isAlumni={isAlumni}
+                isManagementView={false}
+              />
+            </div>
+          </main>
+        </div>
+      </div>
+    </div>
   );
 }

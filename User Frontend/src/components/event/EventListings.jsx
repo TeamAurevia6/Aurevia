@@ -23,21 +23,21 @@ import { getCurrentUser } from "../../services/authService";
 function CapacityBadge({ registered, capacity }) {
 	const ratio = capacity > 0 ? (registered / capacity) * 100 : 0;
 
-	let colorClass = "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
+	let colorClass = "text-emerald-700 bo";
 	let progressColor = "bg-emerald-500";
 
 	if (ratio >= 95) {
-		colorClass = "bg-rose-500/10 text-rose-400 border-rose-500/20";
+		colorClass = "text-rose-700";
 		progressColor = "bg-rose-500";
 	} else if (ratio >= 75) {
-		colorClass = "bg-amber-500/10 text-amber-400 border-amber-500/20";
+		colorClass = "text-amber-700";
 		progressColor = "bg-amber-500";
 	}
 
 	return (
 		<div className="flex flex-col gap-1.5 w-full">
 			<div
-				className={`inline-flex items-center justify-between border px-3 py-1 rounded-lg text-xs font-bold ${colorClass}`}
+				className={`inline-flex items-center justify-between px-3 py-1 rounded-lg text-xs font-bold ${colorClass}`}
 			>
 				<span className="flex items-center gap-1">
 					<Users size={12} />
@@ -45,7 +45,7 @@ function CapacityBadge({ registered, capacity }) {
 				</span>
 				<span>{Math.round(ratio)}% Full</span>
 			</div>
-			<div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+			<div className="h-1.5 w-full bg-slate-200/60 rounded-full overflow-hidden">
 				<div
 					className={`h-full rounded-full transition-all duration-500 ${progressColor}`}
 					style={{ width: `${Math.min(ratio, 100)}%` }}
@@ -96,7 +96,7 @@ function EventCard({ event }) {
 	return (
 		<div
 			onClick={() => navigate(`/events/${event.id}`)}
-			className="relative flex flex-col bg-slate-900 border border-white/10 rounded-3xl overflow-hidden hover:border-cyan-500/40 hover:shadow-[0_10px_30px_rgba(6,182,212,0.15)] transition-all duration-300 group cursor-pointer h-full"
+			className="relative flex flex-col bg-white/45 backdrop-blur-xl border border-gray-300 rounded-3xl overflow-hidden hover:shadow-[0_0_30px_rgba(2,30,169,0.5)] hover:-translate-y-1.5 transition-all duration-300 group cursor-pointer h-full"
 		>
 			<div className="relative h-48 w-full overflow-hidden shrink-0">
 				{event.bannerImage ? (
@@ -106,8 +106,8 @@ function EventCard({ event }) {
 						className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
 					/>
 				) : (
-					<div className="h-full w-full bg-linear-to-br from-cyan-900 via-indigo-950 to-slate-900 flex items-center justify-center">
-						<span className="font-extrabold text-2xl text-cyan-400 opacity-60 tracking-wider">
+					<div className="h-full w-full bg-linear-to-br from-cyan-500/20 via-indigo-500/20 to-slate-100 flex items-center justify-center">
+						<span className="font-extrabold text-2xl text-cyan-600 opacity-60 tracking-wider">
 							AUREVIA
 						</span>
 					</div>
@@ -121,11 +121,10 @@ function EventCard({ event }) {
 						</span>
 					)}
 					<span
-						className={`inline-flex items-center gap-1 text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full shadow-md ${
-							event.mode === "Online"
-								? "bg-cyan-500 text-slate-900"
-								: "bg-indigo-600 text-white"
-						}`}
+						className={`inline-flex items-center gap-1 text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full shadow-md ${event.mode === "Online"
+							? "bg-cyan-500 text-slate-900"
+							: "bg-indigo-600 text-white"
+							}`}
 					>
 						{event.mode === "Online" ? (
 							<Video size={10} />
@@ -139,13 +138,13 @@ function EventCard({ event }) {
 
 			<div className="flex-1 p-5 flex flex-col justify-between">
 				<div>
-					<h3 className="font-extrabold text-lg text-white group-hover:text-cyan-300 transition-colors duration-200 line-clamp-2 leading-snug mb-3">
+					<h3 className="font-extrabold text-lg text-slate-800 group-hover:text-cyan-600 transition-colors duration-200 line-clamp-2 leading-snug mb-3">
 						{event.title}
 					</h3>
 
-					<div className="space-y-2 mb-4 text-xs font-semibold text-gray-400">
+					<div className="space-y-2 mb-4 text-xs font-semibold text-slate-600">
 						<div className="flex items-center gap-2">
-							<Calendar size={13} className="text-cyan-400" />
+							<Calendar size={13} className="text-cyan-600" />
 							<span>
 								{new Date(event.date).toLocaleDateString(
 									"en-US",
@@ -159,13 +158,13 @@ function EventCard({ event }) {
 							</span>
 						</div>
 						<div className="flex items-center gap-2">
-							<Clock size={13} className="text-cyan-400" />
+							<Clock size={13} className="text-cyan-600" />
 							<span>{event.time}</span>
 						</div>
 						<div className="flex items-center gap-2">
 							<MapPin
 								size={13}
-								className="text-cyan-400 shrink-0"
+								className="text-cyan-600 shrink-0"
 							/>
 							<span className="truncate">{event.location}</span>
 						</div>
@@ -178,10 +177,10 @@ function EventCard({ event }) {
 						capacity={event.maxCapacity}
 					/>
 
-					<div className="flex items-center gap-2 pt-2 border-t border-white/5">
+					<div className="flex items-center gap-2 pt-2 border-t border-slate-200/50">
 						<Link
 							to={`/events/${event.id}`}
-							className="flex-1 py-2.5 rounded-xl border border-white/10 hover:bg-white/5 text-center text-xs font-bold text-gray-300 transition-colors duration-200"
+							className="flex-1 py-2.5 rounded-xl border border-slate-400/60 hover:bg-slate-50 text-center text-xs font-bold text-slate-700 transition-colors duration-200"
 						>
 							View Details
 						</Link>
@@ -217,11 +216,10 @@ function EventCard({ event }) {
 										}
 									}}
 									disabled={!isJoinButtonEnabled(event)}
-									className={`flex-1 py-2.5 rounded-xl text-center text-xs font-black transition-all duration-200 cursor-pointer ${
-										isJoinButtonEnabled(event)
-											? "bg-linear-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 hover:scale-[1.02] active:scale-[0.98] shadow-md"
-											: "bg-slate-800 border border-slate-700 text-gray-500 cursor-not-allowed select-none"
-									}`}
+									className={`flex-1 py-2.5 rounded-xl text-center text-xs font-black transition-all duration-200 cursor-pointer ${isJoinButtonEnabled(event)
+										? "bg-linear-to-r from-blue-500 to-blue-600 hover:from-blue-400 hover:to-blue-500 text-slate-200 hover:scale-[1.02] active:scale-[0.98] shadow-md"
+										: "bg-slate-100 border border-slate-200 text-slate-400 cursor-not-allowed select-none"
+										}`}
 								>
 									Join Now
 								</button>
@@ -231,7 +229,7 @@ function EventCard({ event }) {
 										e.preventDefault();
 										e.stopPropagation();
 									}}
-									className="flex-1 py-2.5 px-3 rounded-xl bg-slate-800 border border-white/5 text-center text-[10px] font-semibold text-gray-300 truncate"
+									className="flex-1 py-2.5 px-3 rounded-xl bg-slate-100 border border-slate-200 text-center text-[10px] font-semibold text-slate-700 truncate"
 									title={event.location}
 								>
 									📍 {event.location}
@@ -240,14 +238,14 @@ function EventCard({ event }) {
 						) : isClosed ? (
 							<button
 								disabled
-								className="flex-1 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-gray-500 text-xs font-black cursor-not-allowed select-none"
+								className="flex-1 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-400 text-xs font-black cursor-not-allowed select-none"
 							>
 								Registration Closed
 							</button>
 						) : isFull ? (
 							<button
 								disabled
-								className="flex-1 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-gray-500 text-xs font-black cursor-not-allowed select-none"
+								className="flex-1 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-400 text-xs font-black cursor-not-allowed select-none"
 							>
 								Event Full
 							</button>
@@ -287,7 +285,7 @@ function MyEventCard({ event }) {
 	const isPending = event.status === "pending";
 
 	return (
-		<div className="bg-slate-900 border border-white/10 rounded-3xl overflow-hidden hover:border-cyan-500/30 hover:shadow-2xl transition-all duration-300 flex flex-col h-full group">
+		<div className="bg-white/45 backdrop-blur-xl border border-gray-300  rounded-3xl overflow-hidden hover:shadow-[0_0_30px_rgba(2,30,169,0.5)] hover:-translate-y-1.5 transition-all duration-300 flex flex-col h-full group">
 			<div className="relative h-44 w-full overflow-hidden shrink-0">
 				{event.bannerImage ? (
 					<img
@@ -296,8 +294,8 @@ function MyEventCard({ event }) {
 						className="h-full w-full object-cover"
 					/>
 				) : (
-					<div className="h-full w-full bg-linear-to-br from-cyan-900 via-indigo-950 to-slate-900 flex items-center justify-center">
-						<span className="font-extrabold text-lg text-cyan-400 opacity-60 tracking-wider">
+					<div className="h-full w-full bg-linear-to-br from-cyan-500/20 via-indigo-500/20 to-slate-100 flex items-center justify-center">
+						<span className="font-extrabold text-lg text-cyan-600 opacity-60 tracking-wider">
 							AUREVIA
 						</span>
 					</div>
@@ -326,32 +324,32 @@ function MyEventCard({ event }) {
 
 			<div className="p-5 flex-1 flex flex-col justify-between">
 				<div>
-					<h3 className="font-bold text-base text-white group-hover:text-cyan-300 transition-colors duration-200 line-clamp-2 leading-snug mb-3">
+					<h3 className="font-bold text-base text-slate-800 group-hover:text-cyan-600 transition-colors duration-200 line-clamp-2 leading-snug mb-3">
 						{event.title}
 					</h3>
 
-					<div className="space-y-2 mb-4 text-xs font-semibold text-gray-400 border-b border-white/5 pb-4">
+					<div className="space-y-2 mb-4 text-xs font-semibold text-slate-600 border-b border-slate-200/50 pb-4">
 						<div className="flex items-center gap-2">
-							<Calendar size={12} className="text-cyan-400" />
+							<Calendar size={12} className="text-cyan-600" />
 							<span>
 								{new Date(event.date).toLocaleDateString()}
 							</span>
 						</div>
 						<div className="flex items-center gap-2">
-							<Clock size={12} className="text-cyan-400" />
+							<Clock size={12} className="text-cyan-600" />
 							<span>{event.time}</span>
 						</div>
 						<div className="flex items-center gap-2">
 							{event.mode === "Online" ? (
-								<Video size={12} className="text-cyan-400" />
+								<Video size={12} className="text-cyan-600" />
 							) : (
-								<MapPin size={12} className="text-cyan-400" />
+								<MapPin size={12} className="text-cyan-600" />
 							)}
 							<span className="truncate">{event.location}</span>
 						</div>
 					</div>
 
-					<div className="flex justify-between items-center text-xs font-bold text-gray-300 bg-white/5 px-3 py-2 rounded-xl border border-white/5 mb-4">
+					<div className="flex justify-between items-center text-xs font-bold text-slate-700 bg-slate-400/60 px-3 py-2 rounded-xl border border-slate-200/50 mb-4">
 						<span>Registered:</span>
 						<span>
 							{event.registeredCount} / {event.maxCapacity}{" "}
@@ -360,29 +358,29 @@ function MyEventCard({ event }) {
 					</div>
 				</div>
 
-				<div className="space-y-2.5 pt-2 border-t border-white/5">
+				<div className="space-y-2.5 pt-2 border-t border-slate-200/50">
 					<div className="grid grid-cols-2 gap-2">
 						<button
 							onClick={() => navigate(`/events/${event.id}`)}
-							className="py-2.5 rounded-xl border border-white/10 hover:bg-white/5 text-gray-350 hover:text-white text-white text-xs font-bold transition-all duration-200 cursor-pointer flex items-center justify-center gap-1"
+							className="py-2.5 rounded-xl border border-slate-400/60 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all duration-200 cursor-pointer flex items-center justify-center gap-1"
 						>
-							<Eye size={12} />
+							<Eye size={12} className="text-cyan-600" />
 							Details
 						</button>
 
 						{isPending ? (
 							<button
 								disabled
-								className="py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-gray-500 text-xs font-extrabold cursor-not-allowed select-none flex items-center justify-center"
+								className="py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-400 text-xs font-extrabold cursor-not-allowed select-none flex items-center justify-center"
 							>
 								Waiting Approval
 							</button>
 						) : (
 							<button
 								onClick={handleShare}
-								className="py-2.5 rounded-xl border border-white/10 hover:bg-white/5 text-gray-350 hover:text-white text-white text-xs font-bold transition-all duration-200 cursor-pointer flex items-center justify-center gap-1"
+								className="py-2.5 rounded-xl border bg-linear-to-r from-cyan-500 to-indigo-500 border-slate-200 hover:bg-slate-50 text-black text-xs font-bold transition-all duration-200 cursor-pointer flex items-center justify-center gap-1"
 							>
-								<Share2 size={12} />
+								<Share2 size={12} className="text-black" />
 								Share Event
 							</button>
 						)}
@@ -401,8 +399,8 @@ export default function EventListings({
 	loading,
 	isAlumni,
 	isManagementView = false,
-	onEdit = () => {},
-	onGoLive = () => {},
+	onEdit = () => { },
+	onGoLive = () => { },
 	statusFilter = "all",
 }) {
 	const navigate = useNavigate();
@@ -413,16 +411,16 @@ export default function EventListings({
 				{[1, 2, 3, 4, 5, 6].map((i) => (
 					<div
 						key={i}
-						className="bg-slate-900/50 border border-white/5 rounded-3xl h-96 flex flex-col"
+						className="bg-white/30 border border-white/35 rounded-3xl h-96 flex flex-col"
 					>
-						<div className="h-48 w-full bg-white/5 rounded-t-3xl" />
+						<div className="h-48 w-full bg-slate-200/50 rounded-t-3xl" />
 						<div className="p-5 flex-1 flex flex-col justify-between">
 							<div className="space-y-3">
-								<div className="h-6 w-3/4 bg-white/5 rounded-lg" />
-								<div className="h-4 w-1/2 bg-white/5 rounded-lg" />
-								<div className="h-4 w-5/6 bg-white/5 rounded-lg" />
+								<div className="h-6 w-3/4 bg-slate-200/60 rounded-lg" />
+								<div className="h-4 w-1/2 bg-slate-200/60 rounded-lg" />
+								<div className="h-4 w-5/6 bg-slate-200/60 rounded-lg" />
 							</div>
-							<div className="h-10 bg-white/5 rounded-xl" />
+							<div className="h-10 bg-slate-200/60 rounded-xl" />
 						</div>
 					</div>
 				))}
@@ -432,16 +430,16 @@ export default function EventListings({
 
 	if (!events || events.length === 0) {
 		return (
-			<div className="flex flex-col items-center justify-center py-20 px-4 bg-white/5 border border-white/10 rounded-3xl text-center max-w-2xl mx-auto shadow-xl">
-				<div className="h-16 w-16 rounded-full bg-cyan-500/10 flex items-center justify-center text-cyan-400 mb-5 animate-bounce-slow">
+			<div className="flex flex-col items-center justify-center py-20 px-4 bg-white/40 backdrop-blur-2xl border border-white/40 rounded-3xl text-center max-w-2xl mx-auto shadow-sm">
+				<div className="h-16 w-16 rounded-full bg-cyan-500/10 flex items-center justify-center text-cyan-600 mb-5 animate-bounce-slow">
 					<CalendarX size={32} />
 				</div>
-				<h3 className="text-2xl font-black text-white tracking-tight mb-2">
+				<h3 className="text-2xl font-black text-slate-800 tracking-tight mb-2">
 					{isManagementView
 						? "No events created yet"
 						: "No events found"}
 				</h3>
-				<p className="text-gray-400 text-sm max-w-sm leading-relaxed mb-6 font-semibold">
+				<p className="text-slate-600 text-sm max-w-sm leading-relaxed mb-6 font-semibold">
 					{isManagementView
 						? statusFilter === "all"
 							? "Start by creating your first event to connect with students and other alumni."

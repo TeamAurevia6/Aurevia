@@ -1,6 +1,4 @@
-"use client";
-
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect } from 'react';
 import { getUser } from '@/services/authService';
 import { HELPDESK_QUESTIONS } from '@/lib/helpdeskData';
 

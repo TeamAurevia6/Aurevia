@@ -1,7 +1,4 @@
-"use client";
-
-import React from 'react';
-import { ShieldCheck, User } from 'lucide-react';
+import { User } from 'lucide-react';
 
 export default function HelpdeskMessage({ message }) {
     const isBot = message.type === 'bot';

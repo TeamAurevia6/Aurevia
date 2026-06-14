@@ -5,10 +5,10 @@ export const DEFAULT_EVENTS = [
 		title: 'AI & PM: Navigating the Product Management Path in 2026',
 		description:
 			'A comprehensive panel discussion on how AI is shaping the future of product management. Learn about the skills required to stay ahead, PRD writing with LLMs, and metrics-driven decision making.',
-		date: '2026-06-11',
-		time: '12:30 AM – 2:00 AM',
+		date: '2026-06-14',
+		time: '07:00 PM – 9:45 PM',
 		mode: 'Online',
-		location: null,
+		location: 'Online',
 		bannerImage:
 			'https://images.pexels.com/photos/8566472/pexels-photo-8566472.jpeg',
 		registeredCount: 45,
@@ -17,7 +17,7 @@ export const DEFAULT_EVENTS = [
 		creatorId: 'u_alumni_1',
 		creatorName: 'Dr. Sarah Chen',
 		status: 'approved',
-		isLive: true,
+		isLive: false,
 		hosts: [
 			{
 				id: 'u_alumni_1',

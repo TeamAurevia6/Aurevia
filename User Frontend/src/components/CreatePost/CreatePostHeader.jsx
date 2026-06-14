@@ -18,8 +18,11 @@ export default function CreatePostHeader({
 
 			{/* Title */}
 			<div className="flex-1 text-center">
-				<h1 className="bg-linear-to-r from-[#5B2D91] via-[#4F7DF3] to-[#34D6E8] bg-clip-text text-4xl font-bold">
-					Create Post
+				<h1 className="bg-linear-to-r from-[#5B2D91] via-[#4F7DF3] to-[#34D6E8] bg-clip-text text-4xl font-bold flex justify-center gap-2">
+					Create
+					<span className="text-transparent bg-clip-text bg-linear-to-r from-cyan-600 to-blue-600">
+						Post
+					</span>
 				</h1>
 
 				<p className="mt-1 text-xl text-gray-600">
