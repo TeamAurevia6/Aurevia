@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
 	Heart,
 	MessageCircle,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 import api from '../../../services/api';
 import { mockActivities } from '../../../mock/mockActivities';
+import { mockProfiles } from '../../../lib/mockUsers';
 
 /**
  * PostCard — renders a single post in the feed.
@@ -33,6 +35,7 @@ export default function PostCard({
 	onSync,
 	addToast,
 }) {
+	const navigate = useNavigate();
 	const [liked, setLiked] = useState(() => {
 		try {
 			let stored = localStorage.getItem('aurevia_likes');
@@ -59,15 +62,22 @@ export default function PostCard({
 	const getStatusKey = () => currentUser && authorId ? `aurevia_conn_${currentUser.id}_${authorId}` : null;
 
 	const [connStatus, setConnStatus] = useState(() => {
+		if (authorId) {
+			const blockedIds = JSON.parse(localStorage.getItem('aurevia_blocked_user_ids') || '[]');
+			if (blockedIds.includes(authorId.toString())) {
+				return 'blocked';
+			}
+		}
 		const key = currentUser && authorId ? `aurevia_conn_${currentUser.id}_${authorId}` : null;
 		if (key) {
 			const stored = localStorage.getItem(key);
 			if (stored) return stored;
 		}
 		if (authorId) {
-			const idStr = authorId.toString();
-			if (idStr === '102') return 'requested';
-			if (idStr === '104' || idStr === '101' || idStr === '108') return 'connected';
+			const foundProfile = mockProfiles.find(p => p.id.toString() === authorId.toString());
+			if (foundProfile) {
+				return foundProfile.connectionStatus === 'synced' ? 'connected' : (foundProfile.connectionStatus === 'pending' ? 'requested' : 'none');
+			}
 		}
 		return post.user?.isFollowed ? 'connected' : 'none';
 	});
@@ -105,6 +115,13 @@ export default function PostCard({
 	// Listen for connection changes
 	useEffect(() => {
 		const updateStatus = () => {
+			if (authorId) {
+				const blockedIds = JSON.parse(localStorage.getItem('aurevia_blocked_user_ids') || '[]');
+				if (blockedIds.includes(authorId.toString())) {
+					setConnStatus('blocked');
+					return;
+				}
+			}
 			const key = getStatusKey();
 			if (key) {
 				const stored = localStorage.getItem(key);
@@ -114,13 +131,10 @@ export default function PostCard({
 				}
 			}
 			if (authorId) {
-				const idStr = authorId.toString();
-				if (idStr === '102') {
-					setConnStatus('requested');
-					return;
-				}
-				if (idStr === '104' || idStr === '101' || idStr === '108') {
-					setConnStatus('connected');
+				const foundProfile = mockProfiles.find(p => p.id.toString() === authorId.toString());
+				if (foundProfile) {
+					const mapped = foundProfile.connectionStatus === 'synced' ? 'connected' : (foundProfile.connectionStatus === 'pending' ? 'requested' : 'none');
+					setConnStatus(mapped);
 					return;
 				}
 			}
@@ -260,22 +274,25 @@ export default function PostCard({
 		<article className={`rounded-2xl shadow-sm border overflow-visible transition-shadow duration-300 bg-white/70 backdrop-blur-xl border-cyan-200/40 hover:bg-white/80 hover:shadow-lg ${showMenu ? 'relative z-30' : 'relative z-10'}`}>
 			{/* Header */}
 			<div className='flex items-start justify-between px-5 pt-5 pb-3'>
-				<div className='flex items-center gap-3 min-w-0'>
+				<div
+					onClick={() => authorId && navigate(`/profile/${authorId}`)}
+					className='flex items-center gap-3 min-w-0 cursor-pointer group/author hover:opacity-90'
+				>
 					{/* Avatar */}
 					{post.user?.avatar ? (
 						<img
 							src={post.user.avatar}
 							alt={post.user.name}
-							className='w-11 h-11 rounded-full object-cover ring-2 ring-gray-100'
+							className='w-11 h-11 rounded-full object-cover ring-2 ring-gray-100 group-hover/author:ring-cyan-200 transition-all'
 						/>
 					) : (
-						<div className='w-11 h-11 rounded-full bg-linear-to-br from-violet-400 to-indigo-600 flex items-center justify-center text-white font-semibold text-sm ring-2 ring-gray-100 shrink-0'>
+						<div className='w-11 h-11 rounded-full bg-linear-to-br from-violet-400 to-indigo-600 flex items-center justify-center text-white font-semibold text-sm ring-2 ring-gray-100 shrink-0 group-hover/author:ring-cyan-200 transition-all'>
 							{initials}
 						</div>
 					)}
 
 					<div className='min-w-0'>
-						<h3 className='text-sm font-semibold text-gray-900 truncate'>
+						<h3 className='text-sm font-semibold text-gray-900 truncate group-hover/author:text-cyan-600 transition-colors'>
 							{post.user?.name}
 						</h3>
 						<p className='text-xs text-gray-500 truncate'>
@@ -387,13 +404,21 @@ export default function PostCard({
 							<Clock className='size-3.5' />
 							Requested
 						</button>
+					) : connStatus === 'blocked' ? (
+						<button
+							disabled
+							className='flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-400 bg-gray-50 border border-gray-200 rounded-lg cursor-not-allowed'
+						>
+							<Ban className='size-3.5 text-red-400' />
+							Blocked
+						</button>
 					) : (
 						<button
 							onClick={handleSync}
 							className='flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-cyan-600 bg-cyan-50 hover:bg-cyan-100 rounded-lg transition-colors cursor-pointer'
 						>
 							<UserPlus className='size-3.5' />
-							+sync
+							Sync
 						</button>
 					)}
 				</div>
@@ -446,7 +471,12 @@ export default function PostCard({
 				</button>
 
 				<button
-					onClick={() => addToast?.('Share link copied!', 'success')}
+					onClick={() => {
+						const postUrl = `${window.location.origin}/post/${post.id}`;
+						navigator.clipboard.writeText(postUrl)
+							.then(() => addToast?.('Share link copied!', 'success'))
+							.catch(() => addToast?.('Failed to copy link', 'error'));
+					}}
 					className='flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium text-gray-500 hover:bg-gray-50 hover:text-blue-600 transition-all duration-200 cursor-pointer'
 				>
 					<Share2 className='size-[18px]' />

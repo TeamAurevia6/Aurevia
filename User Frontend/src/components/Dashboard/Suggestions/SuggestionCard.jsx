@@ -6,6 +6,7 @@ import {
 	Users,
 	ExternalLink,
 } from 'lucide-react';
+import { getCurrentUser } from '../../../services/authService';
 
 export default function SuggestionCard({
 	profile,
@@ -17,6 +18,11 @@ export default function SuggestionCard({
 	const [synced, setSynced] = useState(false);
 
 	const handleSync = () => {
+		const currentUser = getCurrentUser();
+		if (currentUser && profile.id) {
+			localStorage.setItem(`aurevia_conn_${currentUser.id}_${profile.id}`, 'requested');
+			window.dispatchEvent(new Event('aurevia_connection_change'));
+		}
 		setSynced(true);
 		onSync?.(profile.id);
 		addToast?.('Sync request sent!', 'success');

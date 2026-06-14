@@ -34,6 +34,17 @@ const NAV_ITEMS = [
 export default function MobileSidebar({ currentUser }) {
 	const [isOpen, setIsOpen] = useState(false);
 	const [unreadCount, setUnreadCount] = useState(0);
+
+	// Prevent background scrolling when sidebar is open on mobile
+	useEffect(() => {
+		if (isOpen) {
+			const originalStyle = window.getComputedStyle(document.body).overflow;
+			document.body.style.overflow = 'hidden';
+			return () => {
+				document.body.style.overflow = originalStyle;
+			};
+		}
+	}, [isOpen]);
 	const [unreadChatCount, setUnreadChatCount] = useState(0);
 	const location = useLocation();
 	const navigate = useNavigate();
@@ -142,9 +153,12 @@ export default function MobileSidebar({ currentUser }) {
 							</span>
 						)}
 					</button>
-					<div className="w-8 h-8 rounded-full bg-linear-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-white font-bold text-xs">
+					<button
+						onClick={() => currentUser?.id && navigate(`/profile/${currentUser.id}`)}
+						className="w-8 h-8 rounded-full bg-linear-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-white font-bold text-xs hover:opacity-85 transition-opacity cursor-pointer"
+					>
 						{currentUser?.name?.[0] || 'U'}
-					</div>
+					</button>
 				</div>
 			</header>
 
@@ -158,7 +172,7 @@ export default function MobileSidebar({ currentUser }) {
 
 			{/* Slide drawer */}
 			<div
-				className={`lg:hidden fixed top-0 left-0 bottom-0 z-70 w-[280px] bg-white shadow-2xl transform transition-transform duration-300 ease-out ${
+				className={`lg:hidden fixed top-0 left-0 bottom-0 z-70 w-70 bg-white shadow-2xl transform transition-transform duration-300 ease-out ${
 					isOpen ? 'translate-x-0' : '-translate-x-full'
 				}`}
 			>

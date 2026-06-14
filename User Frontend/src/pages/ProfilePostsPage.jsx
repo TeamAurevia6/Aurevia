@@ -9,6 +9,8 @@ import Toast from '../components/shared/Toast';
 import PostOptionsMenu from '../components/Profile/PostOptionsMenu';
 import EditPostModal from '../components/Profile/EditPostModal';
 import ScheduledPostCard from '../components/Profile/ScheduledPostCard';
+import PostCard from '../components/Dashboard/Feed/PostCard';
+import CommentModal from '../components/Dashboard/Comments/CommentModal';
 
 export default function ProfilePostsPage() {
 	const { id } = useParams();
@@ -23,6 +25,7 @@ export default function ProfilePostsPage() {
 	// Post editing state
 	const [editingPost, setEditingPost] = useState(null);
 	const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+	const [commentPost, setCommentPost] = useState(null);
 
 	// Redirect if not authenticated
 	useEffect(() => {
@@ -232,6 +235,18 @@ export default function ProfilePostsPage() {
                 );
               }
 
+              if (!isOwner) {
+                return (
+                  <PostCard
+                    key={post.id}
+                    post={post}
+                    currentUser={currentUser}
+                    onOpenComments={setCommentPost}
+                    addToast={addToast}
+                  />
+                );
+              }
+
               const initials = post.user?.name
                 ? post.user.name
                     .split(" ")
@@ -354,6 +369,15 @@ export default function ProfilePostsPage() {
         onSave={handleSaveEdit}
         addToast={addToast}
       />
+
+      {commentPost && (
+        <CommentModal
+          post={commentPost}
+          currentUser={currentUser}
+          onClose={() => setCommentPost(null)}
+          addToast={addToast}
+        />
+      )}
 
       <Toast toasts={toasts} removeToast={removeToast} />
     </div>
