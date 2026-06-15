@@ -4,7 +4,7 @@ import Sidebar from '../components/Dashboard/Sidebar/Sidebar';
 import MobileSidebar from '../components/Dashboard/Sidebar/MobileSidebar';
 import ChatList from '../components/chat/ChatList';
 import ChatWindow from '../components/chat/ChatWindow';
-import { mockUsers } from '../mock/mockUsers';
+import { getAllUsers } from '../utils/selectors';
 import { initSocket, getSocket } from '../socket/socket';
 import { getCurrentUser, isAuthenticated } from '../services/authService';
 import api from '../services/api';
@@ -48,7 +48,7 @@ export default function ChatPage() {
 
 		const updateChatUsers = () => {
 			const blockedIds = JSON.parse(localStorage.getItem('aurevia_blocked_user_ids') || '[]');
-			const filteredMockUsers = mockUsers.filter(
+			const filteredMockUsers = getAllUsers().filter(
 				(u) => u.id.toString() !== currentUser.id.toString() &&
 				       !blockedIds.includes(u.id.toString()) &&
 				       localStorage.getItem(`aurevia_conn_${currentUser.id}_${u.id}`) !== 'blocked'

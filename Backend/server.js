@@ -1,20 +1,20 @@
-const dns = require('dns');
+import dns from 'dns';
 
-require('dotenv').config();
+import dotenv from 'dotenv';
+dotenv.config();
 
 if (process.env.CUSTOM_DNS === 'true') {
 	dns.setServers(['1.1.1.1', '1.0.0.1']); // Cloudflare DNS servers
 }
 
-const express = require('express');
-const http = require('http');
-const { Server } = require('socket.io');
-const cors = require('cors');
-const path = require('path');
+import express from 'express';
+import http from 'http'
+import { Server } from 'socket.io';
+import cors from 'cors'
 
-const connectDB = require('./config/db');
-const chatRoutes = require('./routes/chatRoutes');
-const initSocketHandlers = require('./socket/socketHandler');
+import connectDB from './config/db.js'
+import chatRoutes from './routes/chatRoutes.js'
+import { initSocketHandlers } from './socket/socketHandler.js'
 
 // ── Initialize Express & HTTP Server ─────────────────────────────
 const app = express();
@@ -37,7 +37,7 @@ app.use(express.json({ limit: '100mb' }));
 app.use(express.urlencoded({ extended: true, limit: '100mb' }));
 
 // ── Static Files (uploaded attachments) ──────────────────────────
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use('/uploads', express.static('uploads'));
 
 // ── API Routes ───────────────────────────────────────────────────
 app.use('/api/chats', chatRoutes);

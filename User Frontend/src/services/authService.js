@@ -1,7 +1,4 @@
-/**
- * Auth Service — helpers for JWT-based authentication
- */
-import { specialUsers, mockUsers } from '@/lib/mockUsers';
+import { users } from '../data/users';
 
 export const getToken = () => {
 	ensureUsersSeeded();
@@ -34,73 +31,62 @@ export const logout = () => {
 export const ensureUsersSeeded = () => {
 	let stored = sessionStorage.getItem('alumni_student_users');
 	if (!stored) {
-		const mappedMockUsers = mockUsers.map((mu) => ({
-			id: mu.id,
-			name: mu.name,
-			role: mu.role.charAt(0).toUpperCase() + mu.role.slice(1),
-			email: mu.email,
-			password: mu.password,
-			uniqueId: mu.role === 'student' ? 'STU-2024-999' : 'ALU-2019-999',
-			status: 'online',
-			warningCount: 0,
-			suspendedUntil: null,
-			blockedUntil: null,
-			isBanned: false,
-			reportCount: 0,
-			batch: mu.role === 'student' ? '2022-2026' : '2015-2019',
-		}));
-		const combined = [...specialUsers];
-		mappedMockUsers.forEach((m) => {
-			if (!combined.some((u) => u.email === m.email)) {
-				combined.push(m);
-			}
+		const combined = users.map((mu) => {
+			// Set correct passwords for the specific credentials mentioned in the mock database
+			let password = 'password123';
+			if (mu.id === 'u_student_1') password = 'student123';
+			if (mu.id === 'u_alumni_1') password = 'alumni123';
+			if (mu.id === '101' || mu.id === '1') password = 'alumni123';
+			if (mu.id === '201' || mu.id === '2') password = 'student123';
+
+			return {
+				id: mu.id,
+				name: mu.name,
+				role: mu.role.charAt(0).toUpperCase() + mu.role.slice(1),
+				email: mu.email || `${mu.id}@university.edu`,
+				password: password,
+				uniqueId: mu.uniqueId || (mu.role === 'student' ? 'STU-2024-999' : 'ALU-2019-999'),
+				status: mu.isOnline ? 'online' : 'offline',
+				warningCount: 0,
+				suspendedUntil: null,
+				blockedUntil: null,
+				isBanned: false,
+				reportCount: 0,
+				batch: mu.batch || (mu.role === 'student' ? '2022-2026' : '2015-2019'),
+			};
 		});
 		sessionStorage.setItem('alumni_student_users', JSON.stringify(combined));
 	} else {
-		let users = JSON.parse(stored);
+		let cachedUsers = JSON.parse(stored);
 		let modified = false;
-		mockUsers.forEach((mu) => {
-			if (!users.some((u) => u.email === mu.email)) {
-				users.push({
+		users.forEach((mu) => {
+			if (!cachedUsers.some((u) => u.id.toString() === mu.id.toString() || u.email === mu.email)) {
+				let password = 'password123';
+				if (mu.id === 'u_student_1') password = 'student123';
+				if (mu.id === 'u_alumni_1') password = 'alumni123';
+				if (mu.id === '101' || mu.id === '1') password = 'alumni123';
+				if (mu.id === '201' || mu.id === '2') password = 'student123';
+
+				cachedUsers.push({
 					id: mu.id,
 					name: mu.name,
 					role: mu.role.charAt(0).toUpperCase() + mu.role.slice(1),
-					email: mu.email,
-					password: mu.password,
-					uniqueId:
-						mu.role === 'student' ? 'STU-2024-999' : 'ALU-2019-999',
-					status: 'online',
+					email: mu.email || `${mu.id}@university.edu`,
+					password: password,
+					uniqueId: mu.uniqueId || (mu.role === 'student' ? 'STU-2024-999' : 'ALU-2019-999'),
+					status: mu.isOnline ? 'online' : 'offline',
 					warningCount: 0,
 					suspendedUntil: null,
 					blockedUntil: null,
 					isBanned: false,
 					reportCount: 0,
-					batch: mu.role === 'student' ? '2022-2026' : '2015-2019',
+					batch: mu.batch || (mu.role === 'student' ? '2022-2026' : '2015-2019'),
 				});
 				modified = true;
 			}
 		});
-		users = users.map((u) => {
-			let updated = false;
-			if (!u.password) {
-				u.password = 'password123';
-				updated = true;
-			}
-			if (u.id === 2 && !u.uniqueId) {
-				u.uniqueId = 'STU-2024-001';
-				updated = true;
-			}
-			if ((u.id === 1 || u.id === 101) && !u.uniqueId) {
-				u.uniqueId = 'ALU-2019-042';
-				updated = true;
-			}
-			if (updated) {
-				modified = true;
-			}
-			return u;
-		});
 		if (modified) {
-			sessionStorage.setItem('alumni_student_users', JSON.stringify(users));
+			sessionStorage.setItem('alumni_student_users', JSON.stringify(cachedUsers));
 		}
 	}
 };

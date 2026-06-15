@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { getUser } from '@/services/authService';
-import { HELPDESK_QUESTIONS } from '@/lib/helpdeskData';
+import { helpdeskQuestions as HELPDESK_QUESTIONS } from '@/data/helpdesk';
 
 const HelpdeskContext = createContext();
 

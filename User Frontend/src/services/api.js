@@ -1,14 +1,22 @@
-/**
- * API Service — Mock API layer that resolves from lib/data.js
- *
- * In production, swap mock resolvers for real Axios calls.
- * Every helper returns { data: ... } to match Axios response shape.
- */
-import { DEFAULT_EVENTS } from "../lib/mockEvents";
 import { getToken } from './authService';
-import { MOCK_POSTS, MOCK_COMMENTS, MOCK_MY_EVENTS, MOCK_UPCOMING_EVENTS, MOCK_PROFILE_SUGGESTIONS, MOCK_ALUMNI_SUGGESTIONS } from "@/lib/dashboardMock";
-import { mockProfiles } from "../lib/mockUsers";
-import { MOCK_NOTIFICATIONS } from "@/lib/mockNotifications";
+import { 
+	getUserById, 
+	getAllUsers, 
+	getFollowers, 
+	getFollowing, 
+	getPostById as selectPostById, 
+	getAllPosts, 
+	getSavedPosts, 
+	getCommentsByPost, 
+	getEventById, 
+	getAllEvents, 
+	getUpcomingEvents, 
+	getLiveEvents, 
+	getNotifications as selectNotifications 
+} from '../utils/selectors';
+import { skills as skillsDB } from '../data/skills';
+import { events } from '../data/events';
+import { notifications } from '../data/notifications';
 import axios from 'axios';
 
 
@@ -138,64 +146,7 @@ const setDB = (key, val) => {
 };
 
 function getPostById(postId) {
-	// 1. Check custom posts
-	const customPosts = JSON.parse(localStorage.getItem("aurevia_posts") || "[]");
-	let post = customPosts.find(p => p.id.toString() === postId.toString());
-	if (post) return post;
-
-	// 2. Check mock posts
-	post = MOCK_POSTS.find(p => p.id.toString() === postId.toString());
-	if (post) return post;
-
-	// 3. Check if it's a fallback post: e.g. p-fb-1-102
-	if (postId.toString().startsWith("p-fb-")) {
-		const parts = postId.toString().split("-");
-		if (parts.length >= 4) {
-			const idx = parts[2];
-			const userId = parts.slice(3).join("-");
-			
-			// Get profile to construct post user details
-			const profiles = JSON.parse(localStorage.getItem("aurevia_profiles_v2") || "[]");
-			let profile = profiles.find(p => p.id.toString() === userId.toString());
-			if (!profile) {
-				const mockP = mockProfiles.find(p => p.id.toString() === userId.toString());
-				if (mockP) {
-					profile = {
-						id: userId,
-						name: mockP.name,
-						avatar: mockP.avatar,
-						bio: mockP.designation
-					};
-				} else {
-					profile = {
-						id: userId,
-						name: userId === "u_student_1" ? "Alex Rivera" : (userId === "u_alumni_1" ? "Dr. Sarah Chen" : "User Name"),
-						avatar: `https://i.pravatar.cc/150?u=${userId}`,
-						bio: userId === "u_student_1" ? "Final Year CSE Student" : "Research Lead at DeepMind"
-					};
-				}
-			}
-
-			return {
-				id: postId.toString(),
-				userId: userId,
-				user: {
-					_id: userId,
-					name: profile.name,
-					bio: profile.bio || profile.designation || "Aurevia Network Member",
-					avatar: profile.avatar,
-				},
-				content: idx === "1" 
-					? "Excited to be a part of the Aurevia professional networking platform! Looking forward to connecting with fellow students and alumni. 🚀🎓"
-					: "Networking isn't just about connecting people. It's about connecting people with people, people with ideas, and people with opportunities. Let's keep building! 🙌✨",
-				likes: idx === "1" ? 24 : 42,
-				comments: idx === "1" ? 3 : 8,
-				createdAt: idx === "1" ? "2d ago" : "4d ago",
-			};
-		}
-	}
-
-	return null;
+	return selectPostById(postId);
 }
 
 // ── Public API (Axios-compatible shape) ────────────────────────────
@@ -207,10 +158,7 @@ const api = {
 
 		// Posts
 		if (url === '/api/posts' || url === '/posts') {
-			const customPosts = JSON.parse(localStorage.getItem("aurevia_posts") || "[]");
-			const deletedIds = JSON.parse(localStorage.getItem("aurevia_deleted_posts") || "[]");
-			const filteredMocks = MOCK_POSTS.filter(p => !deletedIds.includes(p.id.toString()) && !customPosts.some(cp => cp.id.toString() === p.id.toString()));
-			const combined = [...customPosts, ...filteredMocks];
+			const combined = getAllPosts();
 			combined.sort((a, b) => {
 				if (a.isPinned && !b.isPinned) return -1;
 				if (!a.isPinned && b.isPinned) return 1;
@@ -220,47 +168,46 @@ const api = {
 		}
 
 		// Comments for a post
-		const commentsMatch = url.match(/\/api\/comments\/(\d+)$|\/comments\/(\d+)$/);
+		const commentsMatch = url.match(/\/api\/comments\/([^/]+)$|\/comments\/([^/]+)$/);
 		if (commentsMatch) {
 			const postId = commentsMatch[1] || commentsMatch[2];
-			return { data: MOCK_COMMENTS[postId] || [] };
+			return { data: getCommentsByPost(postId) };
 		}
 
 		// Suggestions
 		if (url.includes('/suggestions/alumni')) {
-			return { data: MOCK_ALUMNI_SUGGESTIONS };
+			const alumniSuggestions = getAllUsers().filter(u => u.role === 'alumni' && u.id !== 'u_alumni_1').slice(0, 8);
+			return { data: alumniSuggestions };
 		}
 		if (url.includes('/suggestions/profiles')) {
-			return { data: MOCK_PROFILE_SUGGESTIONS };
+			const studentSuggestions = getAllUsers().filter(u => u.role === 'student' && u.id !== 'u_student_1').slice(0, 6);
+			return { data: studentSuggestions };
 		}
 
 		// Events
 		if (url.includes('/events/upcoming')) {
-			return { data: MOCK_UPCOMING_EVENTS };
+			return { data: getUpcomingEvents() };
 		}
 		if (url.includes('/events/my')) {
-			return { data: MOCK_MY_EVENTS };
+			const currentUser = JSON.parse(localStorage.getItem("user") || sessionStorage.getItem("user") || "{}");
+			const my = getAllEvents().filter((e) => e.creatorId === currentUser.id);
+			return { data: my };
 		}
 
 		// User suggestions (generic)
 		if (url.includes('/users/suggestions')) {
-			return { data: MOCK_ALUMNI_SUGGESTIONS.slice(0, 5) };
+			const alumniSuggestions = getAllUsers().filter(u => u.role === 'alumni' && u.id !== 'u_alumni_1').slice(0, 5);
+			return { data: alumniSuggestions };
 		}
 
 		// Notifications
 		if (url === '/api/notifications') {
-			const stored = localStorage.getItem('aurevia_notifications_v2');
-			if (stored) {
-				return { data: JSON.parse(stored) };
-			}
-			// Seed mock data on first access
-			localStorage.setItem('aurevia_notifications_v2', JSON.stringify(MOCK_NOTIFICATIONS));
-			return { data: MOCK_NOTIFICATIONS };
+			const notifs = selectNotifications();
+			return { data: notifs };
 		}
 
 		if (url === '/api/notifications/unread-count') {
-			const stored = localStorage.getItem('aurevia_notifications_v2');
-			const notifs = stored ? JSON.parse(stored) : MOCK_NOTIFICATIONS;
+			const notifs = selectNotifications();
 			const count = notifs.filter((n) => !n.isRead).length;
 			return { data: { count } };
 		}
@@ -269,268 +216,35 @@ const api = {
 		if (url.includes('/api/skills/search')) {
 			const queryMatch = url.match(/[?&]q=([^&]+)/);
 			const q = queryMatch ? decodeURIComponent(queryMatch[1]).toLowerCase() : '';
-			const skillsDB = ["React", "React Native", "Redux", "Redux Toolkit", "Node.js", "MongoDB", "Express", "JavaScript", "TypeScript", "Python", "Data Science", "Go", "C++", "System Design", "UI/UX", "Figma", "Problem Solving"];
 			const matched = skillsDB.filter(s => s.toLowerCase().includes(q));
 			return { data: matched };
 		}
 
 		// Saved Posts GET
 		if (url === '/api/posts/saved') {
-			const savedIds = JSON.parse(localStorage.getItem("aurevia_saved_posts") || "[]");
-			const savedPosts = [];
-			for (const id of savedIds) {
-				const post = getPostById(id);
-				if (post) {
-					savedPosts.push(post);
-				}
-			}
-			return { data: savedPosts };
+			const currentUser = JSON.parse(localStorage.getItem("user") || sessionStorage.getItem("user") || "{}");
+			return { data: getSavedPosts(currentUser.id) };
 		}
 
 		// Followers GET
 		const followersMatch = url.match(/\/api\/users\/followers\/([^/]+)$/);
 		if (followersMatch) {
-			const list = [
-				{
-					id: "101",
-					name: "Elena Rostova",
-					role: "Alumni",
-					designation: "Machine Learning Researcher at OpenAI",
-					avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&h=150&fit=crop"
-				},
-				{
-					id: "104",
-					name: "Sarah Jenkins",
-					role: "Alumni",
-					designation: "Senior Software Engineer @ Google",
-					avatar: "https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=800&fit=crop"
-				},
-				{
-					id: "2",
-					name: "John Student",
-					role: "Student",
-					designation: "CS Undergraduate at SKFGI",
-					avatar: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&h=150&fit=crop"
-				}
-			];
-			return { data: list };
+			const id = followersMatch[1];
+			return { data: getFollowers(id) };
 		}
 
 		// Following GET
 		const followingMatch = url.match(/\/api\/users\/following\/([^/]+)$/);
 		if (followingMatch) {
-			const list = [
-				{
-					id: "101",
-					name: "Elena Rostova",
-					role: "Alumni",
-					designation: "Machine Learning Researcher at OpenAI",
-					avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&h=150&fit=crop"
-				},
-				{
-					id: "108",
-					name: "Marcus Vance",
-					role: "Alumni",
-					designation: "Product Manager at Stripe",
-					avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop"
-				}
-			];
-			return { data: list };
+			const id = followingMatch[1];
+			return { data: getFollowing(id) };
 		}
 
 		// Profiles
 		const profileMatch = url.match(/\/api\/profile\/([^/]+)$/);
 		if (profileMatch) {
 			const id = profileMatch[1];
-			const profiles = JSON.parse(localStorage.getItem("aurevia_profiles_v2") || "[]");
-			let profile = profiles.find(p => p.id.toString() === id.toString());
-			if (profile && profile.name === "User Name") {
-				const mockP = mockProfiles.find(p => p.id.toString() === id.toString());
-				const suggestion = [...MOCK_ALUMNI_SUGGESTIONS, ...MOCK_PROFILE_SUGGESTIONS].find(
-					(p) => p.id.toString() === id.toString()
-				);
-				if (mockP) {
-					profile.name = mockP.name;
-					profile.avatar = mockP.avatar;
-					profile.bio = mockP.designation;
-					profile.skills = mockP.skills;
-					profile.about = `Welcome to the profile of ${mockP.name}. I am a ${mockP.role} in Aurevia.`;
-					profile.experiences = [
-						{
-							role: mockP.designation,
-							company: "Aurevia Partner",
-							duration: "2021 - Present",
-							description: "Working in the domain of expertise."
-						}
-					];
-					localStorage.setItem("aurevia_profiles_v2", JSON.stringify(profiles));
-				} else if (suggestion) {
-					profile.name = suggestion.name;
-					profile.avatar = suggestion.avatar || `https://i.pravatar.cc/150?u=${id}`;
-					profile.bio = suggestion.designation || "Aurevia Professional";
-					profile.skills = suggestion.skills || ["React", "Node.js", "MongoDB", "Problem Solving"];
-					profile.about = `Welcome to the profile of ${suggestion.name}. I am a professional member in Aurevia.`;
-					profile.experiences = [
-						{
-							role: suggestion.designation || "Professional",
-							company: "Aurevia Partner",
-							duration: "2021 - Present",
-							description: "Working in the domain of expertise."
-						}
-					];
-					localStorage.setItem("aurevia_profiles_v2", JSON.stringify(profiles));
-				}
-			}
-			if (!profile) {
-				const initialized = [
-					{
-						id: "1",
-						name: "Sarah Jenkins",
-						avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&h=150&fit=crop",
-						coverImage: "https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=800&fit=crop",
-						bio: "Senior Software Engineer @ Google | SKFGI Alumni",
-						followers: 120,
-						following: 90,
-						postsCount: 32,
-						about: "Full-stack developer passionate about building scalable web platforms and mentoring junior engineers. Always excited about system design and clean code.",
-						experiences: [
-							{
-								role: "Senior Software Engineer",
-								company: "Google",
-								duration: "2022 - Present",
-								description: "Leading frontend infrastructure design and scaling services to support millions of active users."
-							},
-							{
-								role: "Software Engineer",
-								company: "Microsoft",
-								duration: "2019 - 2022",
-								description: "Developed features for Azure DevOps dashboard and collaborated with cross-functional design teams."
-							}
-						],
-						skills: ["React", "Node.js", "Go", "TypeScript", "System Design"]
-					},
-					{
-						id: "101",
-						name: "Sarah Jenkins",
-						avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&h=150&fit=crop",
-						coverImage: "https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=800&fit=crop",
-						bio: "Senior Software Engineer @ Google | SKFGI Alumni",
-						followers: 120,
-						following: 90,
-						postsCount: 32,
-						about: "Full-stack developer passionate about building scalable web platforms and mentoring junior engineers. Always excited about system design and clean code.",
-						experiences: [
-							{
-								role: "Senior Software Engineer",
-								company: "Google",
-								duration: "2022 - Present",
-								description: "Leading frontend infrastructure design and scaling services to support millions of active users."
-							},
-							{
-								role: "Software Engineer",
-								company: "Microsoft",
-								duration: "2019 - 2022",
-								description: "Developed features for Azure DevOps dashboard and collaborated with cross-functional design teams."
-							}
-						],
-						skills: ["React", "Node.js", "Go", "TypeScript", "System Design"]
-					},
-					{
-						id: "2",
-						name: "John Student",
-						avatar: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&h=150&fit=crop",
-						coverImage: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&fit=crop",
-						bio: "Computer Science Student @ SKFGI | Aspiring Full Stack Developer",
-						followers: 85,
-						following: 110,
-						postsCount: 15,
-						about: "Passionate student focused on learning MERN stack development, solving algorithmic problems, and exploring cloud architectures.",
-						experiences: [
-							{
-								role: "Web Developer Intern",
-								company: "Tech Solutions",
-								duration: "Jun 2024 - Aug 2024",
-								description: "Designed and developed responsive UI pages using React and TailwindCSS."
-							}
-						],
-						skills: ["React", "Node.js", "MongoDB", "Express", "C++", "Problem Solving"]
-					}
-				];
-				const currentList = profiles.length > 0 ? profiles : initialized;
-				profile = currentList.find(p => p.id.toString() === id.toString());
-				if (!profile) {
-					const mockP = mockProfiles.find(p => p.id.toString() === id.toString());
-					const suggestion = [...MOCK_ALUMNI_SUGGESTIONS, ...MOCK_PROFILE_SUGGESTIONS].find(
-						(p) => p.id.toString() === id.toString()
-					);
-					if (mockP) {
-						profile = {
-							id: id.toString(),
-							name: mockP.name,
-							avatar: mockP.avatar,
-							coverImage: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&fit=crop",
-							bio: mockP.designation,
-							followers: 120,
-							following: 90,
-							postsCount: 32,
-							about: `Welcome to the profile of ${mockP.name}. I am a ${mockP.role} in Aurevia.`,
-							experiences: [
-								{
-									role: mockP.designation,
-									company: "Aurevia Partner",
-									duration: "2021 - Present",
-									description: "Working in the domain of expertise."
-								}
-							],
-							skills: mockP.skills
-						};
-					} else if (suggestion) {
-						profile = {
-							id: id.toString(),
-							name: suggestion.name,
-							avatar: suggestion.avatar || `https://i.pravatar.cc/150?u=${id}`,
-							coverImage: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&fit=crop",
-							bio: suggestion.designation || "Aurevia Professional",
-							followers: 120,
-							following: 90,
-							postsCount: 32,
-							about: `Welcome to the profile of ${suggestion.name}. I am a professional member in Aurevia.`,
-							experiences: [
-								{
-									role: suggestion.designation || "Professional",
-									company: "Aurevia Partner",
-									duration: "2021 - Present",
-									description: "Working in the domain of expertise."
-								}
-							],
-							skills: suggestion.skills || ["React", "Node.js", "MongoDB", "Problem Solving"]
-						};
-					} else {
-						profile = {
-							id: id.toString(),
-							name: id === "u_student_1" ? "Alex Rivera" : (id === "u_alumni_1" ? "Dr. Sarah Chen" : "User Name"),
-							avatar: `https://i.pravatar.cc/150?u=${id}`,
-							coverImage: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&fit=crop",
-							bio: id === "u_student_1" ? "Final Year CSE Student" : "Research Lead at DeepMind",
-							followers: 120,
-							following: 90,
-							postsCount: 32,
-							about: "Full-stack developer passionate about building scalable web platforms.",
-							experiences: [
-								{
-									role: id === "u_student_1" ? "Final Year CSE Student" : "Research Lead",
-									company: id === "u_student_1" ? "SKFGI" : "DeepMind",
-									duration: "2021 - Present",
-									description: "Actively working on exciting projects."
-								}
-							],
-							skills: ["React", "Node.js", "MongoDB", "Problem Solving"]
-						};
-					}
-					currentList.push(profile);
-				}
-				localStorage.setItem("aurevia_profiles_v2", JSON.stringify(currentList));
-			}
+			const profile = getUserById(id);
 			return { data: profile };
 		}
 
@@ -765,9 +479,9 @@ const api = {
 			return new Promise((resolve) => {
 				setTimeout(() => {
 					cleanEndedEvents();
-					const events = getDB("aurevia_events", DEFAULT_EVENTS);
+					const evts = getDB("aurevia_events", events);
 					// Filter for only approved and posted events to show to general public
-					const approved = events.filter((e) => e.status === "approved" && e.isPosted);
+					const approved = evts.filter((e) => e.status === "approved" && e.isPosted);
 					resolve(approved);
 				}, 400);
 			});
@@ -776,8 +490,8 @@ const api = {
 			return new Promise((resolve, reject) => {
 				setTimeout(() => {
 					cleanEndedEvents();
-					const events = getDB("aurevia_events", DEFAULT_EVENTS);
-					const event = events.find((e) => e.id === id || e._id === id);
+					const evts = getDB("aurevia_events", events);
+					const event = evts.find((e) => e.id === id || e._id === id);
 					if (event) {
 						resolve(event);
 					} else {
@@ -790,9 +504,9 @@ const api = {
 			return new Promise((resolve) => {
 				setTimeout(() => {
 					cleanEndedEvents();
-					const events = getDB("aurevia_events", DEFAULT_EVENTS);
+					const evts = getDB("aurevia_events", events);
 					const currentUser = JSON.parse(localStorage.getItem("user") || sessionStorage.getItem("user") || "{}");
-					const my = events.filter((e) => e.creatorId === currentUser.id);
+					const my = evts.filter((e) => e.creatorId === currentUser.id);
 					resolve(my);
 				}, 300);
 			});
@@ -802,8 +516,8 @@ const api = {
 				setTimeout(() => {
 					cleanEndedEvents();
 					const registeredIds = getDB("aurevia_registered_events", []);
-					const events = getDB("aurevia_events", DEFAULT_EVENTS);
-					const registeredEvents = events.filter((e) =>
+					const evts = getDB("aurevia_events", events);
+					const registeredEvents = evts.filter((e) =>
 						registeredIds.includes(e.id),
 					);
 					resolve(registeredEvents);
@@ -813,7 +527,7 @@ const api = {
 		create: (payload) => {
 			return new Promise((resolve) => {
 				setTimeout(() => {
-					const events = getDB("aurevia_events", DEFAULT_EVENTS);
+					const evts = getDB("aurevia_events", events);
 					const currentUser = JSON.parse(localStorage.getItem("user") || sessionStorage.getItem("user") || "{}");
 
 					const newEvent = {
@@ -830,8 +544,8 @@ const api = {
 							payload.mode === "Online" ? payload.meetingLink || "" : null,
 					};
 
-					events.push(newEvent);
-					setDB("aurevia_events", events);
+					evts.push(newEvent);
+					setDB("aurevia_events", evts);
 
 					// Add eventCreated notification
 					api.notifications.add({
@@ -847,20 +561,20 @@ const api = {
 		update: (id, payload) => {
 			return new Promise((resolve, reject) => {
 				setTimeout(() => {
-					const events = getDB("aurevia_events", DEFAULT_EVENTS);
-					const index = events.findIndex((e) => e.id === id);
+					const evts = getDB("aurevia_events", events);
+					const index = evts.findIndex((e) => e.id === id);
 					if (index !== -1) {
-						events[index] = {
-							...events[index],
+						evts[index] = {
+							...evts[index],
 							...payload,
 							// If mode changed to Offline, clear meetingLink
 							meetingLink:
 								payload.mode === "Offline"
 									? null
-									: payload.meetingLink || events[index].meetingLink,
+									: payload.meetingLink || evts[index].meetingLink,
 						};
-						setDB("aurevia_events", events);
-						resolve({ success: true, event: events[index] });
+						setDB("aurevia_events", evts);
+						resolve({ success: true, event: evts[index] });
 					} else {
 						reject(new Error("Event not found"));
 					}
@@ -870,24 +584,24 @@ const api = {
 		goLive: (id, meetingLink) => {
 			return new Promise((resolve, reject) => {
 				setTimeout(() => {
-					const events = getDB("aurevia_events", DEFAULT_EVENTS);
-					const index = events.findIndex((e) => e.id === id);
+					const evts = getDB("aurevia_events", events);
+					const index = evts.findIndex((e) => e.id === id);
 					if (index !== -1) {
-						events[index].isLive = true;
-						events[index].liveAt = new Date().toISOString();
-						if (events[index].mode === "Online" && meetingLink) {
-							events[index].meetingLink = meetingLink;
+						evts[index].isLive = true;
+						evts[index].liveAt = new Date().toISOString();
+						if (evts[index].mode === "Online" && meetingLink) {
+							evts[index].meetingLink = meetingLink;
 						}
-						setDB("aurevia_events", events);
+						setDB("aurevia_events", evts);
 
 						// Trigger notification
 						api.notifications.add({
 							type: "eventLive",
-							message: `The event "${events[index].title}" is now LIVE!`,
-							metadata: { eventId: events[index].id },
+							message: `The event "${evts[index].title}" is now LIVE!`,
+							metadata: { eventId: evts[index].id },
 						});
 
-						resolve({ success: true, event: events[index] });
+						resolve({ success: true, event: evts[index] });
 					} else {
 						reject(new Error("Event not found"));
 					}
@@ -897,19 +611,19 @@ const api = {
 		postEvent: (id, meetingLink) => {
 			return new Promise((resolve, reject) => {
 				setTimeout(() => {
-					const events = getDB("aurevia_events", DEFAULT_EVENTS);
-					const index = events.findIndex((e) => e.id === id);
+					const evts = getDB("aurevia_events", events);
+					const index = evts.findIndex((e) => e.id === id);
 					if (index !== -1) {
-						if (events[index].mode === "Online") {
+						if (evts[index].mode === "Online") {
 							if (!meetingLink || !meetingLink.trim().startsWith("http")) {
 								reject(new Error("A valid Meeting Link URL must be provided."));
 								return;
 							}
-							events[index].meetingLink = meetingLink;
+							evts[index].meetingLink = meetingLink;
 						}
-						events[index].isPosted = true;
-						setDB("aurevia_events", events);
-						resolve({ success: true, event: events[index] });
+						evts[index].isPosted = true;
+						setDB("aurevia_events", evts);
+						resolve({ success: true, event: evts[index] });
 					} else {
 						reject(new Error("Event not found"));
 					}
@@ -919,12 +633,12 @@ const api = {
 		simulateApprove: (id) => {
 			return new Promise((resolve, reject) => {
 				setTimeout(() => {
-					const events = getDB("aurevia_events", DEFAULT_EVENTS);
-					const index = events.findIndex((e) => e.id === id);
+					const evts = getDB("aurevia_events", events);
+					const index = evts.findIndex((e) => e.id === id);
 					if (index !== -1) {
-						events[index].status = "approved";
-						setDB("aurevia_events", events);
-						resolve({ success: true, event: events[index] });
+						evts[index].status = "approved";
+						setDB("aurevia_events", evts);
+						resolve({ success: true, event: evts[index] });
 					} else {
 						reject(new Error("Event not found"));
 					}
@@ -934,11 +648,11 @@ const api = {
 		delete: (id) => {
 			return new Promise((resolve, reject) => {
 				setTimeout(() => {
-					const events = getDB("aurevia_events", DEFAULT_EVENTS);
-					const index = events.findIndex((e) => e.id === id);
+					const evts = getDB("aurevia_events", events);
+					const index = evts.findIndex((e) => e.id === id);
 					if (index !== -1) {
-						events.splice(index, 1);
-						setDB("aurevia_events", events);
+						evts.splice(index, 1);
+						setDB("aurevia_events", evts);
 						resolve({ success: true });
 					} else {
 						reject(new Error("Event not found"));
@@ -949,15 +663,15 @@ const api = {
 		register: (id) => {
 			return new Promise((resolve, reject) => {
 				setTimeout(() => {
-					const events = getDB("aurevia_events", DEFAULT_EVENTS);
-					const index = events.findIndex((e) => e.id === id);
+					const evts = getDB("aurevia_events", events);
+					const index = evts.findIndex((e) => e.id === id);
 					if (index === -1) {
 						reject(new Error("Event not found"));
 						return;
 					}
 
-					const event = events[index];
-					if (event.registeredCount >= event.maxCapacity) {
+					const eventObj = evts[index];
+					if (eventObj.registeredCount >= eventObj.maxCapacity) {
 						reject(new Error("Event is full"));
 						return;
 					}
@@ -972,17 +686,17 @@ const api = {
 					setDB("aurevia_registered_events", registeredIds);
 
 					// Increment registration count
-					event.registeredCount += 1;
-					setDB("aurevia_events", events);
+					eventObj.registeredCount = (eventObj.registeredCount || 0) + 1;
+					setDB("aurevia_events", evts);
 
 					// Trigger notification
 					api.notifications.add({
 						type: "eventRegistered",
-						message: `Successfully registered for "${event.title}"! See you there.`,
-						metadata: { eventId: event.id },
+						message: `Successfully registered for "${eventObj.title}"! See you there.`,
+						metadata: { eventId: eventObj.id },
 					});
 
-					resolve({ success: true, event });
+					resolve({ success: true, event: eventObj });
 				}, 400);
 			});
 		},
@@ -992,15 +706,18 @@ const api = {
 		add: (payload) => {
 			return new Promise((resolve) => {
 				setTimeout(() => {
-					const notifications = getDB("aurevia_notifications", []);
+					const stored = localStorage.getItem('aurevia_notifications_v2');
+					const currentNotifs = stored ? JSON.parse(stored) : notifications;
 					const newNotif = {
 						id: `notif-${Date.now()}`,
+						_id: `notif-${Date.now()}`,
 						...payload,
 						read: false,
+						isRead: false,
 						createdAt: new Date().toISOString(),
 					};
-					notifications.push(newNotif);
-					setDB("aurevia_notifications", notifications);
+					currentNotifs.push(newNotif);
+					localStorage.setItem('aurevia_notifications_v2', JSON.stringify(currentNotifs));
 					resolve({ success: true, notification: newNotif });
 				}, 100);
 			});

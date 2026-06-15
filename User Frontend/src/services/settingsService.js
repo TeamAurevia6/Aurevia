@@ -1,6 +1,5 @@
-import { mockUsers as localMockUsers } from '../mock/mockUsers';
-import { mockProfiles as libMockProfiles } from '../lib/mockUsers';
-import { mockActivities } from '../mock/mockActivities';
+import { getAllUsers, getUserById } from '../utils/selectors';
+import { mockActivities } from '../data/activities';
 import { getCurrentUser } from './authService';
 import { getActivity } from './sharedStateService';
 
@@ -12,11 +11,9 @@ export const initBlockedUsers = () => {
   const stored = localStorage.getItem('aurevia_blocked_user_ids');
   if (!stored) {
     const blockedIds = new Set();
-    localMockUsers.forEach(u => {
+    const allUsers = getAllUsers();
+    allUsers.forEach(u => {
       if (u.blocked) blockedIds.add(u.id.toString());
-    });
-    libMockProfiles.forEach(p => {
-      if (p.blocked) blockedIds.add(p.id.toString());
     });
     const initial = Array.from(blockedIds);
     localStorage.setItem('aurevia_blocked_user_ids', JSON.stringify(initial));
@@ -53,8 +50,7 @@ export const getBlockedUsers = () => {
   // Find detailed user info from mock users / profiles
   const result = [];
   blockedIds.forEach(id => {
-    const user = localMockUsers.find(u => u.id.toString() === id.toString()) ||
-                 libMockProfiles.find(p => p.id.toString() === id.toString());
+    const user = getUserById(id);
     if (user) {
       result.push({
         id: user.id,

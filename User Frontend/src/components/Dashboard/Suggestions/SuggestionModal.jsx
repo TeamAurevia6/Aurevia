@@ -17,8 +17,6 @@ export default function SuggestionModal({
 
 		const fetchSuggestions = async () => {
 			try {
-				setLoading(true);
-
 				const url =
 					role === 'student'
 						? '/api/suggestions/alumni'
@@ -29,8 +27,9 @@ export default function SuggestionModal({
 				const myId = userStr ? JSON.parse(userStr).id : '';
 				const blockedIds = JSON.parse(localStorage.getItem('aurevia_blocked_user_ids') || '[]');
 				const filtered = (res.data || []).filter(p => {
-					return !blockedIds.includes(p.id.toString()) && 
-					       localStorage.getItem(`aurevia_conn_${myId}_${p.id}`) !== 'blocked';
+					const conn = localStorage.getItem(`aurevia_conn_${myId}_${p.id}`) || p.syncStatus || p.connectionStatus;
+					const isClean = !conn || conn === 'none';
+					return !blockedIds.includes(p.id.toString()) && isClean;
 				});
 				setSuggestions(filtered);
 			} catch (error) {
@@ -40,7 +39,13 @@ export default function SuggestionModal({
 			}
 		};
 
+		setLoading(true);
 		fetchSuggestions();
+
+		window.addEventListener('aurevia_connection_change', fetchSuggestions);
+		return () => {
+			window.removeEventListener('aurevia_connection_change', fetchSuggestions);
+		};
 	}, [isOpen, role]);
 
 	useEffect(() => {
@@ -58,7 +63,6 @@ export default function SuggestionModal({
 	const handleSync = async (userId) => {
 		try {
 			await api.post('/api/connections/request', { userId });
-			addToast?.('Sync request sent!', 'success');
 		} catch {
 			addToast?.('Failed to send sync request', 'error');
 		}

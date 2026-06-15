@@ -1,4 +1,4 @@
-const Message = require('../models/Message');
+import Message from '../models/Message.js';
 
 // Helper function to emit to a user's active sockets
 const emitToUser = (
@@ -25,7 +25,7 @@ const emitToUser = (
  * Fetch conversation history between the authenticated user and the target userId.
  * Returns messages sorted by creation date (oldest first).
  */
-const getMessages = async (req, res) => {
+export const getMessages = async (req, res) => {
 	try {
 		const currentUserId = req.userId;
 		const { userId } = req.params;
@@ -51,7 +51,7 @@ const getMessages = async (req, res) => {
  * Save a new message to the database.
  * Expects: { senderId, receiverId, text, attachment, socketId }
  */
-const sendMessage = async (req, res) => {
+export const sendMessage = async (req, res) => {
 	try {
 		const { senderId, receiverId, text, attachment, socketId } = req.body;
 
@@ -96,7 +96,7 @@ const sendMessage = async (req, res) => {
  * PATCH /api/chats/:userId/mark-seen
  * Mark all messages from userId to the current user as seen.
  */
-const markSeen = async (req, res) => {
+export const markSeen = async (req, res) => {
 	try {
 		const currentUserId = req.userId;
 		const { userId } = req.params;
@@ -147,7 +147,7 @@ const markSeen = async (req, res) => {
  * PATCH /api/chats/read-all
  * Mark ALL incoming messages to the current user as seen.
  */
-const readAll = async (req, res) => {
+export const readAll = async (req, res) => {
 	try {
 		const currentUserId = req.userId;
 
@@ -200,7 +200,7 @@ const readAll = async (req, res) => {
  * GET /api/chats/conversations
  * Fetch conversation history summaries (latest message + unread count) for the authenticated user.
  */
-const getConversations = async (req, res) => {
+export const getConversations = async (req, res) => {
 	try {
 		const currentUserId = req.userId;
 
@@ -263,7 +263,7 @@ const getConversations = async (req, res) => {
  * GET /api/chats/unread-count
  * Get the total count of unread messages for the current user.
  */
-const getUnreadCount = async (req, res) => {
+export const getUnreadCount = async (req, res) => {
 	try {
 		const currentUserId = req.userId;
 		const uniqueSenders = await Message.distinct('senderId', {
@@ -281,7 +281,7 @@ const getUnreadCount = async (req, res) => {
  * PATCH /api/chats/mute
  * Toggle mute notifications placeholder.
  */
-const muteNotifications = async (req, res) => {
+export const muteNotifications = async (req, res) => {
 	try {
 		res.status(200).json({ success: true, muted: true });
 	} catch (error) {
@@ -294,22 +294,11 @@ const muteNotifications = async (req, res) => {
  * GET /api/chats/search?q=query
  * Search users placeholder.
  */
-const searchUsers = async (req, res) => {
+export const searchUsers = async (req, res) => {
 	try {
 		res.status(200).json([]);
 	} catch (error) {
 		console.error('searchUsers error:', error);
 		res.status(500).json({ message: 'Search failed' });
 	}
-};
-
-module.exports = {
-	getMessages,
-	sendMessage,
-	markSeen,
-	readAll,
-	getConversations,
-	getUnreadCount,
-	muteNotifications,
-	searchUsers,
 };

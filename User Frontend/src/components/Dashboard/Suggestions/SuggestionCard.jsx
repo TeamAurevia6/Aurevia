@@ -5,6 +5,7 @@ import {
 	Check,
 	Users,
 	ExternalLink,
+	Clock,
 } from 'lucide-react';
 import { getCurrentUser } from '../../../services/authService';
 
@@ -21,11 +22,13 @@ export default function SuggestionCard({
 		const currentUser = getCurrentUser();
 		if (currentUser && profile.id) {
 			localStorage.setItem(`aurevia_conn_${currentUser.id}_${profile.id}`, 'requested');
-			window.dispatchEvent(new Event('aurevia_connection_change'));
 		}
 		setSynced(true);
 		onSync?.(profile.id);
 		addToast?.('Sync request sent!', 'success');
+		setTimeout(() => {
+			window.dispatchEvent(new Event('aurevia_connection_change'));
+		}, 800);
 	};
 
 	const initials = profile.name
@@ -59,7 +62,7 @@ export default function SuggestionCard({
 				)}
 
 				{profile.role === 'alumni' && (
-					<div className="absolute -bottom-2 -right-2 bg-sky-500 text-white text-[10px] font-bold px-3 py-2 rounded-full border-2 border-white shadow-sm">
+					<div className="absolute -bottom-2 -right-2 bg-sky-500 text-white text-[8px] font-bold p-2 rounded-full border-2 border-white shadow-sm">
 						ALUM
 					</div>
 				)}
@@ -102,10 +105,10 @@ export default function SuggestionCard({
 				{synced ? (
 					<button
 						disabled
-						className="w-full h-11 rounded-2xl bg-emerald-50 text-emerald-600 font-semibold flex items-center justify-center gap-2"
+						className="w-full h-11 rounded-2xl bg-amber-50 text-amber-600 font-semibold flex items-center justify-center gap-2 animate-pulse"
 					>
-						<Check className="size-4" />
-						Synced
+						<Clock className="size-4" />
+						Pending
 					</button>
 				) : (
 					<button

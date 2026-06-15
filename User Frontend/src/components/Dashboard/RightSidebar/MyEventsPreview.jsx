@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Calendar, ChevronRight, CheckCircle, Clock } from 'lucide-react';
 import api from '../../../services/api';
+import { isEventEnded } from '../../../lib/eventHelpers';
 
 /**
  * MyEventsPreview — Alumni only. Shows up to 3 events with status badges.
@@ -17,7 +18,13 @@ export default function MyEventsPreview() {
 			try {
 				setLoading(true);
 				const res = await api.get('/api/events/my');
-				setEvents((res.data || []).slice(0, 3));
+				const approved = (res.data || []).filter((e) => 
+					e.status === 'approved' && 
+					!e.isLive && 
+					e.status !== 'live' && 
+					!isEventEnded(e)
+				);
+				setEvents(approved.slice(0, 3));
 			} catch (err) {
 				console.error(err);
 			} finally {

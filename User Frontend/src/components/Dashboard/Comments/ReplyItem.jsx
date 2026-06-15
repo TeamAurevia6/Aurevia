@@ -14,8 +14,9 @@ export default function ReplyItem({ reply, onLike, addToast }) {
 	const [likeCount, setLikeCount] = useState(reply.likes || 0);
 
 	const handleLike = () => {
-		setLiked((prev) => !prev);
-		setLikeCount((prev) => (liked ? prev - 1 : prev + 1));
+		const willLike = !liked;
+		setLiked(willLike);
+		setLikeCount((prev) => (willLike ? prev + 1 : Math.max(0, prev - 1)));
 		onLike?.(reply._id);
 	};
 

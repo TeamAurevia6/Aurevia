@@ -153,12 +153,62 @@ export default function PostsPreview({ profile, currentUser, addToast }) {
 				});
 			}
 
+			let likedPosts = [];
+			try {
+				likedPosts = JSON.parse(localStorage.getItem('aurevia_likes') || '[]');
+			} catch (e) {}
+
+			filtered = filtered.map(p => ({
+				...p,
+				likedByMe: likedPosts.some(lp => lp.id?.toString() === p.id?.toString())
+			}));
+
 			setPosts(filtered);
 		} catch (err) {
 			console.error("Error fetching user posts:", err);
 		} finally {
 			setLoading(false);
 		}
+	};
+
+	const handleLikePost = (post) => {
+		let likedPosts = [];
+		try {
+			likedPosts = JSON.parse(localStorage.getItem('aurevia_likes') || '[]');
+		} catch (e) {}
+
+		const isCurrentlyLiked = likedPosts.some(p => p.id?.toString() === post.id?.toString());
+		const willLike = !isCurrentlyLiked;
+
+		try {
+			if (willLike) {
+				if (!likedPosts.some(p => p.id?.toString() === post.id?.toString())) {
+					likedPosts.unshift({
+						...post,
+						likes: willLike ? (post.likes || 0) + 1 : Math.max(0, (post.likes || 0) - 1)
+					});
+				}
+			} else {
+				likedPosts = likedPosts.filter(p => p.id?.toString() !== post.id?.toString());
+			}
+			localStorage.setItem('aurevia_likes', JSON.stringify(likedPosts));
+			window.dispatchEvent(new Event('aurevia_activities_change'));
+		} catch (e) {
+			console.error('Failed to update likes activity', e);
+		}
+
+		setPosts(prev => prev.map(p => {
+			if (p.id === post.id) {
+				const currentLikes = p.likes || 0;
+				const newLikes = willLike ? currentLikes + 1 : Math.max(0, currentLikes - 1);
+				return {
+					...p,
+					likes: newLikes,
+					likedByMe: willLike
+				};
+			}
+			return p;
+		}));
 	};
 
 	useEffect(() => {
@@ -285,11 +335,19 @@ export default function PostsPreview({ profile, currentUser, addToast }) {
 
 								{/* Action buttons */}
 								<div className="flex items-center border-t border-gray-100/60 pt-1 -mx-5 -mb-2">
-									<button className="flex-1 flex items-center justify-center gap-2 py-3 text-sm font-semibold text-gray-500 hover:bg-gray-50 hover:text-red-500 transition-colors rounded-bl-3xl cursor-pointer">
-										<Heart className="size-4.5" />
+									<button
+										onClick={() => handleLikePost(post)}
+										className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-semibold transition-colors rounded-bl-3xl cursor-pointer ${
+											post.likedByMe ? 'text-red-500 hover:bg-gray-50' : 'text-gray-500 hover:bg-gray-50 hover:text-red-500'
+										}`}
+									>
+										<Heart className={`size-4.5 ${post.likedByMe ? 'fill-red-500 text-red-500' : ''}`} />
 										<span>Like</span>
 									</button>
-									<button className="flex-1 flex items-center justify-center gap-2 py-3 text-sm font-semibold text-gray-500 hover:bg-gray-50 hover:text-cyan-600 transition-colors cursor-pointer">
+									<button
+										onClick={() => setCommentPost(post)}
+										className="flex-1 flex items-center justify-center gap-2 py-3 text-sm font-semibold text-gray-500 hover:bg-gray-50 hover:text-cyan-600 transition-colors cursor-pointer"
+									>
 										<MessageCircle className="size-4.5" />
 										<span>Comment</span>
 									</button>

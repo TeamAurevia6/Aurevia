@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { getCurrentUser, isAuthenticated } from "../services/authService";
-import { mockProfiles } from "@/lib/mockUsers";
+import { getAllUsers } from "../utils/selectors";
 import SearchHeader from "../components/SearchPage/SearchHeader";
 import ResultsGrid from "../components/SearchPage/ResultsGrid";
 import Pagination from "../components/SearchPage/Pagination";
@@ -27,7 +27,8 @@ const SearchPage = () => {
       const userStr = localStorage.getItem('user') || sessionStorage.getItem('user');
       const myId = userStr ? JSON.parse(userStr).id : '';
       const blockedIds = JSON.parse(localStorage.getItem('aurevia_blocked_user_ids') || '[]');
-      let filtered = mockProfiles.filter(p => 
+      let filtered = getAllUsers().filter(p => 
+        p.id.toString() !== myId.toString() &&
         !blockedIds.includes(p.id.toString()) && 
         localStorage.getItem(`aurevia_conn_${myId}_${p.id}`) !== 'blocked'
       );

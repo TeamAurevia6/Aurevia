@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UserPlus, Clock, MessageSquare, MoreHorizontal, UserMinus, ShieldAlert, Ban } from 'lucide-react';
 import api from '../../services/api';
-import { mockProfiles } from '../../lib/mockUsers';
+import { getUserById } from '../../utils/selectors';
 
 export default function ConnectionButton({ userId, currentUser, addToast, onStatusChange }) {
 	const navigate = useNavigate();
@@ -27,8 +27,8 @@ export default function ConnectionButton({ userId, currentUser, addToast, onStat
 				setStatus(storedStatus);
 				onStatusChange?.(storedStatus);
 			} else {
-				// Fallback to mockProfiles status
-				const foundProfile = mockProfiles.find(p => p.id.toString() === userId.toString());
+				// Fallback to unified user database status
+				const foundProfile = getUserById(userId);
 				if (foundProfile) {
 					const mapped = foundProfile.connectionStatus === 'synced' ? 'connected' : (foundProfile.connectionStatus === 'pending' ? 'requested' : 'none');
 					setStatus(mapped);

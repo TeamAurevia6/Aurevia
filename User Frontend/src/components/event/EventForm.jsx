@@ -12,7 +12,7 @@ import {
 	ChevronDown,
 } from "lucide-react";
 import { useEvents } from "../../context/EventContext";
-import { mockUsers } from "../../lib/mockUsers";
+import { getAllUsers } from "../../utils/selectors";
 import { getCurrentUser } from '../../services/authService';
 
 const PRESET_BANNERS = [
@@ -192,33 +192,12 @@ export default function EventForm({
 	const [speakers, setSpeakers] = useState(() => event?.speakers || []);
 
 	// Full pool of mock users to select from
-	const userPool = [
-		...mockUsers,
-		{
-			id: 'alumni_2',
-			name: 'Aisha Patel',
-			role: 'alumni',
-			info: 'Software Engineer at Google',
-		},
-		{
-			id: 'alumni_3',
-			name: 'Sneha Kapoor',
-			role: 'alumni',
-			info: 'UX Designer at Adobe',
-		},
-		{
-			id: 'alumni_4',
-			name: 'Deepa Krishnan',
-			role: 'alumni',
-			info: 'Senior PM at Amazon',
-		},
-		{
-			id: 'student_2',
-			name: 'Rahul Sharma',
-			role: 'student',
-			info: 'Sophomore Student',
-		},
-	];
+	const userPool = getAllUsers().map(u => ({
+		id: u.id,
+		name: u.name,
+		role: u.role,
+		info: u.designation || u.bio || (u.role === 'alumni' ? 'Alumni Host' : 'Student Lead'),
+	}));
 
 	// Filter users who are not yet added as speakers
 	const filteredSuggestions =

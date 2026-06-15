@@ -36,14 +36,15 @@ export default function CommentItem({
 	const isCommentOwner = currentUser?.id === comment.user?.id;
 
 	const handleLike = async () => {
-		setLiked((prev) => !prev);
-		setLikeCount((prev) => (liked ? prev - 1 : prev + 1));
+		const willLike = !liked;
+		setLiked(willLike);
+		setLikeCount((prev) => (willLike ? prev + 1 : Math.max(0, prev - 1)));
 		try {
 			await api.post(`/api/comments/${comment._id}/like`);
 		} catch {
 			// revert on error
-			setLiked((prev) => !prev);
-			setLikeCount((prev) => (liked ? prev + 1 : prev - 1));
+			setLiked(!willLike);
+			setLikeCount((prev) => (!willLike ? prev + 1 : Math.max(0, prev - 1)));
 		}
 	};
 

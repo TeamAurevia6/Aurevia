@@ -1,5 +1,3 @@
-const Message = require('../models/Message');
-
 /**
  * Socket.io handler for real-time chat.
  *
@@ -12,7 +10,7 @@ const Message = require('../models/Message');
 // Map: userId -> Set of socketIds
 const onlineUsers = new Map();
 
-const initSocketHandlers = (io, app) => {
+export const initSocketHandlers = (io, app) => {
 	if (app) {
 		app.set('socketio', io);
 		app.set('onlineUsers', onlineUsers);
@@ -176,5 +174,3 @@ const initSocketHandlers = (io, app) => {
 		});
 	});
 };
-
-module.exports = initSocketHandlers;

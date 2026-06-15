@@ -15,8 +15,8 @@ import {
 	Clock,
 } from 'lucide-react';
 import api from '../../../services/api';
-import { mockActivities } from '../../../mock/mockActivities';
-import { mockProfiles } from '../../../lib/mockUsers';
+import { mockActivities } from '../../../data/activities';
+import { getUserById } from '../../../utils/selectors';
 
 /**
  * PostCard — renders a single post in the feed.
@@ -74,7 +74,7 @@ export default function PostCard({
 			if (stored) return stored;
 		}
 		if (authorId) {
-			const foundProfile = mockProfiles.find(p => p.id.toString() === authorId.toString());
+			const foundProfile = getUserById(authorId);
 			if (foundProfile) {
 				return foundProfile.connectionStatus === 'synced' ? 'connected' : (foundProfile.connectionStatus === 'pending' ? 'requested' : 'none');
 			}
@@ -131,7 +131,7 @@ export default function PostCard({
 				}
 			}
 			if (authorId) {
-				const foundProfile = mockProfiles.find(p => p.id.toString() === authorId.toString());
+				const foundProfile = getUserById(authorId);
 				if (foundProfile) {
 					const mapped = foundProfile.connectionStatus === 'synced' ? 'connected' : (foundProfile.connectionStatus === 'pending' ? 'requested' : 'none');
 					setConnStatus(mapped);
@@ -152,7 +152,7 @@ export default function PostCard({
 	const handleLike = () => {
 		const willLike = !liked;
 		setLiked(willLike);
-		setLikeCount((prev) => (willLike ? prev + 1 : prev - 1));
+		setLikeCount((prev) => (willLike ? prev + 1 : Math.max(0, prev - 1)));
 
 		try {
 			const key = 'aurevia_likes';
