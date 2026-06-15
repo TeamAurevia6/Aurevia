@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { sharePost } from '../../utils/sharePost';
+
 import PostCard from '../Dashboard/Feed/PostCard';
 import ScheduledPostCard from './ScheduledPostCard';
 import EditPostModal from './EditPostModal';
@@ -353,9 +355,7 @@ export default function PostsPreview({ profile, currentUser, addToast }) {
 									</button>
 									<button
 										onClick={() => {
-											const postUrl = `${window.location.origin}/post/${post.id}`;
-											navigator.clipboard.writeText(postUrl)
-												.then(() => addToast?.('Post link copied!', 'success'));
+											sharePost(post.id, addToast);
 										}}
 										className="flex-1 flex items-center justify-center gap-2 py-3 text-sm font-semibold text-gray-500 hover:bg-gray-50 hover:text-blue-600 transition-colors rounded-br-3xl cursor-pointer"
 									>

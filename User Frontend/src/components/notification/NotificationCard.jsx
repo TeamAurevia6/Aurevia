@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
 	Heart,
 	Tag,
@@ -21,6 +21,7 @@ export default function NotificationCard({
 	formatTime,
 }) {
 	const navigate = useNavigate();
+	const location = useLocation();
 	const { sender, isRead, _id, type, message, relatedPostId, relatedEventId, createdAt } =
 		notification;
 
@@ -31,7 +32,7 @@ export default function NotificationCard({
 		switch (type) {
 			case 'post_like':
 			case 'post_tag':
-				if (relatedPostId) navigate(`/post/${relatedPostId}`);
+				if (relatedPostId) navigate(`/posts/${relatedPostId}`, { state: { background: location } });
 				break;
 			case 'event_alert':
 			case 'event_reminder':

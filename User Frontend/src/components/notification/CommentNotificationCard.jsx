@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import NotificationActionButtons from './NotificationActionButtons';
 
 /**
@@ -17,12 +17,13 @@ export default function CommentNotificationCard({
 	formatTime,
 }) {
 	const navigate = useNavigate();
+	const location = useLocation();
 	const { sender, isRead, _id, type, message, relatedPostId, commentPreview, createdAt } =
 		notification;
 
 	const handleClick = () => {
 		if (!isRead) onMarkRead?.(_id);
-		if (relatedPostId) navigate(`/post/${relatedPostId}`);
+		if (relatedPostId) navigate(`/posts/${relatedPostId}`, { state: { background: location } });
 	};
 
 	const handleReply = () => {

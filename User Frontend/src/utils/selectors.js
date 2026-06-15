@@ -118,7 +118,7 @@ export const getPostById = (id) => {
 				image: null,
 				likes: basePost.likes,
 				likesList: [],
-				comments: Math.max(basePost.comments, postComments.length)
+				comments: Math.max(basePost.comments, postComments.reduce((acc, c) => acc + 1 + (c.replies ? c.replies.length : 0), 0))
 			};
 		}
 	}
@@ -184,8 +184,14 @@ export const getPostById = (id) => {
 		image: post.images?.[0] || post.image || null,
 		likes: Array.isArray(post.likes) ? post.likes.length : (post.likes || 0),
 		likesList: Array.isArray(post.likes) ? post.likes : [],
-		comments: postComments.length,
+		comments: postComments.reduce((acc, c) => acc + 1 + (c.replies ? c.replies.length : 0), 0),
 	};
+};
+
+export const getPostAuthor = (postId) => {
+	const post = getPostById(postId);
+	if (!post) return null;
+	return getUserById(post.userId);
 };
 
 export const getAllPosts = () => {

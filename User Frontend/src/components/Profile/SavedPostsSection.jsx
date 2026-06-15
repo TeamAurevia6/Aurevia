@@ -2,6 +2,9 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Heart, MessageCircle, Share2, MoreHorizontal, Bookmark, BookmarkX, ArrowRight, FolderHeart } from 'lucide-react';
 import api from '../../services/api';
+import { sharePost } from '../../utils/sharePost';
+import CommentModal from '../Dashboard/Comments/CommentModal';
+
 
 export default function SavedPostsSection({ currentUser, addToast }) {
 	const navigate = useNavigate();
@@ -9,6 +12,47 @@ export default function SavedPostsSection({ currentUser, addToast }) {
 	const [loading, setLoading] = useState(true);
 	const [showMenu, setShowMenu] = useState(false);
 	const menuRef = useRef(null);
+
+	const post = savedPosts[0]; // Initially show 1 post
+
+	const [liked, setLiked] = useState(false);
+	const [likeCount, setLikeCount] = useState(0);
+	const [commentPost, setCommentPost] = useState(null);
+
+	useEffect(() => {
+		if (post) {
+			try {
+				const likedPosts = JSON.parse(localStorage.getItem('aurevia_likes') || '[]');
+				setLiked(likedPosts.some(lp => lp.id?.toString() === post.id?.toString()));
+			} catch (e) {
+				setLiked(false);
+			}
+			setLikeCount(post.likes || 0);
+		}
+	}, [post?.id]);
+
+	const handleLike = () => {
+		if (!post) return;
+		const willLike = !liked;
+		setLiked(willLike);
+		setLikeCount(prev => willLike ? prev + 1 : Math.max(0, prev - 1));
+		try {
+			const key = 'aurevia_likes';
+			let existing = JSON.parse(localStorage.getItem(key) || '[]');
+			if (willLike) {
+				if (!existing.some(p => p.id?.toString() === post.id?.toString())) {
+					existing.unshift(post);
+				}
+			} else {
+				existing = existing.filter(p => p.id?.toString() !== post.id?.toString());
+			}
+			localStorage.setItem(key, JSON.stringify(existing));
+			window.dispatchEvent(new Event('aurevia_activities_change'));
+		} catch (e) {
+			console.error('Failed to update likes activity', e);
+		}
+	};
+
 
 	const fetchSavedPosts = async () => {
 		try {
@@ -58,7 +102,6 @@ export default function SavedPostsSection({ currentUser, addToast }) {
 
 	if (savedPosts.length === 0) return null;
 
-	const post = savedPosts[0]; // Initially show 1 post
 	const initials = post.user?.name
 		? post.user.name.split(' ').map((w) => w[0]).join('').slice(0, 2)
 		: '?';
@@ -137,20 +180,39 @@ export default function SavedPostsSection({ currentUser, addToast }) {
 					/>
 				)}
 
+				{/* Stats */}
+				<div className="flex items-center justify-between text-xs text-gray-400 border-t border-gray-50 pt-3">
+					<span>
+						{likeCount} {likeCount === 1 ? 'like' : 'likes'}
+					</span>
+					<span>{post.comments || 0} comments</span>
+				</div>
+
 				{/* Actions */}
 				<div className="flex items-center border-t border-gray-100/60 pt-1 -mx-5 -mb-2">
-					<div className="flex-1 flex items-center justify-center gap-2 py-3 text-xs font-semibold text-gray-400">
-						<Heart className="size-4.5" />
+					<button
+						onClick={handleLike}
+						className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-semibold transition-colors cursor-pointer ${
+							liked ? 'text-red-500 hover:bg-gray-50' : 'text-gray-500 hover:bg-gray-50 hover:text-red-500'
+						}`}
+					>
+						<Heart className={`size-4.5 ${liked ? 'fill-red-500 text-red-500' : ''}`} />
 						<span>Like</span>
-					</div>
-					<div className="flex-1 flex items-center justify-center gap-2 py-3 text-xs font-semibold text-gray-400">
+					</button>
+					<button
+						onClick={() => setCommentPost(post)}
+						className="flex-1 flex items-center justify-center gap-2 py-3 text-sm font-semibold text-gray-500 hover:bg-gray-50 hover:text-cyan-600 transition-colors cursor-pointer"
+					>
 						<MessageCircle className="size-4.5" />
 						<span>Comment</span>
-					</div>
-					<div className="flex-1 flex items-center justify-center gap-2 py-3 text-xs font-semibold text-gray-400">
+					</button>
+					<button
+						onClick={() => sharePost(post.id, addToast)}
+						className="flex-1 flex items-center justify-center gap-2 py-3 text-sm font-semibold text-gray-500 hover:bg-gray-50 hover:text-blue-600 transition-colors rounded-br-3xl cursor-pointer"
+					>
 						<Share2 className="size-4.5" />
 						<span>Share</span>
-					</div>
+					</button>
 				</div>
 
 			</article>
@@ -164,6 +226,14 @@ export default function SavedPostsSection({ currentUser, addToast }) {
 					<span>See More Saved Posts ({savedPosts.length})</span>
 					<ArrowRight className="size-4" />
 				</button>
+			)}
+			{commentPost && (
+				<CommentModal
+					post={commentPost}
+					currentUser={currentUser}
+					onClose={() => setCommentPost(null)}
+					addToast={addToast}
+				/>
 			)}
 		</div>
 	);

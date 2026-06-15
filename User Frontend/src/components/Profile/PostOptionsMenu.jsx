@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { MoreHorizontal, Pin, Edit, Trash2, Link as LinkIcon, AlertCircle } from 'lucide-react';
+import { copyPostLink } from '../../utils/copyPostLink';
+
 
 export default function PostOptionsMenu({ post, onPin, onEdit, onDelete, addToast }) {
 	const [isOpen, setIsOpen] = useState(false);
@@ -20,14 +22,7 @@ export default function PostOptionsMenu({ post, onPin, onEdit, onDelete, addToas
 	}, [isOpen]);
 
 	const handleCopyLink = () => {
-		const postUrl = `${window.location.origin}/post/${post.id}`;
-		navigator.clipboard.writeText(postUrl)
-			.then(() => {
-				addToast?.('Post link copied!', 'success');
-			})
-			.catch(() => {
-				addToast?.('Failed to copy link', 'error');
-			});
+		copyPostLink(post.id, addToast);
 		setIsOpen(false);
 	};
 

@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { sharePost } from '../utils/sharePost';
+
 import { ArrowLeft, Heart, MessageCircle, Share2, Pin as PinIcon } from 'lucide-react';
 import api from '../services/api';
 import { getCurrentUser, isAuthenticated } from '../services/authService';
@@ -399,12 +401,7 @@ export default function ProfilePostsPage() {
 										</button>
 										<button
 											onClick={() => {
-												const postUrl = `${window.location.origin}/post/${post.id}`;
-												navigator.clipboard
-													.writeText(postUrl)
-													.then(() =>
-														addToast?.("Post link copied!", "success"),
-													);
+												sharePost(post.id, addToast);
 											}}
 											className="flex-1 flex items-center justify-center gap-2 py-3 text-sm font-semibold text-gray-500 hover:bg-gray-50 hover:text-blue-600 transition-colors rounded-br-3xl cursor-pointer"
 										>

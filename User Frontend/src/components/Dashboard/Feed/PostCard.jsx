@@ -15,6 +15,9 @@ import {
 	Clock,
 } from 'lucide-react';
 import api from '../../../services/api';
+import { copyPostLink } from '../../../utils/copyPostLink';
+import { sharePost } from '../../../utils/sharePost';
+
 import { mockActivities } from '../../../data/activities';
 import { getUserById } from '../../../utils/selectors';
 
@@ -320,9 +323,7 @@ export default function PostCard({
 								<div className='absolute right-0 top-full mt-1 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-1.5 z-20 animate-in fade-in slide-in-from-top-2 duration-200'>
 									<button
 										onClick={() => {
-											const postUrl = `${window.location.origin}/post/${post.id}`;
-											navigator.clipboard.writeText(postUrl)
-												.then(() => addToast?.('Post link copied!', 'success'));
+											copyPostLink(post.id, addToast);
 											setShowMenu(false);
 										}}
 										className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer text-left font-medium"
@@ -472,10 +473,7 @@ export default function PostCard({
 
 				<button
 					onClick={() => {
-						const postUrl = `${window.location.origin}/post/${post.id}`;
-						navigator.clipboard.writeText(postUrl)
-							.then(() => addToast?.('Share link copied!', 'success'))
-							.catch(() => addToast?.('Failed to copy link', 'error'));
+						sharePost(post.id, addToast);
 					}}
 					className='flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium text-gray-500 hover:bg-gray-50 hover:text-blue-600 transition-all duration-200 cursor-pointer'
 				>

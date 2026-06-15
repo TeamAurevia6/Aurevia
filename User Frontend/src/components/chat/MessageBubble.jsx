@@ -1,7 +1,46 @@
 import React from 'react';
 import { Download, FileText, Image, Video } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+
+const renderMessageText = (text, location) => {
+  const parts = [];
+  let lastIndex = 0;
+  const regex = /(https?:\/\/[^\/\s]+)?\/posts?\/([a-zA-Z0-9_-]+)/gi;
+  let match;
+
+  while ((match = regex.exec(text)) !== null) {
+    const matchIndex = match.index;
+    const matchText = match[0];
+    const postId = match[2];
+
+    if (matchIndex > lastIndex) {
+      parts.push(text.substring(lastIndex, matchIndex));
+    }
+
+    parts.push(
+      <Link
+        key={matchIndex}
+        to={`/posts/${postId}`}
+        state={{ background: location }}
+        className="underline font-semibold hover:text-cyan-200"
+      >
+        {matchText}
+      </Link>
+    );
+
+    lastIndex = regex.lastIndex;
+  }
+
+  if (lastIndex < text.length) {
+    parts.push(text.substring(lastIndex));
+  }
+
+  return parts.length > 0 ? parts : text;
+};
+
 
 export default function MessageBubble({ message, currentUserId, isLastSent }) {
+  const location = useLocation();
   const isSender = message.senderId === currentUserId;
   const { text, attachment, createdAt, isSeen } = message;
 
@@ -101,7 +140,7 @@ export default function MessageBubble({ message, currentUserId, isLastSent }) {
           }`}
         >
           {/* Message Text */}
-          {text && <p className="text-sm font-medium leading-relaxed whitespace-pre-wrap">{text}</p>}
+          {text && <p className="text-sm font-medium leading-relaxed whitespace-pre-wrap">{renderMessageText(text, location)}</p>}
           
           {/* Attachments */}
           {renderAttachment()}

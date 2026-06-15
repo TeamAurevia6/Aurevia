@@ -204,7 +204,12 @@ export default function HelpdeskPopup() {
                 <div className="mb-6">
                     <HelpdeskMessage message={{
                         type: 'bot',
-                        text: "Hello 👋 Welcome to the Alumni-Student Connect Platform Helpdesk.\n\nChoose a question below to get instant assistance."
+                        text: "Hello 👋 I'm JUNO. Your Friendly Guide. How may I help you today?",
+                        className: "text-sm"
+                    }} />
+                    <HelpdeskMessage message={{
+                        type: 'bot',
+                        text: "Choose a question below to get instant assistance."
                     }} />
                 </div>
 

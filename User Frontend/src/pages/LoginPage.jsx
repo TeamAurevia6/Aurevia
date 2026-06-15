@@ -65,7 +65,13 @@ export default function LoginPage() {
 		const isSuspended = email.includes('suspended');
 		try {
 			await authServiceLogin(email, password);
-			navigate('/dashboard');
+			const redirectUrl = location.state?.redirectAfterLogin || sessionStorage.getItem('redirectAfterLogin');
+			if (redirectUrl) {
+				sessionStorage.removeItem('redirectAfterLogin');
+				navigate(redirectUrl, { replace: true });
+			} else {
+				navigate('/dashboard');
+			}
 		} catch (err) {
 			const errMsg =
 				err?.response?.data?.message ||
