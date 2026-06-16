@@ -14,6 +14,9 @@ import cors from 'cors'
 
 import connectDB from './config/db.js'
 import chatRoutes from './routes/chatRoutes.js'
+import userRoutes from './routes/userRoutes.js'
+import adminRoutes from './routes/adminRoutes.js'
+import { seedDatabase } from './config/seeder.js'
 import { initSocketHandlers } from './socket/socketHandler.js'
 
 // ── Initialize Express & HTTP Server ─────────────────────────────
@@ -21,11 +24,11 @@ const app = express();
 const server = http.createServer(app);
 
 // ── CORS Configuration ──────────────────────────────────────────
-const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
+const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173' || 'http://localhost:5174' || 'http://localhost:5175';
 
 app.use(
 	cors({
-		origin: [CLIENT_URL, 'http://localhost:5173', 'http://localhost:3000'],
+		origin: [CLIENT_URL, 'http://localhost:5173', 'http://localhost:5174' ,'http://localhost:5175'],
 		methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
 		credentials: true,
 	}),
@@ -41,6 +44,8 @@ app.use('/uploads', express.static('uploads'));
 
 // ── API Routes ───────────────────────────────────────────────────
 app.use('/api/chats', chatRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/admin', adminRoutes);
 
 // ── Health Check ─────────────────────────────────────────────────
 app.get('/api/health', (req, res) => {
@@ -54,7 +59,7 @@ app.get('/api/health', (req, res) => {
 // ── Socket.io Setup ──────────────────────────────────────────────
 const io = new Server(server, {
 	cors: {
-		origin: [CLIENT_URL, 'http://localhost:5173', 'http://localhost:3000'],
+		origin: [CLIENT_URL, 'http://localhost:5173', 'http://localhost:5174' ,'http://localhost:5175'],
 		methods: ['GET', 'POST'],
 		credentials: true,
 	},
@@ -65,10 +70,13 @@ const io = new Server(server, {
 initSocketHandlers(io, app);
 
 // ── Connect to MongoDB & Start Server ────────────────────────────
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 8000;
 
 connectDB()
-	.then(() => {
+	.then(async () => {
+		// Seed database with mock users
+		await seedDatabase();
+
 		server.listen(PORT, () => {
 			console.log(`\n🚀 Aurevia Backend Server running on port ${PORT}`);
 			console.log(`📡 Socket.io ready for connections`);

@@ -21,7 +21,7 @@ import axios from 'axios';
 
 
 // Chat API Axios configuration
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 const chatAxios = axios.create({
 	baseURL: `${API_URL}/api/chats`,
 });
