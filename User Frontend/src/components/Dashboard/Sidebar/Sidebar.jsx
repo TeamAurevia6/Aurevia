@@ -1,29 +1,29 @@
-import { useState, useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
-	Home,
-	Search,
-	MessageCircle,
-	Bell,
-	Calendar,
-	User,
-	Settings,
-	LogOut,
-	PlusSquare,
-} from 'lucide-react';
-import { logout, getCurrentUser } from '../../../services/authService';
-import api from '../../../services/api';
-import { initSocket, disconnectSocket } from '../../../socket/socket';
+  Home,
+  Search,
+  MessageCircle,
+  Bell,
+  Calendar,
+  User,
+  Settings,
+  LogOut,
+  PlusSquare,
+} from "lucide-react";
+import { logout, getCurrentUser } from "../../../services/authService";
+import api from "../../../services/api";
+import { initSocket, disconnectSocket } from "../../../socket/socket";
 
 const NAV_ITEMS = [
-	{ label: 'Home', icon: Home, path: '/dashboard' },
-	{ label: 'Search', icon: Search, path: '/search' },
-	{ label: 'Chats', icon: MessageCircle, path: '/chats' },
-	{ label: 'Notifications', icon: Bell, path: '/notifications' },
-	{ label: 'Events', icon: Calendar, path: '/events' },
-	{ label: 'Create Post', icon: PlusSquare, path: '/create-post' },
-	{ label: 'Profile', icon: User, path: '/profile/me' },
-	{ label: 'Settings', icon: Settings, path: '/settings' },
+  { label: "Home", icon: Home, path: "/dashboard" },
+  { label: "Search", icon: Search, path: "/search" },
+  { label: "Chats", icon: MessageCircle, path: "/chats" },
+  { label: "Notifications", icon: Bell, path: "/notifications" },
+  { label: "Events", icon: Calendar, path: "/events" },
+  { label: "Create Post", icon: PlusSquare, path: "/create-post" },
+  { label: "Profile", icon: User, path: "/profile/me" },
+  { label: "Settings", icon: Settings, path: "/settings" },
 ];
 
 /**
@@ -31,103 +31,95 @@ const NAV_ITEMS = [
  * Features: active route highlighting, hover effects, glass morphic card, logout at bottom.
  */
 export default function Sidebar({ currentUser }) {
-	const location = useLocation();
-	const navigate = useNavigate();
-	const [unreadCount, setUnreadCount] = useState(0);
-	const [unreadChatCount, setUnreadChatCount] = useState(0);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [unreadChatCount, setUnreadChatCount] = useState(0);
 
-	// Fetch unread notification count
-	useEffect(() => {
-		const fetchUnread = async () => {
-			try {
-				const res = await api.get('/api/notifications/unread-count');
-				setUnreadCount(res.data?.count || 0);
-			} catch {
-				// Silently fail
-			}
-		};
-		fetchUnread();
-		// Refresh count when navigating back from notifications
-		const interval = setInterval(fetchUnread, 30000);
-		return () => clearInterval(interval);
-	}, [location.pathname]);
+  // Fetch unread notification count
+  useEffect(() => {
+    const fetchUnread = async () => {
+      try {
+        const res = await api.get("/api/notifications/unread-count");
+        setUnreadCount(res.data?.count || 0);
+      } catch {
+        // Silently fail
+      }
+    };
+    fetchUnread();
+    // Refresh count when navigating back from notifications
+    const interval = setInterval(fetchUnread, 30000);
+    return () => clearInterval(interval);
+  }, [location.pathname]);
 
-	// Fetch unread chat count on load and location change
-	useEffect(() => {
-		const fetchUnreadChat = async () => {
-			try {
-				const data = await api.chats.getUnreadCount();
-				setUnreadChatCount(data?.count || 0);
-			} catch {
-				// Silently fail
-			}
-		};
-		fetchUnreadChat();
-	}, [location.pathname]);
+  // Fetch unread chat count on load and location change
+  useEffect(() => {
+    const fetchUnreadChat = async () => {
+      try {
+        const data = await api.chats.getUnreadCount();
+        setUnreadChatCount(data?.count || 0);
+      } catch {
+        // Silently fail
+      }
+    };
+    fetchUnreadChat();
+  }, [location.pathname]);
 
-	// Listen to Socket.io events for real-time unread chat count changes
-	useEffect(() => {
-		const user = getCurrentUser();
-		if (!user) return;
+  // Listen to Socket.io events for real-time unread chat count changes
+  useEffect(() => {
+    const user = getCurrentUser();
+    if (!user) return;
 
-		const socketClient = initSocket(user.id);
+    const socketClient = initSocket(user.id);
 
-		const handleNewMessage = (msg) => {
-			if (msg.receiverId.toString() === user.id.toString()) {
-				// Delay slightly to let the active ChatPage mark it seen if open
-				setTimeout(async () => {
-					try {
-						const data = await api.chats.getUnreadCount();
-						setUnreadChatCount(data?.count || 0);
-					} catch {}
-				}, 100);
-			}
-		};
+    const handleNewMessage = (msg) => {
+      if (msg.receiverId.toString() === user.id.toString()) {
+        // Delay slightly to let the active ChatPage mark it seen if open
+        setTimeout(async () => {
+          try {
+            const data = await api.chats.getUnreadCount();
+            setUnreadChatCount(data?.count || 0);
+          } catch {}
+        }, 100);
+      }
+    };
 
-		const handleReadReceipt = (data) => {
-			if (data.receiverId.toString() === user.id.toString()) {
-				setTimeout(async () => {
-					try {
-						const data = await api.chats.getUnreadCount();
-						setUnreadChatCount(data?.count || 0);
-					} catch {}
-				}, 100);
-			}
-		};
+    const handleReadReceipt = (data) => {
+      if (data.receiverId.toString() === user.id.toString()) {
+        setTimeout(async () => {
+          try {
+            const data = await api.chats.getUnreadCount();
+            setUnreadChatCount(data?.count || 0);
+          } catch {}
+        }, 100);
+      }
+    };
 
-		socketClient.on("message", handleNewMessage);
-		socketClient.on("read-receipt", handleReadReceipt);
+    socketClient.on("message", handleNewMessage);
+    socketClient.on("read-receipt", handleReadReceipt);
 
-		return () => {
-			socketClient.off("message", handleNewMessage);
-			socketClient.off("read-receipt", handleReadReceipt);
-		};
-	}, []);
+    return () => {
+      socketClient.off("message", handleNewMessage);
+      socketClient.off("read-receipt", handleReadReceipt);
+    };
+  }, []);
 
-	const handleLogout = () => {
-		disconnectSocket();
-		logout();
-		navigate('/login');
-	};
+  const handleLogout = () => {
+    disconnectSocket();
+    logout();
+    navigate("/login");
+  };
 
-	return (
-		<aside className="hidden lg:flex flex-col w-[250px] h-screen sticky top-0 bg-white/70 backdrop-blur-xl border-r border-gray-200/60 shadow-[4px_0_24px_rgba(0,0,0,0.03)]">
-			{/* Brand */}
-			<div className="flex items-center gap-2.5 px-5 py-5 border-b border-gray-100">
-				<img
-					src="/Icon.png"
-					alt="Aurevia"
-					className="h-16 w-auto"
-				/>
-				<img
-					src="/Name.png"
-					alt="Aurevia"
-					className="h-7 w-auto"
-				/>
-			</div>
+  return (
+    <aside className="hidden lg:flex flex-col w-62.5 h-screen sticky top-0 bg-white/70 backdrop-blur-xl border-r border-gray-200/60 shadow-[4px_0_24px_rgba(0,0,0,0.03)]">
+      {/* Brand */}
+      <div className="flex items-center gap-2 px-4 py-4 border-b border-gray-100">
+        <img src="/Icon.png" alt="Aurevia" className="h-18 w-auto" />
+        <img src="/Name.png" alt="Aurevia" className="h-7 w-auto" />
+      </div>
 
-			{/* User mini profile */}
-			<div className="px-5 py-4 border-b border-gray-100">
+      {/* User mini profile */}
+      {/* <div className="px-5 py-4 border-b border-gray-100">
 				<div className="flex items-center gap-3">
 					<div className="w-10 h-10 rounded-full bg-linear-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-white font-bold text-sm shadow-md">
 						{currentUser?.name?.[0] || 'U'}
@@ -141,65 +133,74 @@ export default function Sidebar({ currentUser }) {
 						</p>
 					</div>
 				</div>
-			</div>
+			</div> */}
 
-			{/* Navigation */}
-			<nav className="flex-1 px-3 py-4 space-y-1">
-				{NAV_ITEMS.map((item) => {
-					const isActive =
-						location.pathname === item.path ||
-						(item.path === '/dashboard' && location.pathname === '/dashboard') ||
-						(item.label === 'Profile' && (location.pathname === `/profile/${currentUser?.id}` || location.pathname.startsWith(`/profile/${currentUser?.id}/`)));
-					const Icon = item.icon;
+      {/* Navigation */}
+      <nav className="flex-1 px-3 py-4 space-y-1">
+        {NAV_ITEMS.map((item) => {
+          const isActive =
+            location.pathname === item.path ||
+            (item.path === "/dashboard" &&
+              location.pathname === "/dashboard") ||
+            (item.label === "Profile" &&
+              (location.pathname === `/profile/${currentUser?.id}` ||
+                location.pathname.startsWith(`/profile/${currentUser?.id}/`)));
+          const Icon = item.icon;
 
-					return (
-						<button
-							key={item.path}
-							onClick={() => {
-								if (item.label === 'Profile' && currentUser?.id) {
-									navigate(`/profile/${currentUser.id}`);
-								} else {
-									navigate(item.path);
-								}
-							}}
-							className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 group cursor-pointer ${isActive
-								? 'bg-linear-to-r from-cyan-500/10 to-blue-500/10 text-cyan-700 shadow-sm border border-cyan-200/40'
-								: 'text-gray-600 hover:bg-gray-100/80 hover:text-gray-900'
-								}`}
-						>
-							<Icon
-								className={`size-[18px] transition-transform duration-200 group-hover:scale-110 ${isActive ? 'text-cyan-600' : 'text-gray-400 group-hover:text-gray-600'
-									}`}
-							/>
-							<span>{item.label}</span>
-							{item.label === 'Notifications' && unreadCount > 0 && (
-								<span className="ml-auto inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-bold bg-linear-to-r from-cyan-500 to-blue-500 text-white shadow-sm">
-									{unreadCount > 99 ? '99+' : unreadCount}
-								</span>
-							)}
-							{item.label === 'Chats' && unreadChatCount > 0 && (
-								<span className="ml-auto inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-bold bg-linear-to-r from-cyan-500 to-blue-500 text-white shadow-sm">
-									{unreadChatCount > 99 ? '99+' : unreadChatCount}
-								</span>
-							)}
-							{isActive && item.label !== 'Notifications' && item.label !== 'Chats' && (
-								<span className="ml-auto w-1.5 h-1.5 rounded-full bg-cyan-500" />
-							)}
-						</button>
-					);
-				})}
-			</nav>
+          return (
+            <button
+              key={item.path}
+              onClick={() => {
+                if (item.label === "Profile" && currentUser?.id) {
+                  navigate(`/profile/${currentUser.id}`);
+                } else {
+                  navigate(item.path);
+                }
+              }}
+              className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 group cursor-pointer ${
+                isActive
+                  ? "bg-linear-to-r from-cyan-500/10 to-blue-500/10 text-cyan-700 shadow-sm border border-cyan-200/40"
+                  : "text-gray-600 hover:bg-gray-100/80 hover:text-gray-900"
+              }`}
+            >
+              <Icon
+                className={`size-[18px] transition-transform duration-200 group-hover:scale-110 ${
+                  isActive
+                    ? "text-cyan-600"
+                    : "text-gray-400 group-hover:text-gray-600"
+                }`}
+              />
+              <span>{item.label}</span>
+              {item.label === "Notifications" && unreadCount > 0 && (
+                <span className="ml-auto inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-bold bg-linear-to-r from-cyan-500 to-blue-500 text-white shadow-sm">
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+              )}
+              {item.label === "Chats" && unreadChatCount > 0 && (
+                <span className="ml-auto inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-bold bg-linear-to-r from-cyan-500 to-blue-500 text-white shadow-sm">
+                  {unreadChatCount > 99 ? "99+" : unreadChatCount}
+                </span>
+              )}
+              {isActive &&
+                item.label !== "Notifications" &&
+                item.label !== "Chats" && (
+                  <span className="ml-auto w-1.5 h-1.5 rounded-full bg-cyan-500" />
+                )}
+            </button>
+          );
+        })}
+      </nav>
 
-			{/* Logout */}
-			<div className="px-3 py-10 border-t border-gray-100 mt-auto">
-				<button
-					onClick={handleLogout}
-					className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-red-500 hover:bg-red-50 hover:text-red-600 transition-all duration-200 group cursor-pointer"
-				>
-					<LogOut className="size-[18px] transition-transform duration-200 group-hover:scale-110" />
-					<span>Logout</span>
-				</button>
-			</div>
-		</aside>
-	);
+      {/* Logout */}
+      <div className="px-3 py-10 border-t border-gray-100 mt-auto">
+        <button
+          onClick={handleLogout}
+          className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-red-500 hover:bg-red-50 hover:text-red-600 transition-all duration-200 group cursor-pointer"
+        >
+          <LogOut className="size-[18px] transition-transform duration-200 group-hover:scale-110" />
+          <span>Logout</span>
+        </button>
+      </div>
+    </aside>
+  );
 }
