@@ -34,6 +34,7 @@ export default function CreatePostPage() {
 
 	/* Submit Redirect Tracking Ref */
 	const isSubmitRedirectingRef = useRef(false);
+	const toastShownRef = useRef(false);
 
 	/* Schedule Confirmation Tracking */
 	const [lastConfirmedSchedule, setLastConfirmedSchedule] = useState(null);
@@ -114,6 +115,12 @@ export default function CreatePostPage() {
 	};
 
 	const handlePost = async () => {
+		const currentUser = getCurrentUser();
+		if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
+			toast.error('Your account is suspended. Action disabled.');
+			return;
+		}
+
 		if (!content.trim() && images.length === 0 && !video) {
 			toast.error('Please add some content to your post');
 			return;
@@ -193,6 +200,13 @@ export default function CreatePostPage() {
 	useEffect(() => {
 		if (!isAuthenticated() || !currentUser) {
 			navigate('/login');
+			return;
+		}
+		if (currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
+			if (!toastShownRef.current) {
+				toast.error('Your account is suspended. Action disabled.');
+				toastShownRef.current = true;
+			}
 		}
 	}, [currentUser, navigate]);
 

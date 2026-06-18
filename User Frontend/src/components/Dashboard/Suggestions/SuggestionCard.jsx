@@ -8,6 +8,7 @@ import {
 	Clock,
 } from 'lucide-react';
 import { getCurrentUser } from '../../../services/authService';
+import { toast } from 'sonner';
 
 export default function SuggestionCard({
 	profile,
@@ -20,6 +21,11 @@ export default function SuggestionCard({
 
 	const handleSync = () => {
 		const currentUser = getCurrentUser();
+		if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
+			if (addToast) addToast('Your account is suspended. Action disabled.', 'error');
+			else toast.error('Your account is suspended. Action disabled.');
+			return;
+		}
 		if (currentUser && profile.id) {
 			localStorage.setItem(`aurevia_conn_${currentUser.id}_${profile.id}`, 'requested');
 		}

@@ -153,6 +153,10 @@ export default function PostCard({
 	}, [authorId, currentUser, post.user?.isFollowed]);
 
 	const handleLike = () => {
+		if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
+			addToast?.('Your account is suspended. Action disabled.', 'error');
+			return;
+		}
 		const willLike = !liked;
 		setLiked(willLike);
 		setLikeCount((prev) => (willLike ? prev + 1 : Math.max(0, prev - 1)));
@@ -175,6 +179,10 @@ export default function PostCard({
 	};
 
 	const handleSync = async () => {
+		if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
+			addToast?.('Your account is suspended. Action disabled.', 'error');
+			return;
+		}
 		try {
 			await api.post('/api/connections/request', { receiverId: authorId });
 			const key = getStatusKey();
@@ -193,6 +201,10 @@ export default function PostCard({
 
 	const handleMenuAction = async (action) => {
 		setShowMenu(false);
+		if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
+			addToast?.('Your account is suspended. Action disabled.', 'error');
+			return;
+		}
 		switch (action) {
 			case 'save':
 				try {
@@ -464,7 +476,13 @@ export default function PostCard({
 				</button>
 
 				<button
-					onClick={() => onOpenComments?.(post)}
+					onClick={() => {
+						if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
+							addToast?.('Your account is suspended. Action disabled.', 'error');
+							return;
+						}
+						onOpenComments?.(post);
+					}}
 					className='flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium text-gray-500 hover:bg-gray-50 hover:text-cyan-600 transition-all duration-200 cursor-pointer'
 				>
 					<MessageCircle className='size-[18px]' />
@@ -473,6 +491,10 @@ export default function PostCard({
 
 				<button
 					onClick={() => {
+						if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
+							addToast?.('Your account is suspended. Action disabled.', 'error');
+							return;
+						}
 						sharePost(post.id, addToast);
 					}}
 					className='flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium text-gray-500 hover:bg-gray-50 hover:text-blue-600 transition-all duration-200 cursor-pointer'

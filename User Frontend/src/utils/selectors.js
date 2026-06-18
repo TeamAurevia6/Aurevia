@@ -6,17 +6,76 @@ import { notifications } from '../data/notifications';
 import { comments } from '../data/comments';
 import { isEventEnded } from '../lib/eventHelpers';
 
+const getCookie = (name) => {
+	const value = `; ${document.cookie}`;
+	const parts = value.split(`; ${name}=`);
+	if (parts.length === 2) return decodeURIComponent(parts.pop().split(';').shift());
+	return null;
+};
+
+const getSharedModeration = () => {
+	try {
+		const raw = getCookie('aurevia_moderation_sync');
+		return raw ? JSON.parse(raw) : {};
+	} catch (e) {
+		return {};
+	}
+};
+
 const getUsersFromStorage = () => {
 	let stored = localStorage.getItem('aurevia_profiles_v2');
+	let baseUsers = [];
 	if (!stored) {
 		localStorage.setItem('aurevia_profiles_v2', JSON.stringify(users));
-		return users;
+		baseUsers = [...users];
+	} else {
+		try {
+			baseUsers = JSON.parse(stored);
+		} catch (_e) {
+			baseUsers = [...users];
+		}
 	}
+
+	// Merge cookie-synced uploaded users
 	try {
-		return JSON.parse(stored);
+		const uploadedRaw = getCookie('aurevia_uploaded_users_sync');
+		if (uploadedRaw) {
+			const uploadedUsers = JSON.parse(uploadedRaw);
+			uploadedUsers.forEach((uu) => {
+				if (!baseUsers.some((bu) => bu.id.toString() === uu.id.toString() || bu.email.toLowerCase() === uu.email.toLowerCase())) {
+					baseUsers.push({
+						...uu,
+						profileImage: uu.avatar || `https://i.pravatar.cc/150?u=${encodeURIComponent(uu.email)}`,
+						bio: `${uu.role === 'student' ? 'Student' : 'Alumni'} | Department of ${uu.department}`,
+						designation: `${uu.role === 'student' ? 'Student' : 'Alumni'} at SKFGI`,
+						location: 'Kolkata, India',
+						skills: ['React', 'Node.js', 'Problem Solving'],
+						followers: 0,
+						following: 0,
+						posts: [],
+						savedPosts: [],
+						blockedUsers: [],
+						experiences: [
+							{
+								role: `${uu.role === 'student' ? 'Student' : 'Alumni'}`,
+								company: 'SKFGI',
+								duration: uu.batch,
+								description: 'Imported via institution data upload.'
+							}
+						],
+						features: [],
+						isOnline: false,
+						syncStatus: 'none',
+						createdAt: uu.createdAt || new Date().toISOString()
+					});
+				}
+			});
+		}
 	} catch (e) {
-		return users;
+		console.error("Failed to parse uploaded users sync in selectors:", e);
 	}
+
+	return baseUsers;
 };
 
 export const getUserById = (id) => {
@@ -25,35 +84,45 @@ export const getUserById = (id) => {
 	const user = allUsers.find((u) => u.id.toString() === id.toString());
 	if (!user) return null;
 	
+	// Merge shared moderation cookie state
+	const sharedMod = getSharedModeration();
+	const userMod = sharedMod[user.id.toString()];
+	let mergedUser = { ...user };
+	if (userMod) {
+		mergedUser = { ...mergedUser, ...userMod };
+	}
+
+	if (mergedUser.isDeleted) return null;
+
 	// Dynamically resolve connection status from localStorage blocks if applicable
 	const storedBlocked = JSON.parse(localStorage.getItem('aurevia_blocked_user_ids') || '[]');
 	const userStr = localStorage.getItem('user') || sessionStorage.getItem('user');
 	const myId = userStr ? JSON.parse(userStr).id : '';
 
-	let syncStatus = user.syncStatus;
+	let syncStatus = mergedUser.syncStatus;
 	if (myId) {
-		const storedConn = localStorage.getItem(`aurevia_conn_${myId}_${user.id}`);
+		const storedConn = localStorage.getItem(`aurevia_conn_${myId}_${mergedUser.id}`);
 		if (storedConn) {
 			syncStatus = storedConn;
 		}
 	}
-	if (storedBlocked.includes(user.id.toString())) {
+	if (storedBlocked.includes(mergedUser.id.toString())) {
 		syncStatus = 'blocked';
 	}
 
 	return {
-		...user,
-		avatar: user.profileImage || `https://i.pravatar.cc/150?u=${encodeURIComponent(user.email || user.name)}`,
-		fullName: user.name,
-		online: user.isOnline,
-		blocked: storedBlocked.includes(user.id.toString()),
+		...mergedUser,
+		avatar: mergedUser.profileImage || `https://i.pravatar.cc/150?u=${encodeURIComponent(mergedUser.email || mergedUser.name)}`,
+		fullName: mergedUser.name,
+		online: mergedUser.isOnline,
+		blocked: storedBlocked.includes(mergedUser.id.toString()),
 		connectionStatus: syncStatus === 'connected' || syncStatus === 'synced' ? 'synced' : (syncStatus === 'requested' || syncStatus === 'pending' ? 'pending' : 'none'),
 	};
 };
 
 export const getAllUsers = () => {
 	const allUsers = getUsersFromStorage();
-	return allUsers.map((u) => getUserById(u.id));
+	return allUsers.map((u) => getUserById(u.id)).filter(Boolean);
 };
 
 export const getFollowers = (userId) => {
@@ -164,6 +233,7 @@ export const getPostById = (id) => {
 	}
 
 	const author = getUserById(post.authorId || post.userId);
+	if (!author) return null;
 	
 	// Structure populated comments
 	const postComments = getCommentsByPost(post.id);

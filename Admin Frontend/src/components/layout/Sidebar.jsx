@@ -71,7 +71,14 @@ export default function Sidebar({ activeTab, setActiveTab }) {
 												alert(`${item.label} backend modules are prepared in frontend architecture and will be unlocked when the backend APIs are connected.`);
 												return;
 											}
-											setActiveTab(item.id);
+											if (item.id === 'users') {
+												navigate('/admin/user-management');
+											} else {
+												navigate('/admin/dashboard', { state: { activeTab: item.id } });
+												if (setActiveTab) {
+													setActiveTab(item.id);
+												}
+											}
 											setIsOpen(false);
 										}}
 										className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-all duration-300 group text-sm cursor-pointer ${isActive

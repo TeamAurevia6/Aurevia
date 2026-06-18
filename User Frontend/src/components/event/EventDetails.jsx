@@ -198,6 +198,10 @@ export default function EventDetails({ event }) {
 		const isLive = event.isLive;
 
 		const handlePost = async () => {
+			if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
+				addToast?.('Your account is suspended. Action disabled.', 'error');
+				return;
+			}
 			if (event.mode === "Online") {
 				if (
 					!meetingLinkInput ||
@@ -217,6 +221,10 @@ export default function EventDetails({ event }) {
 		};
 
 		const handleGoLive = async () => {
+			if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
+				addToast?.('Your account is suspended. Action disabled.', 'error');
+				return;
+			}
 			if (event.mode === "Online") {
 				await goLiveEvent(event.id, event.meetingLink);
 			} else {
@@ -231,6 +239,10 @@ export default function EventDetails({ event }) {
 		};
 
 		const handleDelete = async () => {
+			if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
+				addToast?.('Your account is suspended. Action disabled.', 'error');
+				return;
+			}
 			if (
 				window.confirm(
 					`Are you sure you want to delete "${event.title}"?`,
@@ -432,6 +444,10 @@ export default function EventDetails({ event }) {
 	};
 
 	const handleShare = () => {
+		if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
+			addToast?.('Your account is suspended. Action disabled.', 'error');
+			return;
+		}
 		const shareUrl = `${window.location.origin}/events/${event.id}`;
 		navigator.clipboard.writeText(shareUrl);
 		addToast('Event link copied to clipboard!', 'success');

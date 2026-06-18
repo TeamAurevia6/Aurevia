@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { UserPlus, ExternalLink, Users, Check, Clock } from "lucide-react";
 import api from "../../services/api";
 import { getCurrentUser } from "../../services/authService";
+import { toast } from "sonner";
 
 const ProfileCard = ({ profile }) => {
   const navigate = useNavigate();
@@ -49,6 +50,11 @@ const ProfileCard = ({ profile }) => {
 
   const handleSyncRequest = async (e) => {
     if (e && e.stopPropagation) e.stopPropagation();
+    const currentUser = getCurrentUser();
+    if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
+      toast.error('Your account is suspended. Action disabled.');
+      return;
+    }
     try {
       await api.post('/api/connections/request', { receiverId: profile.id });
       const key = getStatusKey();

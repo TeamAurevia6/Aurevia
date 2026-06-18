@@ -8,6 +8,7 @@ import { getAllUsers } from '../utils/selectors';
 import { initSocket, getSocket } from '../socket/socket';
 import { getCurrentUser, isAuthenticated } from '../services/authService';
 import api from '../services/api';
+import { toast } from 'sonner';
 
 export default function ChatPage() {
 	const [searchParams, setSearchParams] = useSearchParams();
@@ -20,6 +21,7 @@ export default function ChatPage() {
 	const [chatUsers, setChatUsers] = useState([]);
 	const [selectedChat, setSelectedChat] = useState(null);
 	const selectedChatRef = useRef(null);
+	const toastShownRef = useRef(false);
 
 	useEffect(() => {
 		selectedChatRef.current = selectedChat;
@@ -44,6 +46,12 @@ export default function ChatPage() {
 		if (!isAuthenticated() || !currentUser) {
 			navigate('/login');
 			return;
+		}
+		if (currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
+			if (!toastShownRef.current) {
+				toast.error('Your account is suspended. Action disabled.');
+				toastShownRef.current = true;
+			}
 		}
 
 		const updateChatUsers = () => {
@@ -309,6 +317,11 @@ export default function ChatPage() {
 
 	// Send a Message
 	const handleSendMessage = async (text, attachment) => {
+		const currentUser = getCurrentUser();
+		if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
+			toast.error('Your account is suspended. Action disabled.');
+			return;
+		}
 		if (!selectedChat || !currentUser) return;
 
 		const tempId = `temp-${Date.now()}`;

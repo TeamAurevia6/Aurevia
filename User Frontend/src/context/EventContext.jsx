@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useMemo, useCallback } from 'react';
 import  api  from '../services/api.js';
 import { isEventEnded } from '../lib/eventHelpers.js';
+import { getCurrentUser } from '../services/authService';
 
 const EventContext = createContext();
 
@@ -87,6 +88,11 @@ export function EventProvider({ children }) {
 
 	// Create a new event
 	const createEvent = useCallback(async (payload) => {
+		const currentUser = getCurrentUser();
+		if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
+			addToast('Your account is suspended. Action disabled.', 'error');
+			return { success: false };
+		}
 		setState((prev) => ({ ...prev, loading: true }));
 		try {
 			const res = await api.events.create(payload);
@@ -105,6 +111,11 @@ export function EventProvider({ children }) {
 
 	// Edit event details
 	const updateEvent = useCallback(async (id, payload) => {
+		const currentUser = getCurrentUser();
+		if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
+			addToast('Your account is suspended. Action disabled.', 'error');
+			return { success: false };
+		}
 		setState((prev) => ({ ...prev, loading: true }));
 		try {
 			const res = await api.events.update(id, payload);
@@ -127,6 +138,11 @@ export function EventProvider({ children }) {
 
 	// Go Live
 	const goLiveEvent = useCallback(async (id, meetingLink) => {
+		const currentUser = getCurrentUser();
+		if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
+			addToast('Your account is suspended. Action disabled.', 'error');
+			return { success: false };
+		}
 		setState((prev) => ({ ...prev, loading: true }));
 		try {
 			const res = await api.events.goLive(id, meetingLink);
@@ -149,6 +165,11 @@ export function EventProvider({ children }) {
 
 	// Post Event
 	const postEvent = useCallback(async (id, meetingLink) => {
+		const currentUser = getCurrentUser();
+		if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
+			addToast('Your account is suspended. Action disabled.', 'error');
+			return { success: false };
+		}
 		setState((prev) => ({ ...prev, loading: true }));
 		try {
 			const res = await api.events.postEvent(id, meetingLink);
@@ -193,6 +214,11 @@ export function EventProvider({ children }) {
 
 	// Delete event
 	const deleteEvent = useCallback(async (id) => {
+		const currentUser = getCurrentUser();
+		if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
+			addToast('Your account is suspended. Action disabled.', 'error');
+			return { success: false };
+		}
 		setState((prev) => ({ ...prev, loading: true }));
 		try {
 			const res = await api.events.delete(id);
@@ -212,6 +238,11 @@ export function EventProvider({ children }) {
 
 	// Register for event
 	const registerForEvent = useCallback(async (id) => {
+		const currentUser = getCurrentUser();
+		if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
+			addToast('Your account is suspended. Action disabled.', 'error');
+			return { success: false };
+		}
 		setState((prev) => ({ ...prev, loading: true }));
 		try {
 			const res = await api.events.register(id);

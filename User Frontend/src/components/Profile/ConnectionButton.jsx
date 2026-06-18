@@ -59,6 +59,10 @@ export default function ConnectionButton({ userId, currentUser, addToast, onStat
 	}, [showMenu]);
 
 	const handleSyncRequest = async () => {
+		if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
+			addToast?.('Your account is suspended. Action disabled.', 'error');
+			return;
+		}
 		try {
 			await api.post('/api/connections/request', { receiverId: userId });
 			localStorage.setItem(getStatusKey(), 'requested');
@@ -73,6 +77,10 @@ export default function ConnectionButton({ userId, currentUser, addToast, onStat
 	};
 
 	const handleUnsync = async () => {
+		if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
+			addToast?.('Your account is suspended. Action disabled.', 'error');
+			return;
+		}
 		try {
 			// Call mock response/unsync API
 			await api.post('/api/connections/respond', { senderId: userId, action: 'unsync' });

@@ -66,6 +66,7 @@ export default function EventForm({
 }) {
 	const navigate = useNavigate();
 	const { createEvent, updateEvent, loading, addToast } = useEvents();
+	const currentUser = getCurrentUser();
 
 	const isEditMode = !!event;
 
@@ -347,6 +348,11 @@ export default function EventForm({
 	// Submit
 	const handleSubmit = async (e) => {
 		e.preventDefault();
+		const currentUser = getCurrentUser();
+		if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
+			addToast('Your account is suspended. Action disabled.', 'error');
+			return;
+		}
 		if (!validateForm()) {
 			addToast("Please fix the validation errors in the form", "error");
 			return;
@@ -886,8 +892,11 @@ export default function EventForm({
 				</button>
 				<button
 					type="submit"
-					disabled={loading}
-					className="px-6 py-3 rounded-xl bg-linear-to-r from-cyan-500 to-indigo-500 hover:from-cyan-400 hover:to-indigo-400 text-slate-950 font-black text-xs transition-all hover:scale-[1.02] shadow-[0_4px_20px_rgba(6,182,212,0.25)] cursor-pointer"
+					className={`px-6 py-3 rounded-xl font-black text-xs transition-all shadow-[0_4px_20px_rgba(6,182,212,0.25)] cursor-pointer ${
+						(currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date())
+							? 'opacity-50 cursor-not-allowed bg-slate-200 text-slate-400'
+							: 'bg-linear-to-r from-cyan-500 to-indigo-500 hover:from-cyan-400 hover:to-indigo-400 hover:scale-[1.02]'
+					}`}
 				>
 					{loading
 						? 'Saving...'

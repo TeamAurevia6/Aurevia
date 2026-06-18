@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
 	Users,
 	GraduationCap,
@@ -17,7 +18,16 @@ import GrowthChart from '../components/dashboard/GrowthChart';
 import ActiveUserTable from '../components/dashboard/ActiveUserTable';
 
 export default function DashboardPage() {
-	const [activeTab, setActiveTab] = useState('dashboard');
+	const location = useLocation();
+	const [activeTab, setActiveTab] = useState(() => {
+		return location.state?.activeTab || 'dashboard';
+	});
+
+	useEffect(() => {
+		if (location.state?.activeTab) {
+			setActiveTab(location.state.activeTab);
+		}
+	}, [location.state]);
 	const [stats, setStats] = useState({
 		totalUsers: 0,
 		totalStudents: 0,

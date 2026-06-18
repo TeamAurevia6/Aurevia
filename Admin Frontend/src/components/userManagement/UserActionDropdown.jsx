@@ -1,0 +1,112 @@
+import { useState, useRef, useEffect } from 'react';
+import { useModeration } from '../../context/ModerationContext';
+import { MoreHorizontal, AlertTriangle, Clock, Ban, ShieldAlert, Trash2 } from 'lucide-react';
+
+export default function UserActionDropdown({ user }) {
+	const [isOpen, setIsOpen] = useState(false);
+	const dropdownRef = useRef(null);
+	const {
+		setSelectedUser,
+		handleWarning,
+		setIsSuspendOpen,
+		setIsBlockOpen,
+		setIsBanOpen,
+		setIsDeleteOpen,
+		setIsWarningOpen
+	} = useModeration();
+
+	const isSuspended = user.suspendedUntil && new Date(user.suspendedUntil) > new Date();
+	const isBlocked = user.blockedUntil && new Date(user.blockedUntil) > new Date();
+
+	// Close when clicking outside
+	useEffect(() => {
+		const handleOutsideClick = (event) => {
+			if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+				setIsOpen(false);
+			}
+		};
+		if (isOpen) {
+			document.addEventListener('mousedown', handleOutsideClick);
+		}
+		return () => {
+			document.removeEventListener('mousedown', handleOutsideClick);
+		};
+	}, [isOpen]);
+
+	const triggerAction = (actionFn) => {
+		setSelectedUser(user);
+		actionFn();
+		setIsOpen(false);
+	};
+
+	const triggerWarning = () => {
+		setSelectedUser(user);
+		setIsWarningOpen(true);
+		setIsOpen(false);
+	};
+
+	return (
+		<div className="relative" ref={dropdownRef}>
+			<button 
+				onClick={() => setIsOpen(!isOpen)}
+				className="p-1.5 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white transition-colors cursor-pointer"
+				aria-label="Actions"
+			>
+				<MoreHorizontal className="size-5" />
+			</button>
+
+			{isOpen && (
+				<div className="absolute right-0 mt-1 w-52 bg-slate-900 border border-white/10 rounded-2xl shadow-2xl py-1.5 z-40 animate-in fade-in slide-in-from-top-2 duration-200">
+					{/* Warning */}
+					<button 
+						onClick={triggerWarning}
+						className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-300 hover:text-amber-400 hover:bg-white/5 transition-colors cursor-pointer text-left"
+					>
+						<AlertTriangle className="size-4 shrink-0 text-amber-500" />
+						<span>Issue Warning</span>
+					</button>
+
+					{/* Suspend */}
+					<button 
+						disabled={isSuspended}
+						onClick={() => triggerAction(() => setIsSuspendOpen(true))}
+						className={`w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-300 hover:text-purple-400 hover:bg-white/5 transition-colors cursor-pointer text-left ${isSuspended ? 'opacity-50 cursor-not-allowed hover:text-slate-300 hover:bg-transparent' : ''}`}
+					>
+						<Clock className="size-4 shrink-0 text-purple-400" />
+						<span>Suspend Account</span>
+					</button>
+
+					{/* Block */}
+					<button 
+						disabled={isBlocked}
+						onClick={() => triggerAction(() => setIsBlockOpen(true))}
+						className={`w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-300 hover:text-orange-400 hover:bg-white/5 transition-colors cursor-pointer text-left ${isBlocked ? 'opacity-50 cursor-not-allowed hover:text-slate-300 hover:bg-transparent' : ''}`}
+					>
+						<Ban className="size-4 shrink-0 text-orange-400" />
+						<span>Temporarily Block</span>
+					</button>
+
+					{/* Ban / Unban */}
+					<button 
+						onClick={() => triggerAction(() => setIsBanOpen(true))}
+						className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-300 hover:text-red-400 hover:bg-white/5 transition-colors cursor-pointer text-left"
+					>
+						<ShieldAlert className="size-4 shrink-0 text-red-500" />
+						<span>{user.isBanned ? 'Lift Permanent Ban' : 'Permanently Ban'}</span>
+					</button>
+
+					<div className="border-t border-white/5 my-1" />
+
+					{/* Delete */}
+					<button 
+						onClick={() => triggerAction(() => setIsDeleteOpen(true))}
+						className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-red-500 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer text-left"
+					>
+						<Trash2 className="size-4 shrink-0 text-red-500" />
+						<span>Delete Account</span>
+					</button>
+				</div>
+			)}
+		</div>
+	);
+}

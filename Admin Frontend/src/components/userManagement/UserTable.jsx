@@ -1,0 +1,243 @@
+import { useModeration } from '../../context/ModerationContext';
+import UserActionDropdown from './UserActionDropdown';
+import { GraduationCap, Award, AlertTriangle, User, Search } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+
+export default function UserTable({ highlightedUserId }) {
+	const { filteredUsers, loading } = useModeration();
+	const rowRefs = useRef({});
+
+	useEffect(() => {
+		if (highlightedUserId && rowRefs.current[highlightedUserId]) {
+			// Scroll to highlighted row
+			rowRefs.current[highlightedUserId].scrollIntoView({
+				behavior: 'smooth',
+				block: 'center',
+			});
+		}
+	}, [highlightedUserId, filteredUsers]);
+
+	const getReportStyle = (count) => {
+		if (count === 0) return 'text-emerald-400 bg-emerald-500/5 border border-emerald-500/10';
+		if (count <= 3) return 'text-amber-400 bg-amber-500/5 border border-amber-500/10';
+		return 'text-red-400 bg-red-500/5 border border-red-500/10';
+	};
+
+	const getUserStatusInfo = (user) => {
+		if (user.isDeleted) {
+			return { label: 'Deleted', style: 'bg-red-500/10 text-red-500 border border-red-500/25' };
+		}
+		if (user.isBanned) {
+			return { label: 'Banned', style: 'bg-red-600/10 text-red-400 border border-red-500/20' };
+		}
+		if (user.blockedUntil && new Date(user.blockedUntil) > new Date()) {
+			return { label: 'Blocked', style: 'bg-orange-500/10 text-orange-400 border border-orange-500/20' };
+		}
+		if (user.suspendedUntil && new Date(user.suspendedUntil) > new Date()) {
+			return { label: 'Suspended', style: 'bg-purple-500/10 text-purple-400 border border-purple-500/20' };
+		}
+		if (user.warningCount > 0) {
+			return { label: `Warning (${user.warningCount})`, style: 'bg-amber-500/10 text-amber-400 border border-amber-500/20' };
+		}
+		return { label: 'Normal', style: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' };
+	};
+
+	if (loading && filteredUsers.length === 0) {
+		return (
+			<div className="space-y-4">
+				{Array.from({ length: 5 }).map((_, i) => (
+					<div 
+						key={i}
+						className="h-16 w-full rounded-2xl border border-white/5 bg-white/5 animate-pulse" 
+					/>
+				))}
+			</div>
+		);
+	}
+
+	if (filteredUsers.length === 0) {
+		return (
+			<div className="flex flex-col items-center justify-center p-12 text-center rounded-3xl border border-white/10 bg-white/5 backdrop-blur-md">
+				<div className="flex items-center justify-center size-14 rounded-2xl bg-white/5 border border-white/10 text-slate-400 mb-4">
+					<Search className="size-6" />
+				</div>
+				<h3 className="text-base font-bold text-white mb-1">No matching users</h3>
+				<p className="text-xs text-slate-400 max-w-xs leading-relaxed">
+					Adjust your search parameters or filter options to locate users.
+				</p>
+			</div>
+		);
+	}
+
+	return (
+		<div className="space-y-4">
+			{/* Desktop and Tablet: Grid Table Layout */}
+			<div className="hidden sm:block overflow-x-auto border border-white/5 rounded-2xl bg-[#0f172a]/30">
+				<table className="w-full text-left border-collapse text-xs md:text-sm">
+					<thead>
+						<tr className="border-b border-white/10 bg-white/5 text-slate-300 font-bold select-none">
+							<th className="px-6 py-4">Avatar & Name</th>
+							<th className="px-6 py-4">Role</th>
+							<th className="px-6 py-4">Department</th>
+							<th className="px-6 py-4">Batch</th>
+							<th className="px-6 py-4">Reports</th>
+							<th className="px-6 py-4">Status</th>
+							<th className="px-6 py-4 text-right">Actions</th>
+						</tr>
+					</thead>
+					<tbody className="divide-y divide-white/5 text-slate-300">
+						{filteredUsers.map((user) => {
+							const statusInfo = getUserStatusInfo(user);
+							const isHighlighted = highlightedUserId && highlightedUserId.toString() === user.id.toString();
+
+							return (
+								<tr 
+									key={user.id} 
+									ref={el => rowRefs.current[user.id] = el}
+									className={`transition-all duration-300 ${
+										isHighlighted 
+											? 'bg-purple-500/10 border-l-4 border-l-purple-500 shadow-[0_0_20px_rgba(168,85,247,0.1)]' 
+											: 'hover:bg-white/5'
+									}`}
+								>
+									{/* Avatar + Name */}
+									<td className="px-6 py-4">
+										<div className="flex items-center gap-3">
+											{user.avatar ? (
+												<img 
+													src={user.avatar} 
+													alt={user.name} 
+													className="size-9 rounded-full object-cover border border-white/10"
+												/>
+											) : (
+												<div className="size-9 rounded-full bg-linear-to-tr from-purple-500/30 to-indigo-500/30 flex items-center justify-center font-bold text-white text-xs border border-white/10">
+													{user.name.split(' ').map(n => n[0]).join('')}
+												</div>
+											)}
+											<div>
+												<p className="font-semibold text-white">{user.name}</p>
+												<p className="text-[11px] text-slate-400">{user.email}</p>
+											</div>
+										</div>
+									</td>
+
+									{/* Role */}
+									<td className="px-6 py-4">
+										<span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[10px] font-bold tracking-wider uppercase border ${
+											user.role === 'student'
+												? 'bg-blue-500/10 text-blue-400 border-blue-500/20'
+												: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20'
+										}`}>
+											{user.role === 'student' ? <GraduationCap className="size-3.5" /> : <Award className="size-3.5" />}
+											<span>{user.role}</span>
+										</span>
+									</td>
+
+									{/* Department */}
+									<td className="px-6 py-4 text-slate-300 font-medium">{user.department || 'N/A'}</td>
+
+									{/* Batch */}
+									<td className="px-6 py-4 font-mono text-xs">{user.batch || 'N/A'}</td>
+
+									{/* Report Count */}
+									<td className="px-6 py-4">
+										<span className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[10px] font-bold ${getReportStyle(user.reportCount || 0)}`}>
+											{user.reportCount || 0}
+										</span>
+									</td>
+
+									{/* Moderation Status */}
+									<td className="px-6 py-4">
+										<span className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold ${statusInfo.style}`}>
+											{statusInfo.label}
+										</span>
+									</td>
+
+									{/* Actions */}
+									<td className="px-6 py-4 text-right">
+										<UserActionDropdown user={user} />
+									</td>
+								</tr>
+							);
+						})}
+					</tbody>
+				</table>
+			</div>
+
+			{/* Mobile: Stacked User Cards Layout */}
+			<div className="sm:hidden space-y-4">
+				{filteredUsers.map((user) => {
+					const statusInfo = getUserStatusInfo(user);
+					const isHighlighted = highlightedUserId && highlightedUserId.toString() === user.id.toString();
+
+					return (
+						<div 
+							key={user.id}
+							ref={el => rowRefs.current[user.id] = el}
+							className={`p-4 rounded-2xl border transition-all duration-300 flex flex-col gap-3 relative ${
+								isHighlighted
+									? 'bg-purple-500/10 border-purple-500/40 shadow-[0_0_20px_rgba(168,85,247,0.15)]'
+									: 'bg-[#0f172a]/40 border-white/10 hover:border-white/25'
+							}`}
+						>
+							<div className="flex items-start justify-between">
+								<div className="flex items-center gap-3">
+									{user.avatar ? (
+										<img 
+											src={user.avatar} 
+											alt={user.name} 
+											className="size-10 rounded-full object-cover border border-white/10"
+										/>
+									) : (
+										<div className="size-10 rounded-full bg-linear-to-tr from-purple-500/30 to-indigo-500/30 flex items-center justify-center font-bold text-white text-sm border border-white/10">
+											{user.name.split(' ').map(n => n[0]).join('')}
+										</div>
+									)}
+									<div>
+										<p className="font-semibold text-white text-sm">{user.name}</p>
+										<p className="text-xs text-slate-400">{user.email}</p>
+									</div>
+								</div>
+
+								{/* Action Dropdown on right */}
+								<UserActionDropdown user={user} />
+							</div>
+
+							<div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/5">
+								{/* Role badge */}
+								<span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase border ${
+									user.role === 'student'
+										? 'bg-blue-500/10 text-blue-400 border-blue-500/20'
+										: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20'
+								}`}>
+									{user.role === 'student' ? <GraduationCap className="size-3" /> : <Award className="size-3" />}
+									<span>{user.role}</span>
+								</span>
+
+								{/* Department */}
+								<span className="text-[10px] text-slate-400 px-2 py-0.5 rounded-md bg-white/5 border border-white/5">
+									{user.department || 'N/A'}
+								</span>
+
+								{/* Batch */}
+								<span className="text-[10px] font-mono text-slate-400 px-2 py-0.5 rounded-md bg-white/5 border border-white/5">
+									{user.batch || 'N/A'}
+								</span>
+
+								{/* Reports */}
+								<span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${getReportStyle(user.reportCount || 0)}`}>
+									{user.reportCount || 0} Reports
+								</span>
+
+								{/* Status */}
+								<span className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold ${statusInfo.style}`}>
+									{statusInfo.label}
+								</span>
+							</div>
+						</div>
+					);
+				})}
+			</div>
+		</div>
+	);
+}

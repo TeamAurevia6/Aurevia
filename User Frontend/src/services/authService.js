@@ -1,5 +1,21 @@
 import { users } from '../data/users';
 
+const getCookie = (name) => {
+	const value = `; ${document.cookie}`;
+	const parts = value.split(`; ${name}=`);
+	if (parts.length === 2) return decodeURIComponent(parts.pop().split(';').shift());
+	return null;
+};
+
+const getSharedModeration = () => {
+	try {
+		const raw = getCookie('aurevia_moderation_sync');
+		return raw ? JSON.parse(raw) : {};
+	} catch (e) {
+		return {};
+	}
+};
+
 export const getToken = () => {
 	ensureUsersSeeded();
 	const isDemo =
@@ -30,6 +46,7 @@ export const logout = () => {
 
 export const ensureUsersSeeded = () => {
 	let stored = sessionStorage.getItem('alumni_student_users');
+	let cachedUsers = [];
 	if (!stored) {
 		const combined = users.map((mu) => {
 			// Set correct passwords for the specific credentials mentioned in the mock database
@@ -56,8 +73,13 @@ export const ensureUsersSeeded = () => {
 			};
 		});
 		sessionStorage.setItem('alumni_student_users', JSON.stringify(combined));
+		cachedUsers = combined;
 	} else {
-		let cachedUsers = JSON.parse(stored);
+		try {
+			cachedUsers = JSON.parse(stored);
+		} catch (_e) {
+			cachedUsers = [];
+		}
 		let modified = false;
 		users.forEach((mu) => {
 			if (!cachedUsers.some((u) => u.id.toString() === mu.id.toString() || u.email === mu.email)) {
@@ -88,6 +110,40 @@ export const ensureUsersSeeded = () => {
 		if (modified) {
 			sessionStorage.setItem('alumni_student_users', JSON.stringify(cachedUsers));
 		}
+	}
+
+	// Merge cookie-synced uploaded users
+	try {
+		const uploadedRaw = getCookie('aurevia_uploaded_users_sync');
+		if (uploadedRaw) {
+			const uploadedUsers = JSON.parse(uploadedRaw);
+			let modifiedCookie = false;
+			uploadedUsers.forEach((uu) => {
+				if (!cachedUsers.some((u) => u.id.toString() === uu.id.toString() || u.email.toLowerCase() === uu.email.toLowerCase())) {
+					cachedUsers.push({
+						id: uu.id,
+						name: uu.name,
+						role: uu.role.charAt(0).toUpperCase() + uu.role.slice(1),
+						email: uu.email,
+						password: uu.password || 'password123',
+						uniqueId: uu.uniqueId,
+						status: 'offline',
+						warningCount: 0,
+						suspendedUntil: null,
+						blockedUntil: null,
+						isBanned: false,
+						reportCount: 0,
+						batch: uu.batch,
+					});
+					modifiedCookie = true;
+				}
+			});
+			if (modifiedCookie) {
+				sessionStorage.setItem('alumni_student_users', JSON.stringify(cachedUsers));
+			}
+		}
+	} catch (e) {
+		console.error("Failed to parse uploaded users sync in authService:", e);
 	}
 };
 
@@ -211,71 +267,53 @@ export const login = async (identifier, password) => {
 	if (response.data.token) {
 		const user = response.data.user;
 
-		// Look up user status in the shared db
-		const dbUsers = JSON.parse(
-			sessionStorage.getItem('alumni_student_users') || '[]',
-		);
-		const dbUser = dbUsers.find((u) => u.id === user.id);
+		// Sync with shared moderation cookie
+		const sharedMod = getSharedModeration();
+		const userMod = sharedMod[user.id.toString()];
+		
+		const mergedUser = {
+			warningCount: 0,
+			suspendedUntil: null,
+			blockedUntil: null,
+			isBanned: false,
+			isDeleted: false,
+			...user,
+			...userMod
+		};
 
-		if (dbUser) {
-			const now = new Date();
-			let changed = false;
-			if (
-				dbUser.suspendedUntil &&
-				new Date(dbUser.suspendedUntil) <= now
-			) {
-				dbUser.suspendedUntil = null;
-				changed = true;
-			}
-			if (dbUser.blockedUntil && new Date(dbUser.blockedUntil) <= now) {
-				dbUser.blockedUntil = null;
-				changed = true;
-			}
-			if (changed) {
-				const updatedUsers = dbUsers.map((u) =>
-					u.id === dbUser.id ? dbUser : u,
-				);
-				sessionStorage.setItem(
-					'alumni_student_users',
-					JSON.stringify(updatedUsers),
-				);
-			}
+		if (mergedUser.isDeleted) {
+			throw {
+				response: {
+					data: {
+						message: 'Your account no longer exists. Please contact support if this is a mistake.'
+					}
+				}
+			};
+		}
 
-			if (dbUser.isBanned) {
-				throw {
-					response: {
-						data: {
-							message:
-								'You are permanently banned from the platform due to repeated violations of platform policies.',
-						},
-					},
-				};
-			}
+		if (mergedUser.isBanned) {
+			throw {
+				response: {
+					data: {
+						message: 'You are permanently banned from Aurevia.'
+					}
+				}
+			};
+		}
 
-			if (dbUser.blockedUntil && new Date(dbUser.blockedUntil) > now) {
-				const dateStr = new Date(
-					dbUser.blockedUntil,
-				).toLocaleDateString();
-				throw {
-					response: {
-						data: {
-							message: `You can't login. You are temporarily blocked. You can access your account after ${dateStr}.`,
-						},
-					},
-				};
-			}
-
-			// Update user session with dynamic moderation status
-			user.warningCount = dbUser.warningCount || 0;
-			user.suspendedUntil = dbUser.suspendedUntil;
-			user.blockedUntil = dbUser.blockedUntil;
-			user.isBanned = dbUser.isBanned;
+		if (mergedUser.blockedUntil && new Date(mergedUser.blockedUntil) > new Date()) {
+			const dateStr = new Date(mergedUser.blockedUntil).toLocaleDateString();
+			throw {
+				response: {
+					data: {
+						message: `You are temporarily blocked. You can access your account after ${dateStr}.`
+					}
+				}
+			};
 		}
 
 		sessionStorage.setItem('token', response.data.token);
-		sessionStorage.setItem('user', JSON.stringify(user));
-		sessionStorage.setItem('token', response.data.token);
-		sessionStorage.setItem('user', JSON.stringify(user));
+		sessionStorage.setItem('user', JSON.stringify(mergedUser));
 	}
 	return response.data;
 };
@@ -288,7 +326,16 @@ export const getCurrentUser = () => {
 	const userStr = isDemo
 		? sessionStorage.getItem('demo_user')
 		: sessionStorage.getItem('user');
-	return userStr ? JSON.parse(userStr) : null;
+	if (!userStr) return null;
+	const user = JSON.parse(userStr);
+
+	// Sync with shared moderation cookie
+	const sharedMod = getSharedModeration();
+	const userMod = sharedMod[user.id.toString()];
+	if (userMod) {
+		return { ...user, ...userMod };
+	}
+	return user;
 };
 
 export const updateCurrentUser = (updates) => {

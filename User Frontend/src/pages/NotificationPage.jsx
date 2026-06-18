@@ -145,6 +145,11 @@ export default function NotificationPage() {
 	// ── Accept sync request ────────────────────────────────────────
 	const handleAcceptSync = useCallback(
 		async (requestId) => {
+			const currentUser = getCurrentUser();
+			if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
+				addToast('Your account is suspended. Action disabled.', 'error');
+				return;
+			}
 			// Optimistic update: mark the notification as handled
 			setNotifications((prev) =>
 				prev.map((n) =>
@@ -179,6 +184,11 @@ export default function NotificationPage() {
 	// ── Reject sync request ────────────────────────────────────────
 	const handleRejectSync = useCallback(
 		async (requestId) => {
+			const currentUser = getCurrentUser();
+			if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
+				addToast('Your account is suspended. Action disabled.', 'error');
+				return;
+			}
 			// Optimistic update
 			setNotifications((prev) =>
 				prev.map((n) =>

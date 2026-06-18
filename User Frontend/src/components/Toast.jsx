@@ -1,5 +1,6 @@
 import { X, CheckCircle, AlertCircle, Info } from 'lucide-react';
 import { useEvents } from '../context/EventContext';
+import { getCurrentUser } from '../services/authService';
 
 const iconMap = {
 	success: CheckCircle,
@@ -18,8 +19,12 @@ export default function Toast() {
 
 	if (!toasts || toasts.length === 0) return null;
 
+	const user = getCurrentUser();
+	const isSuspended = user && user.suspendedUntil && new Date(user.suspendedUntil) > new Date();
+	const positionClass = isSuspended ? "fixed top-6 right-6" : "fixed bottom-6 right-6";
+
 	return (
-		<div className="fixed bottom-6 right-6 z-[9999] flex flex-col gap-3 pointer-events-none">
+		<div className={`${positionClass} z-[9999] flex flex-col gap-3 pointer-events-none`}>
 			{toasts.map((toast) => {
 				const Icon = iconMap[toast.type] || CheckCircle;
 				return (

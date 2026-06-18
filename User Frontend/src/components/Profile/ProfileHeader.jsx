@@ -15,6 +15,11 @@ export default function ProfileHeader({
 	const [copied, setCopied] = useState(false);
 
 	const handleShare = () => {
+		const isSuspended = currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date();
+		if (isSuspended) {
+			addToast?.('Your account is suspended. Action disabled.', 'error');
+			return;
+		}
 		navigator.clipboard.writeText(window.location.href);
 		setCopied(true);
 		setTimeout(() => setCopied(false), 2000);
