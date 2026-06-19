@@ -3,12 +3,23 @@ import { useNavigate } from 'react-router-dom';
 import { UserPlus, Clock, MessageSquare, MoreHorizontal, UserMinus, ShieldAlert, Ban } from 'lucide-react';
 import api from '../../services/api';
 import { getUserById } from '../../utils/selectors';
+import ReportReasonModal from '../shared/ReportReasonModal';
 
 export default function ConnectionButton({ userId, currentUser, addToast, onStatusChange }) {
 	const navigate = useNavigate();
 	const [status, setStatus] = useState('none'); // 'none' | 'requested' | 'connected'
 	const [showMenu, setShowMenu] = useState(false);
+	const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 	const menuRef = useRef(null);
+
+	const handleReportSubmit = async (reason) => {
+		try {
+			await api.post(`/api/users/${userId}/report`, { reason });
+			addToast?.('User reported successfully', 'info');
+		} catch (err) {
+			addToast?.('Failed to report user', 'error');
+		}
+	};
 
 	const getStatusKey = () => `aurevia_conn_${currentUser?.id}_${userId}`;
 
@@ -97,7 +108,7 @@ export default function ConnectionButton({ userId, currentUser, addToast, onStat
 	};
 
 	const handleReport = () => {
-		addToast?.('User reported successfully', 'info');
+		setIsReportModalOpen(true);
 		setShowMenu(false);
 	};
 
@@ -165,49 +176,57 @@ export default function ConnectionButton({ userId, currentUser, addToast, onStat
 
 	if (status === 'connected') {
 		return (
-			<div className="flex items-center gap-2 relative" ref={menuRef}>
-				<button
-					onClick={() => navigate(`/chat?userId=${userId}`)}
-					className="flex items-center gap-2 px-5 py-2.5 bg-linear-to-r from-cyan-500 to-blue-600 hover:shadow-md hover:brightness-105 text-white text-sm font-semibold rounded-xl transition-all duration-200 cursor-pointer active:scale-95 shadow-xs"
-				>
-					<MessageSquare className="size-4" />
-					<span>Message</span>
-				</button>
-				
-				<button
-					onClick={() => setShowMenu(!showMenu)}
-					className="p-2.5 rounded-xl border border-gray-200 bg-white text-gray-500 hover:bg-gray-50 hover:text-gray-700 transition-all cursor-pointer active:scale-95 shadow-2xs"
-					aria-label="Connection options"
-				>
-					<MoreHorizontal className="size-4.5" />
-				</button>
+			<>
+				<div className="flex items-center gap-2 relative" ref={menuRef}>
+					<button
+						onClick={() => navigate(`/chat?userId=${userId}`)}
+						className="flex items-center gap-2 px-5 py-2.5 bg-linear-to-r from-cyan-500 to-blue-600 hover:shadow-md hover:brightness-105 text-white text-sm font-semibold rounded-xl transition-all duration-200 cursor-pointer active:scale-95 shadow-xs"
+					>
+						<MessageSquare className="size-4" />
+						<span>Message</span>
+					</button>
+					
+					<button
+						onClick={() => setShowMenu(!showMenu)}
+						className="p-2.5 rounded-xl border border-gray-200 bg-white text-gray-500 hover:bg-gray-50 hover:text-gray-700 transition-all cursor-pointer active:scale-95 shadow-2xs"
+						aria-label="Connection options"
+					>
+						<MoreHorizontal className="size-4.5" />
+					</button>
 
-				{showMenu && (
-					<div className="absolute right-0 top-full mt-2 w-44 bg-white rounded-xl shadow-lg border border-gray-100 py-1.5 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
-						<button
-							onClick={handleUnsync}
-							className="w-full flex items-center gap-2.5 px-4 py-2 text-xs text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer text-left font-medium"
-						>
-							<UserMinus className="size-4 text-gray-400" />
-							<span>Unsync</span>
-						</button>
-						<button
-							onClick={handleReport}
-							className="w-full flex items-center gap-2.5 px-4 py-2 text-xs text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer text-left font-medium"
-						>
-							<ShieldAlert className="size-4 text-gray-400" />
-							<span>Report</span>
-						</button>
-						<button
-							onClick={handleBlock}
-							className="w-full flex items-center gap-2.5 px-4 py-2 text-xs text-red-500 hover:bg-red-50 transition-colors cursor-pointer text-left font-medium border-t border-gray-50"
-						>
-							<Ban className="size-4 text-red-400" />
-							<span>Block</span>
-						</button>
-					</div>
-				)}
-			</div>
+					{showMenu && (
+						<div className="absolute right-0 top-full mt-2 w-44 bg-white rounded-xl shadow-lg border border-gray-100 py-1.5 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+							<button
+								onClick={handleUnsync}
+								className="w-full flex items-center gap-2.5 px-4 py-2 text-xs text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer text-left font-medium"
+							>
+								<UserMinus className="size-4 text-gray-400" />
+								<span>Unsync</span>
+							</button>
+							<button
+								onClick={handleReport}
+								className="w-full flex items-center gap-2.5 px-4 py-2 text-xs text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer text-left font-medium"
+							>
+								<ShieldAlert className="size-4 text-gray-400" />
+								<span>Report</span>
+							</button>
+							<button
+								onClick={handleBlock}
+								className="w-full flex items-center gap-2.5 px-4 py-2 text-xs text-red-500 hover:bg-red-50 transition-colors cursor-pointer text-left font-medium border-t border-gray-50"
+							>
+								<Ban className="size-4 text-red-400" />
+								<span>Block</span>
+							</button>
+						</div>
+					)}
+				</div>
+				<ReportReasonModal 
+					isOpen={isReportModalOpen}
+					onClose={() => setIsReportModalOpen(false)}
+					onSubmit={handleReportSubmit}
+					title="Report Profile"
+				/>
+			</>
 		);
 	}
 

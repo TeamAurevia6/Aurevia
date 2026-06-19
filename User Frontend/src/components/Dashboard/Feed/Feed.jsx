@@ -35,6 +35,11 @@ export default function Feed({ currentUser, addToast }) {
 		};
 
 		fetchPosts();
+
+		window.addEventListener('aurevia_posts_change', fetchPosts);
+		return () => {
+			window.removeEventListener('aurevia_posts_change', fetchPosts);
+		};
 	}, []);
 
 	const handleSync = async (userId) => {

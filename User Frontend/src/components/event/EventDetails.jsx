@@ -144,7 +144,6 @@ export default function EventDetails({ event }) {
 		addToast,
 		loading,
 		postEvent,
-		simulateApprove,
 		deleteEvent,
 		goLiveEvent,
 	} = useEvents();
@@ -278,13 +277,6 @@ export default function EventDetails({ event }) {
 					>
 						<Share2 size={15} />
 						Share Event (Pending)
-					</button>
-					<button
-						onClick={() => simulateApprove(event.id)}
-						className="w-full py-3 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-700 font-black text-xs uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-1.5"
-					>
-						<Sparkles size={14} />
-						Simulate Admin Approval
 					</button>
 				</div>
 			);

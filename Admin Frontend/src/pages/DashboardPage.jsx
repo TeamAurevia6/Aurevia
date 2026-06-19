@@ -10,12 +10,43 @@ import {
 	ShieldCheck,
 	Clock,
 	AlertTriangle,
+	Check,
+	X as XIcon,
 } from 'lucide-react';
 import api from '../services/api';
+import { toast } from 'sonner';
 import Sidebar from '../components/layout/Sidebar';
 import StatsCard from '../components/dashboard/StatsCard';
 import GrowthChart from '../components/dashboard/GrowthChart';
 import ActiveUserTable from '../components/dashboard/ActiveUserTable';
+
+const getCookie = (name) => {
+	const value = `; ${document.cookie}`;
+	const parts = value.split(`; ${name}=`);
+	if (parts.length === 2) return decodeURIComponent(parts.pop().split(';').shift());
+	return null;
+};
+
+const setCookie = (name, value) => {
+	document.cookie = `${name}=${encodeURIComponent(JSON.stringify(value))}; path=/; max-age=31536000`;
+};
+
+const addUserNotificationSync = (userId, notification) => {
+	try {
+		const raw = getCookie('aurevia_user_notifications_sync');
+		const list = raw ? JSON.parse(raw) : [];
+		list.push({
+			id: `un_sync_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+			userId,
+			...notification,
+			createdAt: new Date().toISOString(),
+			isRead: false
+		});
+		setCookie('aurevia_user_notifications_sync', list);
+	} catch (e) {
+		console.error("Failed to sync user notification:", e);
+	}
+};
 
 export default function DashboardPage() {
 	const location = useLocation();
@@ -36,6 +67,151 @@ export default function DashboardPage() {
 	});
 	const [adminUser, setAdminUser] = useState(null);
 	const [loading, setLoading] = useState(true);
+
+	// Pending events approval moderation state
+	const [pendingEvents, setPendingEvents] = useState([]);
+	const [eventsLoading, setEventsLoading] = useState(true);
+
+	const loadPendingEvents = () => {
+		try {
+			const raw = getCookie('aurevia_events_sync');
+			if (raw) {
+				const all = JSON.parse(raw);
+				setPendingEvents(all.filter(e => e.status === 'pending'));
+			} else {
+				// Render default mock pending event
+				setPendingEvents([
+					{
+						id: 'evt-999',
+						title: 'AI Research & Career Panel 2026',
+						creatorName: 'Dr. Sarah Chen',
+						creatorId: 'u_alumni_1',
+						date: new Date(Date.now() + 5 * 86400000).toISOString().split('T')[0],
+						time: '4:00 PM – 6:00 PM',
+						bannerImage: 'https://images.unsplash.com/photo-1591453089816-0fbb971b454c?w=600&h=300&fit=crop',
+						about: 'Join our panel of experts to discuss future careers in Artificial Intelligence and Machine Learning research.',
+						mode: 'Online',
+						meetingLink: 'https://meet.google.com/abc-defg-hij',
+						capacity: 150,
+						status: 'pending'
+					}
+				]);
+			}
+		} catch (e) {
+			console.error(e);
+		} finally {
+			setEventsLoading(false);
+		}
+	};
+
+	useEffect(() => {
+		if (activeTab === 'events') {
+			loadPendingEvents();
+		}
+	}, [activeTab]);
+
+	const handleApproveEvent = (eventId) => {
+		try {
+			const raw = getCookie('aurevia_events_sync');
+			let all = raw ? JSON.parse(raw) : [];
+			if (all.length === 0) {
+				all = [
+					{
+						id: 'evt-999',
+						title: 'AI Research & Career Panel 2026',
+						creatorName: 'Dr. Sarah Chen',
+						creatorId: 'u_alumni_1',
+						date: new Date(Date.now() + 5 * 86400000).toISOString().split('T')[0],
+						time: '4:00 PM – 6:00 PM',
+						bannerImage: 'https://images.unsplash.com/photo-1591453089816-0fbb971b454c?w=600&h=300&fit=crop',
+						about: 'Join our panel of experts to discuss future careers in Artificial Intelligence and Machine Learning research.',
+						mode: 'Online',
+						meetingLink: 'https://meet.google.com/abc-defg-hij',
+						capacity: 150,
+						status: 'pending'
+					}
+				];
+			}
+			
+			all = all.map(e => {
+				if (e.id === eventId) {
+					return { ...e, status: 'approved', isPosted: true };
+				}
+				return e;
+			});
+			setCookie('aurevia_events_sync', all);
+			
+			// Sync creator notification
+			const approvedEvent = all.find(e => e.id === eventId);
+			if (approvedEvent && approvedEvent.creatorId) {
+				addUserNotificationSync(approvedEvent.creatorId, {
+					type: 'eventApproved',
+					message: `Your event "${approvedEvent.title}" has been approved by the Admin.`,
+					relatedId: approvedEvent.id,
+					senderId: 'admin'
+				});
+			}
+
+			// Sync notifications cookie
+			const notifRaw = getCookie('aurevia_admin_notifications_sync');
+			if (notifRaw) {
+				let notifs = JSON.parse(notifRaw);
+				notifs = notifs.map(n => {
+					if (n.type === 'eventApproval' && n.eventData?.id === eventId) {
+						return { ...n, isRead: true };
+					}
+					return n;
+				});
+				setCookie('aurevia_admin_notifications_sync', notifs);
+			}
+
+			// Sync notifications localStorage
+			const storedNotifs = localStorage.getItem('aurevia_admin_notifications');
+			if (storedNotifs) {
+				let parsed = JSON.parse(storedNotifs);
+				parsed = parsed.map(n => {
+					if (n.type === 'eventApproval' && n.eventData?.id === eventId) {
+						return { ...n, isRead: true };
+					}
+					return n;
+				});
+				localStorage.setItem('aurevia_admin_notifications', JSON.stringify(parsed));
+			}
+
+			window.dispatchEvent(new Event('aurevia_admin_notifications_change'));
+			toast.success('Event approved successfully! It is now active on the student feed.');
+			loadPendingEvents();
+		} catch (e) {
+			console.error(e);
+			toast.error('Failed to approve event.');
+		}
+	};
+
+	const handleRejectEvent = (eventId) => {
+		try {
+			const raw = getCookie('aurevia_events_sync');
+			let all = raw ? JSON.parse(raw) : [];
+			const rejectedEvent = all.find(e => e.id === eventId);
+			all = all.filter(e => e.id !== eventId);
+			setCookie('aurevia_events_sync', all);
+
+			// Sync creator notification
+			if (rejectedEvent && rejectedEvent.creatorId) {
+				addUserNotificationSync(rejectedEvent.creatorId, {
+					type: 'eventRejected',
+					message: `Your event "${rejectedEvent.title}" has been rejected by the Admin.`,
+					relatedId: rejectedEvent.id,
+					senderId: 'admin'
+				});
+			}
+
+			toast.success('Event proposal rejected.');
+			loadPendingEvents();
+		} catch (e) {
+			console.error(e);
+			toast.error('Failed to reject event.');
+		}
+	};
 
 	// Load admin user and fetch statistics
 	useEffect(() => {
@@ -167,20 +343,67 @@ export default function DashboardPage() {
 
 			case 'events':
 				return (
-					<div className="p-8 rounded-3xl border border-white/10 bg-white/5 backdrop-blur-md shadow-2xl">
-						<div className="max-w-md mx-auto text-center py-12">
-							<div className="flex items-center justify-center size-16 rounded-3xl bg-purple-500/10 border border-purple-500/20 text-purple-400 mx-auto mb-6">
-								<CalendarCheck className="size-8" />
+					<div className="p-6 rounded-3xl border border-white/10 bg-white/5 backdrop-blur-xl shadow-2xl space-y-6 select-none">
+						<div className="flex items-center justify-between pb-4 border-b border-white/10">
+							<div>
+								<h3 className="text-lg font-bold text-white">Event Approval System</h3>
+								<p className="text-xs text-slate-400">Review and moderate college events proposed by students or alumni.</p>
 							</div>
-							<h3 className="text-xl font-bold text-white mb-2">Event Approval System</h3>
-							<p className="text-sm text-slate-400 mb-6 leading-relaxed">
-								Review job fairs, alumni talks, panels, and networking events before they are visible in the student feed.
-							</p>
-							<div className="p-4 rounded-2xl bg-amber-500/15 border border-amber-500/25 text-amber-300 text-xs flex items-center gap-2 justify-center">
-								<AlertTriangle className="size-4 shrink-0" />
-								<span className="font-semibold">Module architecture ready. Backend endpoints pending.</span>
-							</div>
+							<span className="text-[10px] font-bold text-slate-300 bg-white/5 border border-white/5 px-2.5 py-1 rounded-xl">
+								{pendingEvents.length} Pending
+							</span>
 						</div>
+
+						{eventsLoading ? (
+							<div className="space-y-4">
+								{[1, 2].map(i => (
+									<div key={i} className="h-20 bg-white/5 border border-white/5 rounded-2xl animate-pulse" />
+								))}
+							</div>
+						) : pendingEvents.length === 0 ? (
+							<div className="flex flex-col items-center justify-center text-center py-16">
+								<div className="w-14 h-14 rounded-full bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 mb-4 shadow-[0_0_15px_rgba(168,85,247,0.1)]">
+									<CalendarCheck className="size-7" />
+								</div>
+								<h4 className="text-sm font-bold text-white">All events approved</h4>
+								<p className="text-xs text-slate-400 mt-1 max-w-xs leading-relaxed">
+									There are no pending events awaiting moderation.
+								</p>
+							</div>
+						) : (
+							<div className="space-y-4 max-h-[500px] overflow-y-auto pr-1">
+								{pendingEvents.map((event) => (
+									<div key={event.id} className="flex flex-col md:flex-row gap-4 p-4 rounded-2xl border border-white/5 bg-[#0f172a]/30 justify-between items-start md:items-center">
+										<div className="flex gap-4 items-center">
+											{event.bannerImage && (
+												<img src={event.bannerImage} alt={event.title} className="size-16 rounded-xl object-cover border border-white/10 shrink-0" />
+											)}
+											<div>
+												<h4 className="text-xs font-bold text-white">{event.title}</h4>
+												<p className="text-[10.5px] text-slate-400 mt-1">Proposed by <span className="font-semibold text-purple-400">{event.creatorName}</span></p>
+												<p className="text-[9.5px] text-slate-500 font-mono mt-1">{event.date} | {event.time}</p>
+											</div>
+										</div>
+										<div className="flex items-center gap-2.5 self-end md:self-auto">
+											<button
+												onClick={() => handleApproveEvent(event.id)}
+												className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[10.5px] font-bold shadow-md cursor-pointer transition-all"
+											>
+												<Check className="size-3.5" />
+												<span>Approve</span>
+											</button>
+											<button
+												onClick={() => handleRejectEvent(event.id)}
+												className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[10.5px] font-bold shadow-md cursor-pointer transition-all"
+											>
+												<XIcon className="size-3.5" />
+												<span>Reject</span>
+											</button>
+										</div>
+									</div>
+								))}
+							</div>
+						)}
 					</div>
 				);
 

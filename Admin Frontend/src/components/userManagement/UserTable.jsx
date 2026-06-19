@@ -42,7 +42,11 @@ export default function UserTable({ highlightedUserId }) {
 		return { label: 'Normal', style: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' };
 	};
 
-	if (loading && filteredUsers.length === 0) {
+	const displayUsers = highlightedUserId
+		? filteredUsers.filter(u => u.id.toString() === highlightedUserId.toString())
+		: filteredUsers;
+
+	if (loading && displayUsers.length === 0) {
 		return (
 			<div className="space-y-4">
 				{Array.from({ length: 5 }).map((_, i) => (
@@ -55,7 +59,7 @@ export default function UserTable({ highlightedUserId }) {
 		);
 	}
 
-	if (filteredUsers.length === 0) {
+	if (displayUsers.length === 0) {
 		return (
 			<div className="flex flex-col items-center justify-center p-12 text-center rounded-3xl border border-white/10 bg-white/5 backdrop-blur-md">
 				<div className="flex items-center justify-center size-14 rounded-2xl bg-white/5 border border-white/10 text-slate-400 mb-4">
@@ -72,7 +76,7 @@ export default function UserTable({ highlightedUserId }) {
 	return (
 		<div className="space-y-4">
 			{/* Desktop and Tablet: Grid Table Layout */}
-			<div className="hidden sm:block overflow-x-auto border border-white/5 rounded-2xl bg-[#0f172a]/30">
+			<div className={`hidden sm:block overflow-x-auto border border-white/5 rounded-2xl bg-[#0f172a]/30 ${displayUsers.length === 1 ? 'min-h-[320px]' : ''}`}>
 				<table className="w-full text-left border-collapse text-xs md:text-sm">
 					<thead>
 						<tr className="border-b border-white/10 bg-white/5 text-slate-300 font-bold select-none">
@@ -86,7 +90,7 @@ export default function UserTable({ highlightedUserId }) {
 						</tr>
 					</thead>
 					<tbody className="divide-y divide-white/5 text-slate-300">
-						{filteredUsers.map((user) => {
+						{displayUsers.map((user) => {
 							const statusInfo = getUserStatusInfo(user);
 							const isHighlighted = highlightedUserId && highlightedUserId.toString() === user.id.toString();
 
@@ -94,9 +98,9 @@ export default function UserTable({ highlightedUserId }) {
 								<tr 
 									key={user.id} 
 									ref={el => rowRefs.current[user.id] = el}
-									className={`transition-all duration-300 ${
+									className={`transition-all duration-300 relative ${
 										isHighlighted 
-											? 'bg-purple-500/10 border-l-4 border-l-purple-500 shadow-[0_0_20px_rgba(168,85,247,0.1)]' 
+											? 'animate-row-glow bg-purple-500/10 border-l-4 border-l-purple-500 shadow-[0_0_20px_rgba(168,85,247,0.15)] z-10' 
 											: 'hover:bg-white/5'
 									}`}
 								>
@@ -165,8 +169,8 @@ export default function UserTable({ highlightedUserId }) {
 			</div>
 
 			{/* Mobile: Stacked User Cards Layout */}
-			<div className="sm:hidden space-y-4">
-				{filteredUsers.map((user) => {
+			<div className={`sm:hidden space-y-4 ${displayUsers.length === 1 ? 'pb-32' : ''}`}>
+				{displayUsers.map((user) => {
 					const statusInfo = getUserStatusInfo(user);
 					const isHighlighted = highlightedUserId && highlightedUserId.toString() === user.id.toString();
 
@@ -176,7 +180,7 @@ export default function UserTable({ highlightedUserId }) {
 							ref={el => rowRefs.current[user.id] = el}
 							className={`p-4 rounded-2xl border transition-all duration-300 flex flex-col gap-3 relative ${
 								isHighlighted
-									? 'bg-purple-500/10 border-purple-500/40 shadow-[0_0_20px_rgba(168,85,247,0.15)]'
+									? 'animate-row-glow border-purple-500 shadow-[0_0_20px_rgba(168,85,247,0.2)]'
 									: 'bg-[#0f172a]/40 border-white/10 hover:border-white/25'
 							}`}
 						>

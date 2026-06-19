@@ -171,3 +171,18 @@ html {
 body {
   -ms-overflow-style: none;
 }
+
+@keyframes rowGlow {
+  0%, 100% {
+    box-shadow: 0 0 10px rgba(168, 85, 247, 0.1);
+    background-color: rgba(168, 85, 247, 0.05);
+  }
+  50% {
+    box-shadow: 0 0 25px rgba(168, 85, 247, 0.35);
+    background-color: rgba(168, 85, 247, 0.18);
+  }
+}
+
+.animate-row-glow {
+  animation: rowGlow 2s ease-in-out 3; /* Pulse 3 times then settle */
+}

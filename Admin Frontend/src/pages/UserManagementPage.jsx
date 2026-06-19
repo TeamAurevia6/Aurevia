@@ -17,7 +17,7 @@ import WarningModal from '../components/userManagement/WarningModal';
 function UserManagementContent() {
 	const location = useLocation();
 	const queryParams = new URLSearchParams(location.search);
-	const targetUserId = queryParams.get('userId');
+	const targetUserId = queryParams.get('userId') || queryParams.get('reportedUserId');
 	const queryTab = queryParams.get('tab');
 
 	const {

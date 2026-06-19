@@ -14,6 +14,7 @@ import {
   Clock,
 } from "lucide-react";
 import api from "../../../services/api";
+import ReportReasonModal from "../../shared/ReportReasonModal";
 import { copyPostLink } from "../../../utils/copyPostLink";
 import { sharePost } from "../../../utils/sharePost";
 
@@ -62,6 +63,25 @@ export default function PostCard({
   });
   const [likeCount, setLikeCount] = useState(post.likes || 0);
   const [showMenu, setShowMenu] = useState(false);
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
+
+  const handleReportSubmit = async (reason) => {
+    try {
+      await api.post(`/api/posts/${post.id}/report`, { reason });
+      if (currentUser?.id) {
+        const key = `aurevia_reported_posts_${currentUser.id}`;
+        const reported = JSON.parse(localStorage.getItem(key) || "[]");
+        if (!reported.includes(post.id.toString())) {
+          reported.push(post.id.toString());
+          localStorage.setItem(key, JSON.stringify(reported));
+        }
+      }
+      addToast?.("Post reported successfully", "info");
+      window.dispatchEvent(new Event("aurevia_posts_change"));
+    } catch (err) {
+      addToast?.("Failed to report post", "error");
+    }
+  };
   const authorId = post.user?.id || post.user?._id || post.userId;
   const getStatusKey = () =>
     currentUser && authorId
@@ -265,7 +285,7 @@ export default function PostCard({
         }
         break;
       case "report":
-        addToast?.("Post reported", "info");
+        setIsReportModalOpen(true);
         break;
       case "block":
         try {
@@ -554,6 +574,12 @@ export default function PostCard({
           <span>Share</span>
         </button>
       </div>
+      <ReportReasonModal 
+        isOpen={isReportModalOpen}
+        onClose={() => setIsReportModalOpen(false)}
+        onSubmit={handleReportSubmit}
+        title="Report Post"
+      />
     </article>
   );
 }

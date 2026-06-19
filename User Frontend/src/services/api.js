@@ -107,8 +107,149 @@ function cleanEndedEvents() {
 	}
 }
 
+const getCookie = (name) => {
+	const value = `; ${document.cookie}`;
+	const parts = value.split(`; ${name}=`);
+	if (parts.length === 2) return decodeURIComponent(parts.pop().split(';').shift());
+	return null;
+};
+
+const setCookie = (name, value) => {
+	let serialized = value;
+	if (name === "aurevia_events_sync" && Array.isArray(value)) {
+		serialized = value.map(e => {
+			const banner = (e.bannerImage && e.bannerImage.startsWith('data:')) 
+				? 'https://images.unsplash.com/photo-1591453089816-0fbb971b454c?w=600&h=300&fit=crop' 
+				: e.bannerImage;
+			return {
+				id: e.id,
+				_id: e._id,
+				title: e.title,
+				creatorName: e.creatorName,
+				creatorId: e.creatorId,
+				date: e.date,
+				time: e.time,
+				bannerImage: banner,
+				mode: e.mode,
+				meetingLink: e.meetingLink,
+				location: e.location,
+				capacity: e.maxCapacity || e.capacity || 100,
+				status: e.status,
+				isPosted: e.isPosted,
+				isLive: e.isLive
+			};
+		});
+	}
+	document.cookie = `${name}=${encodeURIComponent(JSON.stringify(serialized))}; path=/; max-age=31536000`;
+};
+
+const addAdminNotificationSync = (type, data) => {
+	try {
+		const raw = getCookie('aurevia_admin_notifications_sync');
+		const list = raw ? JSON.parse(raw) : [];
+		
+		const currentUser = JSON.parse(localStorage.getItem("user") || sessionStorage.getItem("user") || "{}");
+		
+		const sender = {
+			id: currentUser.id || 'u_student_1',
+			name: currentUser.name || 'Anonymous User',
+			avatar: currentUser.avatar || currentUser.profileImage || null,
+			role: currentUser.role || 'student'
+		};
+
+		let cleanedEventData = data.eventData || null;
+		if (cleanedEventData && cleanedEventData.bannerImage && cleanedEventData.bannerImage.startsWith('data:')) {
+			cleanedEventData = {
+				...cleanedEventData,
+				bannerImage: 'https://images.unsplash.com/photo-1591453089816-0fbb971b454c?w=600&h=300&fit=crop'
+			};
+		}
+
+		let newNotif = {
+			id: `an_sync_${Date.now()}`,
+			type,
+			isRead: false,
+			createdAt: new Date().toISOString(),
+			sender,
+			targetUser: data.targetUser || null,
+			targetPost: data.targetPost || null,
+			targetComment: data.targetComment || null,
+			reason: data.reason || '',
+			preview: data.preview || '',
+			eventData: cleanedEventData
+		};
+
+		list.unshift(newNotif);
+		setCookie('aurevia_admin_notifications_sync', list.slice(0, 5));
+		
+		window.dispatchEvent(new Event('aurevia_admin_notifications_change'));
+	} catch (e) {
+		console.error("Failed to add admin notification sync:", e);
+	}
+};
+
+const processUserNotificationSync = () => {
+	try {
+		const syncVal = getCookie('aurevia_user_notifications_sync');
+		if (syncVal) {
+			const syncList = JSON.parse(syncVal);
+			if (syncList.length > 0) {
+				const stored = localStorage.getItem('aurevia_notifications_v2');
+				const currentNotifs = stored ? JSON.parse(stored) : [...notifications];
+				
+				let modified = false;
+				syncList.forEach(n => {
+					if (!currentNotifs.some(x => x.id === n.id || x._id === n.id)) {
+						currentNotifs.push(n);
+						modified = true;
+					}
+				});
+				
+				if (modified) {
+					localStorage.setItem('aurevia_notifications_v2', JSON.stringify(currentNotifs));
+				}
+				setCookie('aurevia_user_notifications_sync', []);
+			}
+		}
+	} catch (e) {
+		console.error("Failed to sync user notifications cookie:", e);
+	}
+};
+
 const getDB = (key, defaultVal) => {
 	try {
+		if (key === "aurevia_events") {
+			const cookieVal = getCookie("aurevia_events_sync");
+			if (cookieVal) {
+				const cookieEvents = JSON.parse(cookieVal);
+				const localVal = localStorage.getItem("aurevia_events");
+				const localEvents = localVal ? JSON.parse(localVal) : defaultVal;
+				
+				const merged = localEvents.map(le => {
+					const ce = cookieEvents.find(x => x.id === le.id);
+					if (ce) {
+						return {
+							...le,
+							status: ce.status,
+							isPosted: ce.isPosted,
+							isLive: ce.isLive !== undefined ? ce.isLive : le.isLive,
+							meetingLink: ce.meetingLink !== undefined ? ce.meetingLink : le.meetingLink
+						};
+					}
+					return le;
+				});
+				
+				cookieEvents.forEach(ce => {
+					if (!merged.some(le => le.id === ce.id)) {
+						merged.push(ce);
+					}
+				});
+				
+				localStorage.setItem("aurevia_events", JSON.stringify(merged));
+				return merged;
+			}
+		}
+		
 		const val = localStorage.getItem(key);
 		if (!val) {
 			const seeded = defaultVal.map(e => {
@@ -143,6 +284,9 @@ const getDB = (key, defaultVal) => {
 
 const setDB = (key, val) => {
 	localStorage.setItem(key, JSON.stringify(val));
+	if (key === "aurevia_events") {
+		setCookie("aurevia_events_sync", val);
+	}
 };
 
 function getPostById(postId) {
@@ -202,11 +346,13 @@ const api = {
 
 		// Notifications
 		if (url === '/api/notifications') {
+			processUserNotificationSync();
 			const notifs = selectNotifications();
 			return { data: notifs };
 		}
 
 		if (url === '/api/notifications/unread-count') {
+			processUserNotificationSync();
 			const notifs = selectNotifications();
 			const count = notifs.filter((n) => !n.isRead).length;
 			return { data: { count } };
@@ -278,7 +424,104 @@ const api = {
 			return { data: { success: true } };
 		}
 
-		// Report comment
+		// Report comment (specific check)
+		const commentReportMatch = url.match(/\/api\/comments\/(.+)\/report$/);
+		if (commentReportMatch) {
+			const commentId = commentReportMatch[1];
+			let foundComment = null;
+			let parentPost = null;
+			
+			const allPosts = getAllPosts();
+			for (const p of allPosts) {
+				const comments = getCommentsByPost(p.id);
+				const c = comments.find(x => x.id === commentId || x._id === commentId);
+				if (c) {
+					foundComment = c;
+					parentPost = p;
+					break;
+				}
+			}
+			
+			const commentUser = foundComment ? getUserById(foundComment.userId || foundComment.user?.id) : null;
+			const targetUser = foundComment ? {
+				id: foundComment.user?.id || 'u_student_1',
+				name: foundComment.user?.name || 'Aurevia User',
+				avatar: foundComment.user?.avatar || null,
+				role: commentUser?.role || 'student'
+			} : null;
+
+			addAdminNotificationSync('commentReport', {
+				targetUser,
+				targetPost: parentPost ? {
+					id: parentPost.id,
+					content: parentPost.content,
+					user: { name: parentPost.user?.name }
+				} : null,
+				targetComment: foundComment ? {
+					id: foundComment.id || foundComment._id,
+					content: foundComment.content || foundComment.text,
+					createdAt: foundComment.createdAt
+				} : {
+					id: commentId,
+					content: 'Reported comment text',
+					createdAt: 'Just now'
+				},
+				reason: body?.reason || 'Abusive comment',
+				preview: foundComment ? `Reported comment: "${(foundComment.content || foundComment.text).substring(0, 45)}..."` : 'Reported comment'
+			});
+			return { data: { success: true } };
+		}
+
+		// Report post
+		const postReportMatch = url.match(/\/api\/posts\/(.+)\/report$/);
+		if (postReportMatch) {
+			const postId = postReportMatch[1];
+			const reportedPost = getPostById(postId);
+			const postUser = reportedPost ? getUserById(reportedPost.userId) : null;
+			const targetUser = reportedPost ? {
+				id: reportedPost.userId,
+				name: reportedPost.user?.name || 'Aurevia User',
+				avatar: reportedPost.user?.avatar || null,
+				role: postUser?.role || 'student'
+			} : null;
+			addAdminNotificationSync('postReport', {
+				targetUser,
+				targetPost: reportedPost ? {
+					id: reportedPost.id,
+					content: reportedPost.content,
+					images: reportedPost.image ? [reportedPost.image] : [],
+					commentsCount: reportedPost.comments || 0,
+					createdAt: reportedPost.createdAt
+				} : null,
+				reason: body?.reason || 'Inappropriate content',
+				preview: reportedPost ? `Reported post: "${reportedPost.content.substring(0, 45)}..."` : 'Reported post'
+			});
+			return { data: { success: true } };
+		}
+
+		// Report profile
+		const userReportMatch = url.match(/\/api\/users\/(.+)\/report$/);
+		if (userReportMatch) {
+			const reportedUserId = userReportMatch[1];
+			const reportedUser = getUserById(reportedUserId);
+			const targetUser = reportedUser ? {
+				id: reportedUser.id,
+				name: reportedUser.name,
+				avatar: reportedUser.avatar,
+				email: reportedUser.email,
+				department: reportedUser.department,
+				batch: reportedUser.batch,
+				role: reportedUser.role || 'student'
+			} : null;
+			addAdminNotificationSync('profileReport', {
+				targetUser,
+				reason: body?.reason || 'Inappropriate profile',
+				preview: reportedUser ? `Reported profile: ${reportedUser.name}` : 'Reported profile'
+			});
+			return { data: { success: true } };
+		}
+
+		// Generic fallback Report
 		if (url.includes('/report')) {
 			return { data: { success: true } };
 		}
@@ -547,11 +790,24 @@ const api = {
 					evts.push(newEvent);
 					setDB("aurevia_events", evts);
 
-					// Add eventCreated notification
-					api.notifications.add({
-						type: "eventCreated",
-						message: `New event "${newEvent.title}" submitted for admin approval by ${currentUser.name}.`,
-						metadata: { eventId: newEvent.id },
+
+					// Add eventApproval notification to admin cookie
+					addAdminNotificationSync('eventApproval', {
+						reason: 'New event submission requiring approval',
+						preview: newEvent.title,
+						eventData: {
+							id: newEvent.id,
+							title: newEvent.title,
+							creatorName: newEvent.creatorName,
+							creatorId: newEvent.creatorId,
+							date: newEvent.date,
+							time: newEvent.time,
+							bannerImage: newEvent.bannerImage || newEvent.banner || 'https://images.unsplash.com/photo-1591453089816-0fbb971b454c?w=600&h=300&fit=crop',
+							mode: newEvent.mode,
+							meetingLink: newEvent.meetingLink,
+							location: newEvent.location,
+							capacity: newEvent.maxCapacity || newEvent.capacity || 100
+						}
 					});
 
 					resolve({ success: true, event: newEvent });
@@ -622,21 +878,6 @@ const api = {
 							evts[index].meetingLink = meetingLink;
 						}
 						evts[index].isPosted = true;
-						setDB("aurevia_events", evts);
-						resolve({ success: true, event: evts[index] });
-					} else {
-						reject(new Error("Event not found"));
-					}
-				}, 300);
-			});
-		},
-		simulateApprove: (id) => {
-			return new Promise((resolve, reject) => {
-				setTimeout(() => {
-					const evts = getDB("aurevia_events", events);
-					const index = evts.findIndex((e) => e.id === id);
-					if (index !== -1) {
-						evts[index].status = "approved";
 						setDB("aurevia_events", evts);
 						resolve({ success: true, event: evts[index] });
 					} else {

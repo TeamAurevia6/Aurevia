@@ -1,5 +1,7 @@
 import { createContext, useContext, useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { adminUserService } from '../services/adminUserService';
+import { useAdminNotifications } from './AdminNotificationContext';
 import { toast } from 'sonner';
 
 const ModerationContext = createContext(null);
@@ -21,6 +23,12 @@ export const ModerationProvider = ({ children }) => {
 	const [selectedRole, setSelectedRole] = useState("all");
 	const [selectedBatch, setSelectedBatch] = useState("all");
 	const [loading, setLoading] = useState(false);
+
+	// Retrieve notificationId from location search parameters
+	const location = useLocation();
+	const queryParams = new URLSearchParams(location.search);
+	const notificationId = queryParams.get('notificationId');
+	const { markActionTaken } = useAdminNotifications();
 
 	// Modals open states
 	const [isSuspendOpen, setIsSuspendOpen] = useState(false);
@@ -86,6 +94,9 @@ export const ModerationProvider = ({ children }) => {
 			toast.success("Warning issued successfully");
 			setIsWarningOpen(false);
 			fetchUsers();
+			if (notificationId) {
+				await markActionTaken(notificationId);
+			}
 		} catch (error) {
 			toast.error("Failed to issue warning");
 		}
@@ -97,6 +108,9 @@ export const ModerationProvider = ({ children }) => {
 			toast.success(`User suspended successfully for ${days} days`);
 			setIsSuspendOpen(false);
 			fetchUsers();
+			if (notificationId) {
+				await markActionTaken(notificationId);
+			}
 		} catch (error) {
 			toast.error("Failed to suspend user");
 		}
@@ -108,6 +122,9 @@ export const ModerationProvider = ({ children }) => {
 			toast.success(`User blocked successfully for ${days} days`);
 			setIsBlockOpen(false);
 			fetchUsers();
+			if (notificationId) {
+				await markActionTaken(notificationId);
+			}
 		} catch (error) {
 			toast.error("Failed to block user");
 		}
@@ -119,6 +136,9 @@ export const ModerationProvider = ({ children }) => {
 			toast.success("User permanently banned");
 			setIsBanOpen(false);
 			fetchUsers();
+			if (notificationId) {
+				await markActionTaken(notificationId);
+			}
 		} catch (error) {
 			toast.error("Failed to ban user");
 		}
@@ -141,6 +161,9 @@ export const ModerationProvider = ({ children }) => {
 			toast.success("Account deleted permanently");
 			setIsDeleteOpen(false);
 			fetchUsers();
+			if (notificationId) {
+				await markActionTaken(notificationId);
+			}
 		} catch (error) {
 			toast.error("Failed to delete account");
 		}

@@ -3,6 +3,7 @@ import { Heart, Reply, Pin } from 'lucide-react';
 import ReplyItem from './ReplyItem';
 import CommentOptionsMenu from './CommentOptionsMenu';
 import api from '../../../services/api';
+import ReportReasonModal from '../../shared/ReportReasonModal';
 
 /**
  * CommentItem — single comment with replies, inline edit, and options menu.
@@ -31,6 +32,7 @@ export default function CommentItem({
 	const [likeCount, setLikeCount] = useState(comment.likes || 0);
 	const [editing, setEditing] = useState(false);
 	const [editContent, setEditContent] = useState(comment.content);
+	const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 
 	const isPostOwner = currentUser?.id === postUserId;
 	const isCommentOwner = currentUser?.id === comment.user?.id;
@@ -74,13 +76,17 @@ export default function CommentItem({
 		onPin?.(comment._id);
 	};
 
-	const handleReport = async () => {
+	const handleReportSubmit = async (reason) => {
 		try {
-			await api.post(`/api/comments/${comment._id}/report`);
-			addToast?.('Comment reported', 'info');
+			await api.post(`/api/comments/${comment._id}/report`, { reason });
+			addToast?.('Comment reported successfully', 'info');
 		} catch {
 			addToast?.('Failed to report comment', 'error');
 		}
+	};
+
+	const handleReport = () => {
+		setIsReportModalOpen(true);
 	};
 
 	const initials = comment.user?.name
@@ -206,6 +212,12 @@ export default function CommentItem({
 					)}
 				</div>
 			</div>
+			<ReportReasonModal 
+				isOpen={isReportModalOpen}
+				onClose={() => setIsReportModalOpen(false)}
+				onSubmit={handleReportSubmit}
+				title="Report Comment"
+			/>
 		</div>
 	);
 }

@@ -22,6 +22,24 @@ const getSharedModeration = () => {
 	}
 };
 
+const getDeletedPostIdsSync = () => {
+	try {
+		const raw = getCookie('aurevia_deleted_posts_sync');
+		return raw ? JSON.parse(raw) : [];
+	} catch (e) {
+		return [];
+	}
+};
+
+const getDeletedCommentIdsSync = () => {
+	try {
+		const raw = getCookie('aurevia_deleted_comments_sync');
+		return raw ? JSON.parse(raw) : [];
+	} catch (e) {
+		return [];
+	}
+};
+
 const getUsersFromStorage = () => {
 	let stored = localStorage.getItem('aurevia_profiles_v2');
 	let baseUsers = [];
@@ -192,6 +210,19 @@ export const getPostById = (id) => {
 		}
 	}
 	
+	const deletedIds = JSON.parse(localStorage.getItem('aurevia_deleted_posts') || '[]');
+	const syncDeletedIds = getDeletedPostIdsSync();
+	const allDeletedIds = [...new Set([...deletedIds, ...syncDeletedIds])].map(x => x.toString());
+	if (allDeletedIds.includes(id.toString())) return null;
+
+	const userStr = localStorage.getItem('user') || sessionStorage.getItem('user');
+	const currentUser = userStr ? JSON.parse(userStr) : null;
+	const myId = currentUser ? currentUser.id.toString() : '';
+	if (myId) {
+		const reportedIds = JSON.parse(localStorage.getItem(`aurevia_reported_posts_${myId}`) || '[]');
+		if (reportedIds.map(x => x.toString()).includes(id.toString())) return null;
+	}
+
 	// 1. Check custom posts in localStorage first
 	const customPosts = JSON.parse(localStorage.getItem('aurevia_posts') || '[]');
 	let post = customPosts.find((p) => p.id.toString() === id.toString());
@@ -202,11 +233,6 @@ export const getPostById = (id) => {
 	}
 
 	if (!post) return null;
-
-	// Visibility check for direct lookup
-	const userStr = localStorage.getItem('user') || sessionStorage.getItem('user');
-	const currentUser = userStr ? JSON.parse(userStr) : null;
-	const myId = currentUser ? currentUser.id.toString() : '';
 
 	if (post.visibility === 'private') {
 		const authorId = post.authorId || post.userId;
@@ -268,12 +294,14 @@ export const getAllPosts = () => {
 	// Pull posts from localstorage and default posts db
 	const customPosts = JSON.parse(localStorage.getItem('aurevia_posts') || '[]');
 	const deletedIds = JSON.parse(localStorage.getItem('aurevia_deleted_posts') || '[]');
+	const syncDeletedIds = getDeletedPostIdsSync();
+	const allDeletedIds = [...new Set([...deletedIds, ...syncDeletedIds])].map(x => x.toString());
 	
 	const filteredMocks = posts.filter(
-		(p) => !deletedIds.includes(p.id.toString()) && !customPosts.some((cp) => cp.id.toString() === p.id.toString())
+		(p) => !allDeletedIds.includes(p.id.toString()) && !customPosts.some((cp) => cp.id.toString() === p.id.toString())
 	);
 
-	const combined = [...customPosts, ...filteredMocks];
+	const combined = [...customPosts, ...filteredMocks].filter(p => !allDeletedIds.includes(p.id.toString()));
 	return combined.map((p) => getPostById(p.id)).filter(Boolean);
 };
 
@@ -286,7 +314,11 @@ export const getSavedPosts = (userId) => {
 
 export const getCommentsByPost = (postId) => {
 	if (!postId) return [];
-	const filteredComments = comments.filter((c) => c.postId.toString() === postId.toString());
+	const deletedCommentIds = getDeletedCommentIdsSync().map(x => x.toString());
+	const filteredComments = comments.filter((c) => 
+		c.postId.toString() === postId.toString() &&
+		!deletedCommentIds.includes(c.id.toString())
+	);
 	return filteredComments.map((c) => {
 		const commentator = getUserById(c.userId);
 		return {
@@ -299,7 +331,7 @@ export const getCommentsByPost = (postId) => {
 			} : { id: c.userId, name: 'User', avatar: null },
 			content: c.text,
 			likes: Array.isArray(c.likes) ? c.likes.length : (c.likes || 0),
-			replies: (c.replies || []).map((r) => {
+			replies: (c.replies || []).filter(r => !deletedCommentIds.includes(r.id.toString())).map((r) => {
 				const replier = getUserById(r.userId);
 				return {
 					...r,
@@ -390,6 +422,7 @@ export const getNotifications = (userId) => {
 			      n.type === 'postComment' ? 'comment' : 
 			      n.type === 'tagged' ? 'mention' : 
 			      n.type === 'eventApproved' ? 'event_alert' : 
+			      n.type === 'eventRejected' ? 'event_alert' : 
 			      n.type === 'eventReminder' ? 'event_reminder' : n.type,
 			sender: sender ? {
 				id: sender.id,

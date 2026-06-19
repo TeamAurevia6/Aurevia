@@ -10,10 +10,12 @@ import {
 	X,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useAdminNotifications } from '../../context/AdminNotificationContext';
 
 export default function Sidebar({ activeTab, setActiveTab }) {
 	const [isOpen, setIsOpen] = useState(false);
 	const navigate = useNavigate();
+	const { unreadCount } = useAdminNotifications();
 
 	const menuItems = [
 		{ id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, category: 'Main' },
@@ -73,6 +75,8 @@ export default function Sidebar({ activeTab, setActiveTab }) {
 											}
 											if (item.id === 'users') {
 												navigate('/admin/user-management');
+											} else if (item.id === 'notifications') {
+												navigate('/admin/notifications');
 											} else {
 												navigate('/admin/dashboard', { state: { activeTab: item.id } });
 												if (setActiveTab) {
@@ -91,6 +95,12 @@ export default function Sidebar({ activeTab, setActiveTab }) {
 												}`} />
 											<span className="font-medium">{item.label}</span>
 										</div>
+
+										{item.id === 'notifications' && unreadCount > 0 && (
+											<span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500 text-white shadow-[0_0_10px_rgba(168,85,247,0.4)] shrink-0 animate-pulse">
+												{unreadCount > 99 ? '99+' : unreadCount}
+											</span>
+										)}
 									</button>
 								);
 							})}

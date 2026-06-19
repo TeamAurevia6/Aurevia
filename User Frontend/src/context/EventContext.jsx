@@ -190,28 +190,6 @@ export function EventProvider({ children }) {
 		}
 	}, [state.selectedEvent, loadMyEvents, loadEvents, addToast]);
 
-	// Simulate Admin Approval
-	const simulateApprove = useCallback(async (id) => {
-		setState((prev) => ({ ...prev, loading: true }));
-		try {
-			const res = await api.events.simulateApprove(id);
-			if (res.success) {
-				addToast('Admin approval simulated successfully!', 'success');
-				if (state.selectedEvent && state.selectedEvent.id === id) {
-					setState((prev) => ({ ...prev, selectedEvent: res.event }));
-				}
-				await loadMyEvents();
-				await loadEvents();
-			}
-			setState((prev) => ({ ...prev, loading: false }));
-			return res;
-		} catch (error) {
-			addToast(error.message || 'Failed to simulate admin approval', 'error');
-			setState((prev) => ({ ...prev, loading: false }));
-			return { success: false };
-		}
-	}, [state.selectedEvent, loadMyEvents, loadEvents, addToast]);
-
 	// Delete event
 	const deleteEvent = useCallback(async (id) => {
 		const currentUser = getCurrentUser();
@@ -327,7 +305,6 @@ export function EventProvider({ children }) {
 				updateEvent,
 				goLiveEvent,
 				postEvent,
-				simulateApprove,
 				deleteEvent,
 				registerForEvent,
 				setSearchQuery,
