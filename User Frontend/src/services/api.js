@@ -137,7 +137,14 @@ const setCookie = (name, value) => {
 				capacity: e.maxCapacity || e.capacity || 100,
 				status: e.status,
 				isPosted: e.isPosted,
-				isLive: e.isLive
+				isLive: e.isLive,
+				about: e.about || e.description || "",
+				description: e.description || e.about || "",
+				topic: e.topic || "",
+				agenda: e.agenda || [],
+				hosts: e.hosts || [],
+				speakers: e.speakers || [],
+				creator: e.creator || { id: e.creatorId, name: e.creatorName }
 			};
 		});
 	}

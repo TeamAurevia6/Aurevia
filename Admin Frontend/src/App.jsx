@@ -10,13 +10,20 @@ import AdminPrivateRoute from './routes/AdminPrivateRoute';
 import { UserProvider } from './context/UserContext';
 import { AdminNotificationProvider } from './context/AdminNotificationContext';
 import { AdminSettingsProvider } from './context/AdminSettingsContext';
+import { EventProvider } from './context/EventContext';
+import EventApprovalPage from './pages/EventApprovalPage';
+import EventApprovalDetailsPage from './pages/EventApprovalDetailsPage';
+import { Toaster } from 'sonner';
+
 
 function App() {
 	return (
 		<UserProvider>
 			<AdminNotificationProvider>
 				<AdminSettingsProvider>
-					<BrowserRouter>
+					<EventProvider>
+						<Toaster richColors position="top-right" theme="dark" />
+						<BrowserRouter>
 						<Routes>
 							{/* Admin Login Route */}
 							<Route path="/admin/login" element={<LoginPage />} />
@@ -81,10 +88,24 @@ function App() {
 								}
 							/>
 
-							{/* Event Approval Redirect mapping to dashboard tab */}
+							{/* Protected Event Approval Route */}
 							<Route
 								path="/admin/event-approval"
-								element={<Navigate to="/admin/dashboard" state={{ activeTab: 'events' }} replace />}
+								element={
+									<AdminPrivateRoute>
+										<EventApprovalPage />
+									</AdminPrivateRoute>
+								}
+							/>
+
+							{/* Protected Event Approval Details Route */}
+							<Route
+								path="/admin/event-approval/:id"
+								element={
+									<AdminPrivateRoute>
+										<EventApprovalDetailsPage />
+									</AdminPrivateRoute>
+								}
 							/>
 
 							{/* Redirect helpers */}
@@ -92,9 +113,10 @@ function App() {
 							<Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
 						</Routes>
 					</BrowserRouter>
-				</AdminSettingsProvider>
-			</AdminNotificationProvider>
-		</UserProvider>
+				</EventProvider>
+			</AdminSettingsProvider>
+		</AdminNotificationProvider>
+	</UserProvider>
 	);
 }
 

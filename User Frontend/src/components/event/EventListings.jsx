@@ -283,6 +283,7 @@ function MyEventCard({ event }) {
 	};
 
 	const isPending = event.status === "pending";
+	const isRejected = event.status === "rejected";
 
 	return (
 		<div className="bg-white/45 backdrop-blur-xl border border-gray-300  rounded-3xl overflow-hidden hover:shadow-[0_0_30px_rgba(2,30,169,0.5)] hover:-translate-y-1.5 transition-all duration-300 flex flex-col h-full group">
@@ -306,6 +307,11 @@ function MyEventCard({ event }) {
 						<span className="inline-flex items-center gap-1 bg-amber-500 text-slate-950 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-md">
 							<AlertCircle size={10} />
 							Pending Approval
+						</span>
+					) : isRejected ? (
+						<span className="inline-flex items-center gap-1 bg-rose-650 bg-rose-600 text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-md">
+							<AlertCircle size={10} />
+							Rejected
 						</span>
 					) : (
 						<span className="inline-flex items-center gap-1 bg-emerald-500 text-slate-950 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-md">
@@ -349,10 +355,17 @@ function MyEventCard({ event }) {
 						</div>
 					</div>
 
+					{isRejected && event.rejectionReason && (
+						<div className="mb-4 text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 p-3 rounded-2xl leading-relaxed">
+							<span className="font-bold block mb-0.5">Rejection Reason:</span>
+							{event.rejectionReason}
+						</div>
+					)}
+
 					<div className="flex justify-between items-center text-xs font-bold text-slate-700 bg-slate-400/60 px-3 py-2 rounded-xl border border-slate-200/50 mb-4">
 						<span>Registered:</span>
 						<span>
-							{event.registeredCount} / {event.maxCapacity}{" "}
+							{event.registeredCount} / {event.maxCapacity || event.capacity || 100}{" "}
 							Capacity
 						</span>
 					</div>
@@ -374,6 +387,13 @@ function MyEventCard({ event }) {
 								className="py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-400 text-xs font-extrabold cursor-not-allowed select-none flex items-center justify-center"
 							>
 								Waiting Approval
+							</button>
+						) : isRejected ? (
+							<button
+								disabled
+								className="py-2.5 rounded-xl bg-red-100 border border-red-200 text-red-500 text-xs font-extrabold cursor-not-allowed select-none flex items-center justify-center"
+							>
+								Rejected
 							</button>
 						) : (
 							<button

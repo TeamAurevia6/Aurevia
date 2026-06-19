@@ -28,7 +28,7 @@ export default function NotificationCard({ notification }) {
 		if (!isRead) {
 			markRead(id);
 		}
-		if (type === 'eventApproval') {
+		if (type === 'eventApproval' || type === 'eventApprovalRequest') {
 			navigate('/admin/event-approval');
 		}
 	};
@@ -73,6 +73,7 @@ export default function NotificationCard({ notification }) {
 	const getTypeConfig = () => {
 		switch (type) {
 			case 'eventApproval':
+			case 'eventApprovalRequest':
 				return {
 					label: 'Event Approval',
 					color: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
@@ -151,7 +152,7 @@ export default function NotificationCard({ notification }) {
 				</div>
 
 				{/* Event specific visual display */}
-				{type === 'eventApproval' && eventData ? (
+				{(type === 'eventApproval' || type === 'eventApprovalRequest') && eventData ? (
 					<div className="mt-2 rounded-xl border border-white/10 bg-slate-950/40 overflow-hidden flex flex-col md:flex-row gap-4">
 						{eventData.bannerImage && (
 							<img
@@ -192,7 +193,7 @@ export default function NotificationCard({ notification }) {
 			{/* Right actions: Unread dot and Dropdown */}
 			<div className="flex flex-col items-end justify-between shrink-0 select-none" onClick={(e) => e.stopPropagation()}>
 				{/* Top right Dropdown Menu for reports */}
-				{type !== 'eventApproval' ? (
+				{type !== 'eventApproval' && type !== 'eventApprovalRequest' ? (
 					<div className="flex items-center gap-2">
 						{actionTaken && (
 							<span className="px-2 py-0.5 rounded-lg text-[9px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">

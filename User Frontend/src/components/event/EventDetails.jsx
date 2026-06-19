@@ -192,6 +192,7 @@ export default function EventDetails({ event }) {
 
 	const renderCreatorOptions = () => {
 		const isPending = event.status === "pending";
+		const isRejected = event.status === "rejected";
 		const isApproved = event.status === "approved" && !event.isPosted;
 		const isPostedNotLive = event.isPosted && !event.isLive;
 		const isLive = event.isLive;
@@ -259,24 +260,51 @@ export default function EventDetails({ event }) {
 				<div className="space-y-3">
 					<button
 						disabled
-						className="w-full py-3 rounded-2xl border border-slate-400 bg-slate-100 text-slate-400 font-bold text-sm cursor-not-allowed flex items-center justify-center gap-1.5"
+						className="w-full py-3 rounded-2xl border border-slate-400 bg-slate-100 text-slate-400 font-bold text-sm cursor-not-allowed select-none flex items-center justify-center gap-1.5"
 					>
 						<Edit size={15} />
 						Edit Event (Pending)
 					</button>
 					<button
 						disabled
-						className="w-full py-3 rounded-2xl border border-slate-400 bg-slate-100 text-slate-400 font-bold text-sm cursor-not-allowed flex items-center justify-center gap-1.5"
+						className="w-full py-3 rounded-2xl border border-slate-400 bg-slate-100 text-slate-400 font-bold text-sm cursor-not-allowed select-none flex items-center justify-center gap-1.5"
 					>
 						<Trash2 size={15} />
 						Delete Event (Pending)
 					</button>
 					<button
 						disabled
-						className="w-full py-3 rounded-2xl border border-slate-400 bg-slate-100 text-slate-400 font-bold text-sm cursor-not-allowed flex items-center justify-center gap-1.5"
+						className="w-full py-3 rounded-2xl border border-slate-400 bg-slate-100 text-slate-400 font-bold text-sm cursor-not-allowed select-none flex items-center justify-center gap-1.5"
 					>
 						<Share2 size={15} />
 						Share Event (Pending)
+					</button>
+				</div>
+			);
+		}
+
+		if (isRejected) {
+			return (
+				<div className="space-y-3 text-left">
+					<div className="p-4 rounded-2xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold leading-relaxed">
+						<span className="font-extrabold block text-rose-800 mb-1 text-sm">
+							❌ Event Rejected
+						</span>
+						<p className="font-medium text-slate-700">{event.rejectionReason || 'No reason provided.'}</p>
+					</div>
+					<button
+						onClick={() => setIsEditOpen(true)}
+						className="w-full py-3 rounded-2xl border border-slate-450 border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+					>
+						<Edit size={15} className="text-cyan-600" />
+						Edit Event
+					</button>
+					<button
+						onClick={handleDelete}
+						className="w-full py-3 rounded-2xl border border-red-400 hover:bg-red-50 text-red-600 font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+					>
+						<Trash2 size={15} className="text-red-650 text-red-600" />
+						Delete Event
 					</button>
 				</div>
 			);

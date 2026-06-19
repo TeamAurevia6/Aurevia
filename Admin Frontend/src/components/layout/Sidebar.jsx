@@ -75,6 +75,8 @@ export default function Sidebar({ activeTab, setActiveTab }) {
 											}
 											if (item.id === 'users') {
 												navigate('/admin/user-management');
+											} else if (item.id === 'events') {
+												navigate('/admin/event-approval');
 											} else if (item.id === 'notifications') {
 												navigate('/admin/notifications');
 											} else if (item.id === 'settings') {

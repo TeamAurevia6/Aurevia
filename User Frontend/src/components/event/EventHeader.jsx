@@ -235,6 +235,11 @@ export default function EventHeader({
 							name: 'Approved Events',
 							icon: CheckCircle,
 						},
+						{
+							id: 'rejected',
+							name: 'Rejected Events',
+							icon: X,
+						},
 					].map((tab) => {
 						const Icon = tab.icon;
 						const isActive = statusFilter === tab.id;
