@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { sharePost } from '../utils/sharePost';
 import CommentModal from '../components/Dashboard/Comments/CommentModal';
+import TaggedUsersList from '../components/Dashboard/Feed/TaggedUsersList';
 
 import {
 	ArrowLeft,
@@ -179,6 +181,9 @@ function SavedPostItem({ post, currentUser, onUnsave, onOpenComments, addToast }
 	}, [showMenu]);
 
 	const handleLike = () => {
+		if (sessionStorage.getItem('demoMode')) {
+			toast.error('You are in Demo Mode. Changes are disabled.');
+		}
 		const willLike = !liked;
 		setLiked(willLike);
 		setLikeCount(prev => willLike ? prev + 1 : Math.max(0, prev - 1));
@@ -272,6 +277,7 @@ function SavedPostItem({ post, currentUser, onUnsave, onOpenComments, addToast }
 			<div className='text-sm text-gray-800 leading-relaxed whitespace-pre-wrap'>
 				{post.content}
 			</div>
+			<TaggedUsersList post={post} />
 
 			{post.image && (
 				<img

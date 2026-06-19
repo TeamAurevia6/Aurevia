@@ -115,6 +115,34 @@ export default function MobileSidebar({ currentUser }) {
   }, []);
 
   const handleLogout = () => {
+    if (sessionStorage.getItem('demoMode')) {
+      sessionStorage.removeItem('demoMode');
+      sessionStorage.clear();
+      
+      const { protocol, hostname, port } = window.location;
+      let redirectUrl = '';
+      if (port) {
+        const adminPort = port === '5173' ? '5174' : (port === '5174' ? '5173' : '5174');
+        redirectUrl = `${protocol}//${hostname}:${adminPort}/admin/settings`;
+      } else {
+        if (!hostname.startsWith('admin.')) {
+          redirectUrl = `${protocol}//admin.${hostname}/admin/settings`;
+        } else {
+          redirectUrl = '/admin/settings';
+        }
+      }
+
+      if (window.opener) {
+        window.close();
+        // Fallback in case window.close is blocked
+        setTimeout(() => {
+          window.location.href = redirectUrl;
+        }, 100);
+      } else {
+        window.location.href = redirectUrl;
+      }
+      return;
+    }
     disconnectSocket();
     logout();
     navigate("/login");
@@ -124,6 +152,8 @@ export default function MobileSidebar({ currentUser }) {
     navigate(path);
     setIsOpen(false);
   };
+
+  const demoMode = sessionStorage.getItem('demoMode');
 
   return (
     <>
@@ -246,10 +276,14 @@ export default function MobileSidebar({ currentUser }) {
         <div className="px-3 py-4 border-t border-gray-100">
           <button
             onClick={handleLogout}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-red-500 hover:bg-red-50 transition-all duration-200"
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ${
+              demoMode
+                ? "text-cyan-600 hover:bg-cyan-50"
+                : "text-red-500 hover:bg-red-50"
+            }`}
           >
             <LogOut className="size-4.5" />
-            <span>Logout</span>
+            <span>{demoMode ? 'Exit Demo' : 'Logout'}</span>
           </button>
         </div>
       </div>

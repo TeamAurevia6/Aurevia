@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from 'sonner';
 import {
   Heart,
   MessageCircle,
@@ -20,6 +21,7 @@ import { sharePost } from "../../../utils/sharePost";
 
 import { mockActivities } from "../../../data/activities";
 import { getUserById } from "../../../utils/selectors";
+import TaggedUsersList from "./TaggedUsersList";
 
 /**
  * PostCard — renders a single post in the feed.
@@ -204,6 +206,9 @@ export default function PostCard({
     ) {
       addToast?.("Your account is suspended. Action disabled.", "error");
       return;
+    }
+    if (sessionStorage.getItem('demoMode')) {
+      toast.error('You are in Demo Mode. Changes are disabled.');
     }
     const willLike = !liked;
     setLiked(willLike);
@@ -499,6 +504,7 @@ export default function PostCard({
         <p className="text-sm text-gray-800 leading-relaxed whitespace-pre-wrap">
           {post.content}
         </p>
+        <TaggedUsersList post={post} />
         {post.image && (
           <img
             src={post.image}

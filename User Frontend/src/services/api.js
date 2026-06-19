@@ -1,4 +1,5 @@
 import { getToken } from './authService';
+import { toast } from 'sonner';
 import { 
 	getUserById, 
 	getAllUsers, 
@@ -144,6 +145,7 @@ const setCookie = (name, value) => {
 };
 
 const addAdminNotificationSync = (type, data) => {
+	if (sessionStorage.getItem('demoMode')) return;
 	try {
 		const raw = getCookie('aurevia_admin_notifications_sync');
 		const list = raw ? JSON.parse(raw) : [];
@@ -398,6 +400,34 @@ const api = {
 	},
 
 	async post(url, body) {
+		if (sessionStorage.getItem('demoMode')) {
+			toast.error('You are in Demo Mode. Changes are disabled.');
+			if (url.includes('/comments/create')) {
+				const newComment = {
+					id: `c_${Date.now()}`,
+					_id: `c_${Date.now()}`,
+					postId: body.postId,
+					userId: body.userId || 'u_demo_student',
+					user: {
+						id: body.userId || 'u_demo_student',
+						name: body.userName || 'You',
+						avatar: null,
+					},
+					text: body.content || '',
+					content: body.content || '',
+					createdAt: 'Just now',
+					likes: 0,
+					isPinned: false,
+					replies: [],
+				};
+				
+				const existing = JSON.parse(localStorage.getItem('aurevia_comments') || '[]');
+				existing.push(newComment);
+				localStorage.setItem('aurevia_comments', JSON.stringify(existing));
+
+				return { data: newComment };
+			}
+		}
 		void authHeaders();
 		await delay(300);
 
@@ -546,6 +576,9 @@ const api = {
 	},
 
 	async patch(url, body) {
+		if (sessionStorage.getItem('demoMode')) {
+			toast.error('You are in Demo Mode. Changes are disabled.');
+		}
 		void authHeaders();
 		await delay(300);
 
@@ -642,7 +675,7 @@ const api = {
 					profiles[index].featuredItems = data.featuredItems;
 				}
 				localStorage.setItem("aurevia_profiles_v2", JSON.stringify(profiles));
-				return { data: profiles[index] };
+				return { data: getUserById(profiles[index].id) };
 			}
 			return { data: { success: false } };
 		}
@@ -678,7 +711,7 @@ const api = {
 			if (index !== -1) {
 				profiles[index] = { ...profiles[index], ...body };
 				localStorage.setItem("aurevia_profiles_v2", JSON.stringify(profiles));
-				return { data: profiles[index] };
+				return { data: getUserById(profiles[index].id) };
 			}
 			return { data: { success: false } };
 		}
@@ -687,6 +720,9 @@ const api = {
 	},
 
 	async delete(url) {
+		if (sessionStorage.getItem('demoMode')) {
+			toast.error('You are in Demo Mode. Changes are disabled.');
+		}
 		void authHeaders();
 		await delay(300);
 
@@ -770,6 +806,9 @@ const api = {
 		create: (payload) => {
 			return new Promise((resolve) => {
 				setTimeout(() => {
+					if (sessionStorage.getItem('demoMode')) {
+						toast.error('You are in Demo Mode. Changes are disabled.');
+					}
 					const evts = getDB("aurevia_events", events);
 					const currentUser = JSON.parse(localStorage.getItem("user") || sessionStorage.getItem("user") || "{}");
 
@@ -817,6 +856,9 @@ const api = {
 		update: (id, payload) => {
 			return new Promise((resolve, reject) => {
 				setTimeout(() => {
+					if (sessionStorage.getItem('demoMode')) {
+						toast.error('You are in Demo Mode. Changes are disabled.');
+					}
 					const evts = getDB("aurevia_events", events);
 					const index = evts.findIndex((e) => e.id === id);
 					if (index !== -1) {
@@ -840,6 +882,9 @@ const api = {
 		goLive: (id, meetingLink) => {
 			return new Promise((resolve, reject) => {
 				setTimeout(() => {
+					if (sessionStorage.getItem('demoMode')) {
+						toast.error('You are in Demo Mode. Changes are disabled.');
+					}
 					const evts = getDB("aurevia_events", events);
 					const index = evts.findIndex((e) => e.id === id);
 					if (index !== -1) {
@@ -867,6 +912,9 @@ const api = {
 		postEvent: (id, meetingLink) => {
 			return new Promise((resolve, reject) => {
 				setTimeout(() => {
+					if (sessionStorage.getItem('demoMode')) {
+						toast.error('You are in Demo Mode. Changes are disabled.');
+					}
 					const evts = getDB("aurevia_events", events);
 					const index = evts.findIndex((e) => e.id === id);
 					if (index !== -1) {
@@ -889,6 +937,9 @@ const api = {
 		delete: (id) => {
 			return new Promise((resolve, reject) => {
 				setTimeout(() => {
+					if (sessionStorage.getItem('demoMode')) {
+						toast.error('You are in Demo Mode. Changes are disabled.');
+					}
 					const evts = getDB("aurevia_events", events);
 					const index = evts.findIndex((e) => e.id === id);
 					if (index !== -1) {
@@ -904,6 +955,9 @@ const api = {
 		register: (id) => {
 			return new Promise((resolve, reject) => {
 				setTimeout(() => {
+					if (sessionStorage.getItem('demoMode')) {
+						toast.error('You are in Demo Mode. Changes are disabled.');
+					}
 					const evts = getDB("aurevia_events", events);
 					const index = evts.findIndex((e) => e.id === id);
 					if (index === -1) {
@@ -967,30 +1021,86 @@ const api = {
 
 	chats: {
 		getMessages: async (userId) => {
+			if (sessionStorage.getItem('demoMode')) {
+				const currentUser = JSON.parse(sessionStorage.getItem('user') || '{}');
+				const key = `aurevia_chats_${currentUser.id}_${userId}`;
+				const stored = sessionStorage.getItem(key);
+				return stored ? JSON.parse(stored) : [];
+			}
 			const res = await chatAxios.get(`/${userId}/messages`);
 			return res.data;
 		},
 		sendMessage: async (payload) => {
+			if (sessionStorage.getItem('demoMode')) {
+				toast.error('You are in Demo Mode. Changes are disabled.');
+				const currentUser = JSON.parse(sessionStorage.getItem('user') || '{}');
+				const msg = {
+					_id: `msg_${Date.now()}`,
+					senderId: currentUser.id,
+					receiverId: payload.recipientId || payload.receiverId,
+					text: payload.message || payload.text || '',
+					createdAt: new Date().toISOString(),
+					seen: false,
+					sender: { id: currentUser.id, name: currentUser.name }
+				};
+				const key = `aurevia_chats_${currentUser.id}_${msg.receiverId}`;
+				const existing = JSON.parse(sessionStorage.getItem(key) || '[]');
+				existing.push(msg);
+				sessionStorage.setItem(key, JSON.stringify(existing));
+				return msg;
+			}
 			const res = await chatAxios.post('/message', payload);
 			return res.data;
 		},
 		markSeen: async (userId) => {
+			if (sessionStorage.getItem('demoMode')) {
+				return { success: true };
+			}
 			const res = await chatAxios.patch(`/${userId}/mark-seen`);
 			return res.data;
 		},
 		readAll: async () => {
+			if (sessionStorage.getItem('demoMode')) {
+				return { success: true };
+			}
 			const res = await chatAxios.patch('/read-all');
 			return res.data;
 		},
 		mute: async () => {
+			if (sessionStorage.getItem('demoMode')) {
+				return { success: true };
+			}
 			const res = await chatAxios.patch('/mute');
 			return res.data;
 		},
 		getConversations: async () => {
+			if (sessionStorage.getItem('demoMode')) {
+				const currentUser = JSON.parse(sessionStorage.getItem('user') || '{}');
+				const result = {};
+				const prefix = `aurevia_chats_${currentUser.id}_`;
+				for (let i = 0; i < sessionStorage.length; i++) {
+					const key = sessionStorage.key(i);
+					if (key && key.startsWith(prefix)) {
+						const partnerId = key.substring(prefix.length);
+						const msgs = JSON.parse(sessionStorage.getItem(key) || '[]');
+						if (msgs.length > 0) {
+							const latest = msgs[msgs.length - 1];
+							result[partnerId] = {
+								latestMessage: latest,
+								unreadCount: 0
+							};
+						}
+					}
+				}
+				return result;
+			}
 			const res = await chatAxios.get('/conversations');
 			return res.data;
 		},
 		getUnreadCount: async () => {
+			if (sessionStorage.getItem('demoMode')) {
+				return { count: 0 };
+			}
 			const res = await chatAxios.get('/unread-count');
 			return res.data;
 		},

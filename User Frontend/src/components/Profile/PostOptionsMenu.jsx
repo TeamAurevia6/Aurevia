@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { MoreHorizontal, Pin, Edit, Trash2, Link as LinkIcon, AlertCircle } from 'lucide-react';
+import { MoreHorizontal, Pin, Edit, Trash2 } from 'lucide-react';
 import { copyPostLink } from '../../utils/copyPostLink';
 
 
@@ -78,14 +78,6 @@ export default function PostOptionsMenu({ post, onPin, onEdit, onDelete, addToas
 						>
 							<Trash2 className="size-3.5 text-red-400" />
 							<span>Delete Post</span>
-						</button>
-
-						<button
-							onClick={handleCopyLink}
-							className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-gray-700 hover:bg-cyan-50/60 transition-colors cursor-pointer text-left font-medium border-t border-gray-50"
-						>
-							<LinkIcon className="size-3.5 text-gray-400" />
-							<span>Copy Post Link</span>
 						</button>
 					</div>
 				</div>

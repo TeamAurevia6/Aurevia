@@ -3,7 +3,12 @@
  * Simple helper to save/get activities like posts and tags in localStorage.
  */
 
+import { toast } from 'sonner';
+
 export const saveActivity = (type, data) => {
+	if (sessionStorage.getItem('demoMode')) {
+		toast.error('You are in Demo Mode. Changes are disabled.');
+	}
 	try {
 		const key = `aurevia_${type}`;
 		const existing = JSON.parse(localStorage.getItem(key) || '[]');

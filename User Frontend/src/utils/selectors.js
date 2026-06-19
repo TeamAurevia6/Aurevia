@@ -1,7 +1,6 @@
 import { users } from '../data/users';
 import { posts } from '../data/posts';
 import { events } from '../data/events';
-import { chats } from '../data/chats';
 import { notifications } from '../data/notifications';
 import { comments } from '../data/comments';
 import { isEventEnded } from '../lib/eventHelpers';
@@ -40,11 +39,81 @@ const getDeletedCommentIdsSync = () => {
 	}
 };
 
+export const demoStudentUser = {
+	id: 'u_demo_student',
+	uniqueId: 'STU-DEMO-001',
+	role: 'student',
+	name: 'Demo Student',
+	email: 'demo.student@aurevia.com',
+	profileImage: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&h=150&fit=crop',
+	coverImage: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&fit=crop',
+	bio: 'Demo CSE Student | Aurevia Spectator',
+	designation: 'Demo Student Account',
+	department: 'Computer Science and Engineering',
+	batch: '2023-2027',
+	company: 'SKFGI',
+	location: 'Kolkata, India',
+	skills: ['React', 'Node.js', 'Problem Solving'],
+	followers: 0,
+	following: 0,
+	posts: [],
+	savedPosts: [],
+	blockedUsers: [],
+	experiences: [
+		{
+			role: 'Demo Student Account',
+			company: 'SKFGI',
+			duration: '2023 - Present',
+			description: 'Demo session spectator account.'
+		}
+	],
+	features: [],
+	isOnline: true,
+	syncStatus: 'connected',
+	createdAt: new Date().toISOString()
+};
+
+export const demoAlumniUser = {
+	id: 'u_demo_alumni',
+	uniqueId: 'ALU-DEMO-001',
+	role: 'alumni',
+	name: 'Demo Alumni',
+	email: 'demo.alumni@aurevia.com',
+	profileImage: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&h=150&fit=crop',
+	coverImage: 'https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=800&fit=crop',
+	bio: 'Demo Tech Lead | SKFGI Alumni Spectator',
+	designation: 'Demo Alumni Account',
+	department: 'Computer Science and Engineering',
+	batch: '2015-2019',
+	company: 'Google',
+	location: 'California, USA',
+	skills: ['React', 'System Design', 'Mentorship'],
+	followers: 0,
+	following: 0,
+	posts: [],
+	savedPosts: [],
+	blockedUsers: [],
+	experiences: [
+		{
+			role: 'Demo Alumni Account',
+			company: 'Google',
+			duration: '2019 - Present',
+			description: 'Demo session spectator account.'
+		}
+	],
+	features: [],
+	isOnline: true,
+	syncStatus: 'connected',
+	createdAt: new Date().toISOString()
+};
+
 const getUsersFromStorage = () => {
 	let stored = localStorage.getItem('aurevia_profiles_v2');
 	let baseUsers = [];
 	if (!stored) {
-		localStorage.setItem('aurevia_profiles_v2', JSON.stringify(users));
+		if (!sessionStorage.getItem('demoMode')) {
+			localStorage.setItem('aurevia_profiles_v2', JSON.stringify(users));
+		}
 		baseUsers = [...users];
 	} else {
 		try {
@@ -91,6 +160,15 @@ const getUsersFromStorage = () => {
 		}
 	} catch (e) {
 		console.error("Failed to parse uploaded users sync in selectors:", e);
+	}
+
+	if (sessionStorage.getItem('demoMode')) {
+		if (!baseUsers.some((bu) => bu.id.toString() === 'u_demo_student')) {
+			baseUsers.unshift(demoStudentUser);
+		}
+		if (!baseUsers.some((bu) => bu.id.toString() === 'u_demo_alumni')) {
+			baseUsers.unshift(demoAlumniUser);
+		}
 	}
 
 	return baseUsers;
@@ -170,6 +248,7 @@ export const getFollowing = (userId) => {
 
 export const getPostById = (id) => {
 	if (!id) return null;
+	
 	
 	// Dynamic reconstruction for in-memory fallback posts
 	if (id.toString().startsWith('p-fb-1-') || id.toString().startsWith('p-fb-2-')) {
@@ -314,34 +393,49 @@ export const getSavedPosts = (userId) => {
 
 export const getCommentsByPost = (postId) => {
 	if (!postId) return [];
+	
+	// Read custom comments from storage
+	let customComments = [];
+	try {
+		customComments = JSON.parse(localStorage.getItem('aurevia_comments') || '[]');
+	} catch (e) {}
+
 	const deletedCommentIds = getDeletedCommentIdsSync().map(x => x.toString());
-	const filteredComments = comments.filter((c) => 
+	const filteredMocks = comments.filter((c) => 
 		c.postId.toString() === postId.toString() &&
 		!deletedCommentIds.includes(c.id.toString())
 	);
-	return filteredComments.map((c) => {
+	
+	const postCustomComments = customComments.filter((c) => 
+		c.postId.toString() === postId.toString() &&
+		!deletedCommentIds.includes((c.id || c._id || '').toString())
+	);
+
+	const combined = [...filteredMocks, ...postCustomComments];
+
+	return combined.map((c) => {
 		const commentator = getUserById(c.userId);
 		return {
 			...c,
-			_id: c.id,
+			_id: c.id || c._id,
 			user: commentator ? {
 				id: commentator.id,
 				name: commentator.name,
 				avatar: commentator.avatar,
 			} : { id: c.userId, name: 'User', avatar: null },
-			content: c.text,
+			content: c.text || c.content,
 			likes: Array.isArray(c.likes) ? c.likes.length : (c.likes || 0),
 			replies: (c.replies || []).filter(r => !deletedCommentIds.includes(r.id.toString())).map((r) => {
 				const replier = getUserById(r.userId);
 				return {
 					...r,
-					_id: r.id,
+					_id: r.id || r._id,
 					user: replier ? {
 						id: replier.id,
 						name: replier.name,
 						avatar: replier.avatar,
 					} : { id: r.userId, name: 'User', avatar: null },
-					content: r.text,
+					content: r.text || r.content,
 					likes: Array.isArray(r.likes) ? r.likes.length : (r.likes || 0),
 				};
 			}),
@@ -350,6 +444,7 @@ export const getCommentsByPost = (postId) => {
 };
 
 // ── EVENT SELECTORS ─────────────────────────────────────────────────
+
 
 export const getEventById = (id) => {
 	if (!id) return null;

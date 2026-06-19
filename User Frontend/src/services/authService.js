@@ -249,10 +249,13 @@ export const login = async (identifier, password) => {
 	sessionStorage.removeItem('demo_token');
 	sessionStorage.removeItem('demo_user');
 	sessionStorage.removeItem('demo_mode');
-	const settings = JSON.parse(
-		sessionStorage.getItem('system_settings') || '{"maintenanceMode":false}',
-	);
-	if (settings.maintenanceMode) {
+	let isMaintenance = false;
+	try {
+		const cookieVal = getCookie('aurevia_maintenance_mode');
+		isMaintenance = cookieVal ? JSON.parse(cookieVal) : false;
+	} catch (e) {}
+
+	if (isMaintenance) {
 		throw {
 			response: {
 				data: {

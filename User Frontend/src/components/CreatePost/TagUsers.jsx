@@ -2,62 +2,68 @@ import { useState, useRef, useEffect } from 'react';
 import { UserPlus, X, Search } from 'lucide-react';
 
 const MOCK_FOLLOWERS = [
-	{
-		id: 'f1',
-		name: 'Dr. Sarah Mitchell',
-		avatar:
-			'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=60&h=60&fit=crop&crop=face',
-		role: 'Alumni',
-	},
-	{
-		id: 'f2',
-		name: 'James Rivera',
-		avatar:
-			'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=60&h=60&fit=crop&crop=face',
-		role: 'Student',
-	},
-	{
-		id: 'f3',
-		name: 'Priya Sharma',
-		avatar:
-			'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=60&h=60&fit=crop&crop=face',
-		role: 'Alumni',
-	},
-	{
-		id: 'f4',
-		name: 'Emily Chen',
-		avatar:
-			'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=60&h=60&fit=crop&crop=face',
-		role: 'Alumni',
-	},
-	{
-		id: 'f5',
-		name: 'Marcus Johnson',
-		avatar:
-			'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=60&h=60&fit=crop&crop=face',
-		role: 'Student',
-	},
-	{
-		id: 'f6',
-		name: 'Lisa Tanaka',
-		avatar:
-			'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=60&h=60&fit=crop&crop=face',
-		role: 'Alumni',
-	},
-	{
-		id: 'f7',
-		name: 'David Okafor',
-		avatar:
-			'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=60&h=60&fit=crop&crop=face',
-		role: 'Student',
-	},
-	{
-		id: 'f8',
-		name: 'Aisha Patel',
-		avatar:
-			'https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=60&h=60&fit=crop&crop=face',
-		role: 'Alumni',
-	},
+  {
+    id: "f1",
+    name: "Dr. Sarah Mitchell",
+    avatar:
+      "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=60&h=60&fit=crop&crop=face",
+    role: "Alumni",
+  },
+  {
+    id: "f2",
+    name: "James Rivera",
+    avatar:
+      "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=60&h=60&fit=crop&crop=face",
+    role: "Student",
+  },
+  {
+    id: "f3",
+    name: "Priya Sharma",
+    avatar:
+      "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=60&h=60&fit=crop&crop=face",
+    role: "Alumni",
+  },
+  {
+    id: "f4",
+    name: "Emily Chen",
+    avatar:
+      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=60&h=60&fit=crop&crop=face",
+    role: "Alumni",
+  },
+  {
+    id: "f5",
+    name: "Marcus Johnson",
+    avatar:
+      "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=60&h=60&fit=crop&crop=face",
+    role: "Student",
+  },
+  {
+    id: "f6",
+    name: "Lisa Tanaka",
+    avatar:
+      "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=60&h=60&fit=crop&crop=face",
+    role: "Alumni",
+  },
+  {
+    id: "f7",
+    name: "David Okafor",
+    avatar:
+      "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=60&h=60&fit=crop&crop=face",
+    role: "Student",
+  },
+  {
+    id: "f8",
+    name: "Aisha Patel",
+    avatar:
+      "https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=60&h=60&fit=crop&crop=face",
+    role: "Alumni",
+  },
+  {
+    id: "u_alumni_1",
+    role: "alumni",
+    name: "Dr. Sarah Chen",
+    avatar: "https://i.pravatar.cc/150?u=sarah",
+  },
 ];
 
 export default function TagUsers({

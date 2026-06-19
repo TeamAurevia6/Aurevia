@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { sharePost } from '../utils/sharePost';
 
 import { ArrowLeft, Heart, MessageCircle, Share2, Pin as PinIcon } from 'lucide-react';
@@ -13,6 +14,7 @@ import EditPostModal from '../components/Profile/EditPostModal';
 import ScheduledPostCard from '../components/Profile/ScheduledPostCard';
 import PostCard from '../components/Dashboard/Feed/PostCard';
 import CommentModal from '../components/Dashboard/Comments/CommentModal';
+import TaggedUsersList from '../components/Dashboard/Feed/TaggedUsersList';
 
 export default function ProfilePostsPage() {
 	const { id } = useParams();
@@ -138,6 +140,9 @@ export default function ProfilePostsPage() {
 	};
 
 	const handleLikePost = (post) => {
+		if (sessionStorage.getItem('demoMode')) {
+			toast.error('You are in Demo Mode. Changes are disabled.');
+		}
 		let likedPosts = [];
 		try {
 			likedPosts = JSON.parse(localStorage.getItem('aurevia_likes') || '[]');
@@ -364,6 +369,7 @@ export default function ProfilePostsPage() {
 									<div className="text-sm text-gray-800 leading-relaxed whitespace-pre-wrap">
 										{post.content}
 									</div>
+									<TaggedUsersList post={post} />
 
 									{post.image && (
 										<img

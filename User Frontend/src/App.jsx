@@ -1,11 +1,18 @@
 import { useState, useEffect, useLayoutEffect } from "react";
-import { getToken, getUser, getCurrentUser } from './services/authService';
+import { getToken, getUser, getCurrentUser, logout } from './services/authService';
 import { HelpdeskProvider } from './context/HelpdeskContext';
 import HelpdeskWidget from './components/helpdesk/HelpdeskWidget';
 import { createBrowserRouter, RouterProvider, Routes, Route, Outlet, useLocation, useParams, useNavigate, Navigate } from "react-router-dom";
 import PostSharePage from "./pages/PostSharePage";
 import PostDetailsModal from "./components/post/PostDetailsModal";
+import DemoSetup from "./demo/DemoSetup";
 
+const getCookie = (name) => {
+	const value = `; ${document.cookie}`;
+	const parts = value.split(`; ${name}=`);
+	if (parts.length === 2) return decodeURIComponent(parts.pop().split(';').shift());
+	return null;
+};
 
 function AuthAwareHelpdesk() {
 	const [show, setShow] = useState(false);
@@ -59,6 +66,35 @@ function AuthAwareHelpdesk() {
 
 function ScrollToTopLayout() {
 	const [showSuspensionModal, setShowSuspensionModal] = useState(true);
+	const [maintenance, setMaintenance] = useState(() => {
+		try {
+			const val = getCookie('aurevia_maintenance_mode');
+			return val ? JSON.parse(val) : false;
+		} catch {
+			return false;
+		}
+	});
+	const location = useLocation();
+
+	const [showDemoModal, setShowDemoModal] = useState(() => {
+		const isDemo = sessionStorage.getItem('demoMode');
+		const shown = sessionStorage.getItem('demo_modal_shown');
+		return !!isDemo && !shown;
+	});
+
+	const dismissDemoModal = () => {
+		sessionStorage.setItem('demo_modal_shown', 'true');
+		setShowDemoModal(false);
+	};
+
+	useEffect(() => {
+		const isDemo = sessionStorage.getItem('demoMode');
+		if (isDemo) {
+			toast.error('You are in Demo Mode. Changes are disabled.', {
+				id: 'demo-mode-navigation-warning', // Prevent duplication
+			});
+		}
+	}, [location.pathname]);
 
 	useLayoutEffect(() => {
 		const savedPosition = sessionStorage.getItem("scrollPosition");
@@ -87,12 +123,76 @@ function ScrollToTopLayout() {
 		};
 	}, []);
 
+	useEffect(() => {
+		const checkMaintenance = () => {
+			try {
+				const val = getCookie('aurevia_maintenance_mode');
+				const isM = val ? JSON.parse(val) : false;
+				if (isM !== maintenance) {
+					setMaintenance(isM);
+					if (isM) {
+						// Force logout when maintenance is activated
+						sessionStorage.removeItem('demoMode');
+						logout();
+					}
+				}
+			} catch (e) {}
+		};
+
+		const interval = setInterval(checkMaintenance, 1000);
+		return () => clearInterval(interval);
+	}, [maintenance]);
+
+	if (maintenance) {
+		return (
+			<div className="fixed inset-0 bg-[#020617] z-9999 flex items-center justify-center p-4 select-none font-sans">
+				<div className="absolute top-1/4 left-1/4 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] rounded-full bg-cyan-500/5 blur-[120px] pointer-events-none" />
+				<div className="absolute bottom-1/4 right-1/4 translate-x-1/2 translate-y-1/2 w-[400px] h-[400px] rounded-full bg-indigo-500/5 blur-[120px] pointer-events-none" />
+				
+				<div className="relative w-full max-w-md bg-white/5 border border-white/10 backdrop-blur-2xl rounded-3xl shadow-[0_0_50px_rgba(59,130,246,0.15)] p-8 text-center animate-in fade-in zoom-in-95 duration-300">
+					<div className="w-16 h-16 rounded-full bg-cyan-500/10 text-cyan-400 flex items-center justify-center mx-auto mb-6 border border-cyan-500/20 shadow-[0_0_20px_rgba(6,182,212,0.15)]">
+						<span className="text-3xl animate-pulse">🛠️</span>
+					</div>
+					<h3 className="text-xl sm:text-2xl font-bold text-white mb-3 tracking-tight">System Maintenance</h3>
+					<p className="text-sm text-slate-300 leading-relaxed font-medium">
+						Platform is currently under maintenance.
+						<br />
+						Please try again later.
+					</p>
+				</div>
+			</div>
+		);
+	}
+
 	const user = getCurrentUser();
 	const isSuspended = user && user.suspendedUntil && new Date(user.suspendedUntil) > new Date();
 	const suspensionDate = isSuspended ? new Date(user.suspendedUntil).toLocaleDateString() : '';
+	const demoMode = sessionStorage.getItem('demoMode');
 
 	return (
 		<div className="relative min-h-screen">
+			{showDemoModal && (
+				<div className="fixed inset-0 z-9999 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-md select-none font-sans">
+					<div className="absolute inset-0" onClick={dismissDemoModal} />
+					<div className="relative w-full max-w-md bg-[#0f172a]/85 border border-white/10 backdrop-blur-xl rounded-3xl shadow-[0_0_50px_rgba(6,182,212,0.15)] p-6 text-center animate-in fade-in zoom-in-95 duration-300">
+						<div className="w-14 h-14 rounded-full bg-cyan-500/10 text-cyan-400 flex items-center justify-center mx-auto mb-4 border border-cyan-500/20 shadow-[0_0_15px_rgba(6,182,212,0.15)]">
+							<span className="text-2xl animate-pulse">✨</span>
+						</div>
+						<h3 className="text-xl font-bold text-white mb-4">
+							Demo Mode Active | You are viewing static preview data.
+						</h3>
+						<p className="text-sm text-slate-300 mb-6 leading-relaxed font-medium">
+							All actions and data changes are isolated and disabled.
+						</p>
+						<button
+							onClick={dismissDemoModal}
+							className="w-full py-3 rounded-2xl bg-linear-to-r from-cyan-500 via-blue-500 to-indigo-500 hover:from-cyan-600 hover:to-indigo-650 text-white font-bold text-sm shadow-lg active:scale-95 transition-all cursor-pointer border border-cyan-500/20"
+						>
+							Got It
+						</button>
+					</div>
+				</div>
+			)}
 			{isSuspended && showSuspensionModal && (
 				<div className="fixed inset-0 z-9999 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-md">
 					<div className="relative w-full max-w-md bg-white rounded-3xl border border-gray-200 shadow-2xl p-6 text-center animate-in fade-in zoom-in-95 duration-200">
@@ -101,7 +201,7 @@ function ScrollToTopLayout() {
 						</div>
 						<h3 className="text-xl font-bold text-slate-800 mb-2">Account Suspended</h3>
 						<p className="text-sm text-slate-600 mb-6 leading-relaxed">
-							Your account has been suspended until <strong className="text-red-600 font-semibold">{suspensionDate}</strong>.
+							Your account has been suspended until <strong className="text-red-650 font-semibold">{suspensionDate}</strong>.
 							<br />
 							You are currently in <span className="font-semibold text-slate-700">Spectator Mode</span>. You can view posts and profiles, but you cannot create posts, comments, direct messages, sync, or register for events.
 						</p>
@@ -114,11 +214,13 @@ function ScrollToTopLayout() {
 					</div>
 				</div>
 			)}
-			<Outlet />
+			<div>
+				<Outlet />
+			</div>
 		</div>
 	);
 }
-import { Toaster } from 'sonner';
+import { Toaster, toast } from 'sonner';
 import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/LoginPage";
 import Dashboard from "./pages/Dashboard";
@@ -159,6 +261,16 @@ function AppRoutes() {
 		<>
 			<Routes location={background || location}>
 				<Route element={<ScrollToTopLayout />}>
+					{/* Demo Routes */}
+					<Route
+						path="/demo/student"
+						element={<DemoSetup role="student" />}
+					/>
+					<Route
+						path="/demo/alumni"
+						element={<DemoSetup role="alumni" />}
+					/>
+
 					{/* Public Routes */}
 					<Route
 						path="/"

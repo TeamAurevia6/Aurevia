@@ -4,6 +4,7 @@ import { Heart, MessageCircle, Share2, MoreHorizontal, Bookmark, BookmarkX, Arro
 import api from '../../services/api';
 import { sharePost } from '../../utils/sharePost';
 import CommentModal from '../Dashboard/Comments/CommentModal';
+import TaggedUsersList from '../Dashboard/Feed/TaggedUsersList';
 
 
 export default function SavedPostsSection({ currentUser, addToast }) {
@@ -171,6 +172,7 @@ export default function SavedPostsSection({ currentUser, addToast }) {
 				<div className="text-sm text-gray-800 leading-relaxed whitespace-pre-wrap">
 					{post.content}
 				</div>
+				<TaggedUsersList post={post} />
 
 				{post.image && (
 					<img

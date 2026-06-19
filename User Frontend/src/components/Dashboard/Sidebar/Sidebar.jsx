@@ -105,10 +105,40 @@ export default function Sidebar({ currentUser }) {
   }, []);
 
   const handleLogout = () => {
+    if (sessionStorage.getItem('demoMode')) {
+      sessionStorage.removeItem('demoMode');
+      sessionStorage.clear();
+      
+      const { protocol, hostname, port } = window.location;
+      let redirectUrl = '';
+      if (port) {
+        const adminPort = port === '5173' ? '5174' : (port === '5174' ? '5173' : '5174');
+        redirectUrl = `${protocol}//${hostname}:${adminPort}/admin/settings`;
+      } else {
+        if (!hostname.startsWith('admin.')) {
+          redirectUrl = `${protocol}//admin.${hostname}/admin/settings`;
+        } else {
+          redirectUrl = '/admin/settings';
+        }
+      }
+
+      if (window.opener) {
+        window.close();
+        // Fallback in case window.close is blocked
+        setTimeout(() => {
+          window.location.href = redirectUrl;
+        }, 100);
+      } else {
+        window.location.href = redirectUrl;
+      }
+      return;
+    }
     disconnectSocket();
     logout();
     navigate("/login");
   };
+
+  const demoMode = sessionStorage.getItem('demoMode');
 
   return (
     <aside className="hidden lg:flex flex-col w-62.5 h-screen sticky top-0 bg-white/70 backdrop-blur-xl border-r border-gray-200/60 shadow-[4px_0_24px_rgba(0,0,0,0.03)]">
@@ -195,10 +225,14 @@ export default function Sidebar({ currentUser }) {
       <div className="px-3 py-10 border-t border-gray-100 mt-auto">
         <button
           onClick={handleLogout}
-          className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-red-500 hover:bg-red-50 hover:text-red-600 transition-all duration-200 group cursor-pointer"
+          className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 group cursor-pointer ${
+            demoMode 
+              ? "text-cyan-600 hover:bg-cyan-50 hover:text-cyan-700" 
+              : "text-red-500 hover:bg-red-50 hover:text-red-600"
+          }`}
         >
           <LogOut className="size-[18px] transition-transform duration-200 group-hover:scale-110" />
-          <span>Logout</span>
+          <span>{demoMode ? 'Exit Demo' : 'Logout'}</span>
         </button>
       </div>
     </aside>

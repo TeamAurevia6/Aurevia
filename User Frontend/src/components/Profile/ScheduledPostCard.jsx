@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Heart, MessageCircle, Share2, Pin, Calendar, MoreHorizontal, Edit, Trash2, Send } from 'lucide-react';
 import api from '../../services/api';
+import TaggedUsersList from '../Dashboard/Feed/TaggedUsersList';
 
 export default function ScheduledPostCard({ post, onEdit, onDelete, onPostNow, isOwner, addToast }) {
 	const [showMenu, setShowMenu] = useState(false);
@@ -129,6 +130,7 @@ export default function ScheduledPostCard({ post, onEdit, onDelete, onPostNow, i
 				<div className="text-sm text-gray-800 leading-relaxed whitespace-pre-wrap">
 					{post.content}
 				</div>
+				<TaggedUsersList post={post} />
 
 				{/* Stats Footer Preview */}
 				<div className="flex items-center border-t border-gray-100/60 pt-3 -mx-5 -mb-2 opacity-50 pointer-events-none">

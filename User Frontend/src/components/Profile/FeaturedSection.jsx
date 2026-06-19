@@ -166,146 +166,7 @@ export default function FeaturedSection({ featuredItems = [], isOwner, onSave, a
 		}
 	};
 
-	// Shared Add Form Component
-	const AddFeatureForm = ({ isMobileView = false }) => {
-		const inputRef = isMobileView ? mobileFileInputRef : fileInputRef;
-
-		return (
-			<div className="bg-gray-50 border-2 border-dashed border-cyan-200 p-4 rounded-2xl space-y-3 animate-in slide-in-from-top-2 duration-200">
-				<div className="flex justify-between items-center">
-					<span className="text-[10px] font-extrabold uppercase tracking-wider text-cyan-600">
-						New Feature
-					</span>
-					<button
-						onClick={() => setIsAdding(false)}
-						className="p-1 rounded-md text-gray-400 hover:text-gray-600 cursor-pointer"
-					>
-						<X className="size-3.5" />
-					</button>
-				</div>
-
-				<div className="space-y-2">
-					<div>
-						<select
-							value={newItem.type}
-							onChange={e => setNewItem(prev => ({
-								...prev,
-								type: e.target.value,
-								linkText: e.target.value === 'Resume' ? 'Download CV' : (e.target.value === 'Article' ? 'Read Article' : 'View Project')
-							}))}
-							className="w-full text-xs rounded-lg border border-gray-200 px-2 py-1.5 focus:outline-none focus:border-cyan-500 bg-white"
-						>
-							<option value="Project">Project</option>
-							<option value="Resume">Resume</option>
-							<option value="Article">Article</option>
-							<option value="Award">Award</option>
-						</select>
-					</div>
-
-					<div>
-						<input
-							type="text"
-							placeholder="Title"
-							value={newItem.title}
-							onChange={e => setNewItem(prev => ({ ...prev, title: e.target.value }))}
-							className="w-full text-xs rounded-lg border border-gray-200 px-2 py-1.5 focus:outline-none focus:border-cyan-500 bg-white"
-						/>
-					</div>
-
-					<div>
-						<textarea
-							placeholder="Description..."
-							rows={2}
-							value={newItem.description}
-							onChange={e => setNewItem(prev => ({ ...prev, description: e.target.value }))}
-							className="w-full text-xs rounded-lg border border-gray-200 px-2 py-1.5 focus:outline-none focus:border-cyan-500 bg-white"
-						/>
-					</div>
-
-					{/* Link / Attachment Toggle */}
-					<div className="flex items-center gap-1 bg-gray-100 p-0.5 rounded-lg">
-						<button
-							type="button"
-							onClick={() => setNewItem(prev => ({ ...prev, inputMode: 'link' }))}
-							className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-[11px] font-semibold rounded-md transition-all cursor-pointer ${
-								newItem.inputMode === 'link'
-									? 'bg-white text-cyan-700 shadow-sm'
-									: 'text-gray-500 hover:text-gray-700'
-							}`}
-						>
-							<LinkIcon className="size-3" />
-							<span>Link</span>
-						</button>
-						<button
-							type="button"
-							onClick={() => setNewItem(prev => ({ ...prev, inputMode: 'attachment' }))}
-							className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-[11px] font-semibold rounded-md transition-all cursor-pointer ${
-								newItem.inputMode === 'attachment'
-									? 'bg-white text-cyan-700 shadow-sm'
-									: 'text-gray-500 hover:text-gray-700'
-							}`}
-						>
-							<Paperclip className="size-3" />
-							<span>Attachment</span>
-						</button>
-					</div>
-
-					{newItem.inputMode === 'link' ? (
-						<div>
-							<input
-								type="text"
-								placeholder="https://..."
-								value={newItem.url}
-								onChange={e => setNewItem(prev => ({ ...prev, url: e.target.value }))}
-								className="w-full text-xs rounded-lg border border-gray-200 px-2 py-1.5 focus:outline-none focus:border-cyan-500 bg-white"
-							/>
-						</div>
-					) : (
-						<div>
-							<input
-								ref={inputRef}
-								type="file"
-								accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.doc,.docx,.ppt,.pptx,.txt"
-								onChange={(e) => handleFileSelect(e, isMobileView)}
-								className="hidden"
-							/>
-							{newItem.attachmentData ? (
-								<div className="flex items-center gap-2 bg-white border border-cyan-200 rounded-lg px-3 py-2">
-									<Paperclip className="size-3.5 text-cyan-600 shrink-0" />
-									<span className="text-xs text-gray-700 truncate flex-1 font-medium">{newItem.attachmentName}</span>
-									<button
-										type="button"
-										onClick={removeAttachment}
-										className="p-0.5 rounded text-gray-400 hover:text-red-500 cursor-pointer shrink-0"
-									>
-										<X className="size-3.5" />
-									</button>
-								</div>
-							) : (
-								<button
-									type="button"
-									onClick={() => inputRef.current?.click()}
-									className="w-full flex items-center justify-center gap-2 py-3 border-2 border-dashed border-gray-200 hover:border-cyan-300 rounded-lg text-xs text-gray-500 hover:text-cyan-600 transition-colors cursor-pointer bg-white"
-								>
-									<Upload className="size-4" />
-									<span>Choose File (PDF, Image, DOC — max 10MB)</span>
-								</button>
-							)}
-						</div>
-					)}
-
-					<button
-						onClick={saveNewFeature}
-						disabled={isSaving}
-						className="w-full flex items-center justify-center gap-1.5 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-bold cursor-pointer transition-all active:scale-97"
-					>
-						<Save className="size-3.5" />
-						<span>{isSaving ? 'Adding...' : 'Add Feature'}</span>
-					</button>
-				</div>
-			</div>
-		);
-	};
+	// AddFeatureForm has been moved to top-level to prevent re-creation of component on every keystroke
 
 	if (mobile) {
 		const visibleItems = expanded ? items.slice(0, 3) : items.slice(0, 1);
@@ -325,7 +186,19 @@ export default function FeaturedSection({ featuredItems = [], isOwner, onSave, a
 				</div>
 
 				<div className="space-y-4">
-					{isAdding && <AddFeatureForm isMobileView={true} />}
+					{isAdding && (
+						<AddFeatureForm
+							isMobileView={true}
+							inputRef={mobileFileInputRef}
+							newItem={newItem}
+							setNewItem={setNewItem}
+							setIsAdding={setIsAdding}
+							isSaving={isSaving}
+							saveNewFeature={saveNewFeature}
+							handleFileSelect={handleFileSelect}
+							removeAttachment={removeAttachment}
+						/>
+					)}
 
 					{items.length === 0 && !isAdding ? (
 						<div className="text-center py-6 border-2 border-dashed border-gray-100 rounded-2xl bg-white/50">
@@ -374,7 +247,19 @@ export default function FeaturedSection({ featuredItems = [], isOwner, onSave, a
 			</div>
 
 			<div className="space-y-4">
-				{isAdding && <AddFeatureForm isMobileView={false} />}
+				{isAdding && (
+					<AddFeatureForm
+						isMobileView={false}
+						inputRef={fileInputRef}
+						newItem={newItem}
+						setNewItem={setNewItem}
+						setIsAdding={setIsAdding}
+						isSaving={isSaving}
+						saveNewFeature={saveNewFeature}
+						handleFileSelect={handleFileSelect}
+						removeAttachment={removeAttachment}
+					/>
+				)}
 
 				{items.length === 0 && !isAdding ? (
 					<div className="text-center py-8 border-2 border-dashed border-gray-100 rounded-2xl bg-white/50">
@@ -395,5 +280,153 @@ export default function FeaturedSection({ featuredItems = [], isOwner, onSave, a
 				)}
 			</div>
 		</aside>
+	);
+}
+
+function AddFeatureForm({
+	isMobileView = false,
+	inputRef,
+	newItem,
+	setNewItem,
+	setIsAdding,
+	isSaving,
+	saveNewFeature,
+	handleFileSelect,
+	removeAttachment
+}) {
+	return (
+		<div className="bg-gray-50 border-2 border-dashed border-cyan-200 p-4 rounded-2xl space-y-3 animate-in slide-in-from-top-2 duration-200">
+			<div className="flex justify-between items-center">
+				<span className="text-[10px] font-extrabold uppercase tracking-wider text-cyan-600">
+					New Feature
+				</span>
+				<button
+					onClick={() => setIsAdding(false)}
+					className="p-1 rounded-md text-gray-400 hover:text-gray-600 cursor-pointer"
+				>
+					<X className="size-3.5" />
+				</button>
+			</div>
+
+			<div className="space-y-2">
+				<div>
+					<select
+						value={newItem.type}
+						onChange={e => setNewItem(prev => ({
+							...prev,
+							type: e.target.value,
+							linkText: e.target.value === 'Resume' ? 'Download CV' : (e.target.value === 'Article' ? 'Read Article' : 'View Project')
+						}))}
+						className="w-full text-xs rounded-lg border border-gray-200 px-2 py-1.5 focus:outline-none focus:border-cyan-500 bg-white"
+					>
+						<option value="Project">Project</option>
+						<option value="Resume">Resume</option>
+						<option value="Article">Article</option>
+						<option value="Award">Award</option>
+					</select>
+				</div>
+
+				<div>
+					<input
+						type="text"
+						placeholder="Title"
+						value={newItem.title}
+						onChange={e => setNewItem(prev => ({ ...prev, title: e.target.value }))}
+						className="w-full text-xs rounded-lg border border-gray-200 px-2 py-1.5 focus:outline-none focus:border-cyan-500 bg-white"
+					/>
+				</div>
+
+				<div>
+					<textarea
+						placeholder="Description..."
+						rows={2}
+						value={newItem.description}
+						onChange={e => setNewItem(prev => ({ ...prev, description: e.target.value }))}
+						className="w-full text-xs rounded-lg border border-gray-200 px-2 py-1.5 focus:outline-none focus:border-cyan-500 bg-white"
+					/>
+				</div>
+
+				{/* Link / Attachment Toggle */}
+				<div className="flex items-center gap-1 bg-gray-100 p-0.5 rounded-lg">
+					<button
+						type="button"
+						onClick={() => setNewItem(prev => ({ ...prev, inputMode: 'link' }))}
+						className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-[11px] font-semibold rounded-md transition-all cursor-pointer ${
+							newItem.inputMode === 'link'
+								? 'bg-white text-cyan-700 shadow-sm'
+								: 'text-gray-500 hover:text-gray-700'
+						}`}
+					>
+						<LinkIcon className="size-3" />
+						<span>Link</span>
+					</button>
+					<button
+						type="button"
+						onClick={() => setNewItem(prev => ({ ...prev, inputMode: 'attachment' }))}
+						className={`flex-1 flex-1 flex items-center justify-center gap-1.5 py-1.5 text-[11px] font-semibold rounded-md transition-all cursor-pointer ${
+							newItem.inputMode === 'attachment'
+								? 'bg-white text-cyan-700 shadow-sm'
+								: 'text-gray-500 hover:text-gray-700'
+						}`}
+					>
+						<Paperclip className="size-3" />
+						<span>Attachment</span>
+					</button>
+				</div>
+
+				{newItem.inputMode === 'link' ? (
+					<div>
+						<input
+							type="text"
+							placeholder="https://..."
+							value={newItem.url}
+							onChange={e => setNewItem(prev => ({ ...prev, url: e.target.value }))}
+							className="w-full text-xs rounded-lg border border-gray-200 px-2 py-1.5 focus:outline-none focus:border-cyan-500 bg-white"
+						/>
+					</div>
+				) : (
+					<div>
+						<input
+							ref={inputRef}
+							type="file"
+							accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.doc,.docx,.ppt,.pptx,.txt"
+							onChange={(e) => handleFileSelect(e, isMobileView)}
+							className="hidden"
+						/>
+						{newItem.attachmentData ? (
+							<div className="flex items-center gap-2 bg-white border border-cyan-200 rounded-lg px-3 py-2">
+								<Paperclip className="size-3.5 text-cyan-600 shrink-0" />
+								<span className="text-xs text-gray-700 truncate flex-1 font-medium">{newItem.attachmentName}</span>
+								<button
+									type="button"
+									onClick={removeAttachment}
+									className="p-0.5 rounded text-gray-400 hover:text-red-500 cursor-pointer shrink-0"
+								>
+									<X className="size-3.5" />
+								</button>
+							</div>
+						) : (
+							<button
+								type="button"
+								onClick={() => inputRef.current?.click()}
+								className="w-full flex items-center justify-center gap-2 py-3 border-2 border-dashed border-gray-200 hover:border-cyan-300 rounded-lg text-xs text-gray-500 hover:text-cyan-600 transition-colors cursor-pointer bg-white"
+							>
+								<Upload className="size-4" />
+								<span>Choose File (PDF, Image, DOC — max 10MB)</span>
+							</button>
+						)}
+					</div>
+				)}
+
+				<button
+					onClick={saveNewFeature}
+					disabled={isSaving}
+					className="w-full flex items-center justify-center gap-1.5 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-bold cursor-pointer transition-all active:scale-97"
+				>
+					<Save className="size-3.5" />
+					<span>{isSaving ? 'Adding...' : 'Add Feature'}</span>
+				</button>
+			</div>
+		</div>
 	);
 }
