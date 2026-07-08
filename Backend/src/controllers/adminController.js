@@ -1,37 +1,43 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import Admin from '../models/Admin.js';
+import SystemSetting from '../models/SystemSetting.js';
+import Notification from '../models/Notification.js';
+import AdminNotification from '../models/AdminNotification.js';
+import Activity from '../models/Activity.js';
+import Event from '../models/Event.js';
+import { sendRealtimeNotification } from '../socket/notification.socket.js';
 
 export const registerAdmin = async (req, res) => {
 	try {
 		const { name, email, password, secretKey } = req.body;
 
-		// Validation
 		if (!name || !email || !password || !secretKey) {
 			return res.status(400).json({ message: 'All fields are required' });
 		}
 
-		// Only allow registration if secret key matches backend secret. Otherwise show error.
-		const ADMIN_SECRET = process.env.ADMIN_SECRET_KEY || 'aurevia_admin_secret_key_2026';
+		if (password.length < 8) {
+			return res.status(400).json({ message: 'Password must be at least 8 characters' });
+		}
+
+		const ADMIN_SECRET = process.env.ADMIN_SECRET_KEY || '123admin';
 		if (secretKey !== ADMIN_SECRET) {
 			return res.status(403).json({ message: 'Invalid Admin Secret Key' });
 		}
 
-		const existingUser = await User.findOne({ email });
+		const existingUser = await Admin.findOne({ email });
 		if (existingUser) {
-			return res.status(400).json({ message: 'User with this email already exists' });
+			return res.status(400).json({ message: 'Admin with this email already exists' });
 		}
 
 		const hashedPassword = await bcrypt.hash(password, 10);
 
-		const admin = new User({
+		const admin = new Admin({
 			userId: `admin_${Date.now()}`,
 			name,
 			email,
-			role: 'admin',
 			password: hashedPassword,
-			hasAcceptedTerms: true,
-			firstLoginAt: new Date(),
 		});
 
 		await admin.save();
@@ -49,7 +55,7 @@ export const registerAdmin = async (req, res) => {
 				id: admin.userId,
 				name: admin.name,
 				email: admin.email,
-				role: admin.role,
+				role: 'admin',
 			},
 		});
 	} catch (error) {
@@ -66,7 +72,7 @@ export const loginAdmin = async (req, res) => {
 			return res.status(400).json({ message: 'Email and password are required' });
 		}
 
-		const admin = await User.findOne({ email, role: 'admin' });
+		const admin = await Admin.findOne({ email });
 		if (!admin) {
 			return res.status(401).json({ message: 'Invalid admin credentials' });
 		}
@@ -98,22 +104,26 @@ export const loginAdmin = async (req, res) => {
 	}
 };
 
+// GET /api/admin/stats - Accepted users cumulative growth
 export const getStats = async (req, res) => {
 	try {
-		// Only accepted users count toward growth analytics
+		// Total Accepted Users (Students + Alumni who accepted terms)
 		const totalUsers = await User.countDocuments({
 			role: { $in: ['student', 'alumni'] },
 			hasAcceptedTerms: true,
+			status: { $ne: 'deleted' }
 		});
 
+		// Total Imported Students
 		const totalStudents = await User.countDocuments({
 			role: 'student',
-			hasAcceptedTerms: true,
+			status: { $ne: 'deleted' }
 		});
 
+		// Total Imported Alumni
 		const totalAlumni = await User.countDocuments({
 			role: 'alumni',
-			hasAcceptedTerms: true,
+			status: { $ne: 'deleted' }
 		});
 
 		// Build weekly cumulative growth data for the last 7 days
@@ -126,29 +136,33 @@ export const getStats = async (req, res) => {
 		for (let i = 6; i >= 0; i--) {
 			const date = new Date();
 			date.setDate(date.getDate() - i);
-			date.setHours(23, 59, 59, 999); // End of that day
+			date.setHours(23, 59, 59, 999);
 
 			const formattedDate = date.toLocaleDateString('en-US', {
 				month: 'short',
 				day: '2-digit',
 			});
 
+			// Cumulative accepted users growth (dependent on terms login date)
 			const countUsers = await User.countDocuments({
 				role: { $in: ['student', 'alumni'] },
 				hasAcceptedTerms: true,
+				status: { $ne: 'deleted' },
 				firstLoginAt: { $lte: date },
 			});
 
+			// Cumulative imported students growth (dependent on import creation date)
 			const countStudents = await User.countDocuments({
 				role: 'student',
-				hasAcceptedTerms: true,
-				firstLoginAt: { $lte: date },
+				status: { $ne: 'deleted' },
+				createdAt: { $lte: date },
 			});
 
+			// Cumulative imported alumni growth (dependent on import creation date)
 			const countAlumni = await User.countDocuments({
 				role: 'alumni',
-				hasAcceptedTerms: true,
-				firstLoginAt: { $lte: date },
+				status: { $ne: 'deleted' },
+				createdAt: { $lte: date },
 			});
 
 			weeklyGrowth.users.push({ date: formattedDate, count: countUsers });
@@ -169,11 +183,12 @@ export const getStats = async (req, res) => {
 	}
 };
 
+// GET /api/admin/active-users - Active users paginated table
 export const getActiveUsers = async (req, res) => {
 	try {
 		const { search, role, batch, page = 1, limit = 10 } = req.query;
 
-		const filter = { role: { $in: ['student', 'alumni'] } };
+		const filter = {};
 
 		if (search) {
 			filter.name = { $regex: search, $options: 'i' };
@@ -181,6 +196,8 @@ export const getActiveUsers = async (req, res) => {
 
 		if (role) {
 			filter.role = role.toLowerCase();
+		} else {
+			filter.role = { $in: ['student', 'alumni'] };
 		}
 
 		if (batch) {
@@ -199,20 +216,27 @@ export const getActiveUsers = async (req, res) => {
 		const totalCount = await User.countDocuments(filter);
 		const hasMore = skip + usersList.length < totalCount;
 
-		// Map online status using the backend socket connection map
+		// Map online status using local socket connections
 		const onlineUsers = req.app.get('onlineUsers');
 		
 		const mappedUsers = usersList.map((u) => {
 			const isOnline = onlineUsers && onlineUsers.has(u.userId.toString());
 			return {
 				id: u.userId,
+				userId: u.userId,
+				uniqueId: u.uniqueId,
 				name: u.name,
 				email: u.email,
 				role: u.role,
 				batch: u.batch,
+				department: u.department,
 				hasAcceptedTerms: u.hasAcceptedTerms,
 				firstLoginAt: u.firstLoginAt,
-				status: isOnline ? 'online' : 'offline',
+				status: u.status,
+				warningCount: u.warningCount,
+				suspendedUntil: u.suspendedUntil,
+				blockedUntil: u.blockedUntil,
+				isOnline,
 			};
 		});
 
