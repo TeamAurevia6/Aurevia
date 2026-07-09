@@ -15,6 +15,9 @@ import {
 	getDepartmentsInBatch,
 	convertDepartmentRole,
 	uploadUsers,
+	getAdminSettings,
+	changeAdminPassword,
+	setMaintenanceMode,
 } from '../controllers/adminController.js';
 
 const router = express.Router();
@@ -26,7 +29,6 @@ router.post('/login', loginAdmin);
 // Dashboard Overview Endpoints
 router.get('/stats', auth, getStats);
 router.get('/active-users', auth, getActiveUsers);
-
 
 // Outgoing Batches Role Conversions
 router.get('/users/outgoing-batches', auth, getOutgoingBatches);
@@ -44,5 +46,9 @@ router.patch('/users/:userId/ban', auth, banUser);
 router.patch('/users/:userId/unban', auth, unbanUser);
 router.delete('/users/:userId', auth, deleteUser);
 
+// Admin Settings & Maintenance Configuration
+router.get('/settings', auth, getAdminSettings);
+router.patch('/settings/password', auth, changeAdminPassword);
+router.patch('/settings/maintenance', auth, setMaintenanceMode);
 
 export default router;

@@ -65,11 +65,6 @@ export const AdminSettingsProvider = ({ children }) => {
 		try {
 			setState((prev) => ({ ...prev, loading: true }));
 			
-			// Get settings to verify password
-			const currentSettings = await adminSettingsService.getSettings();
-			if (currentSettings.currentPassword !== currentPassword) {
-				throw new Error('Incorrect current password.');
-			}
 			if (newPassword.length < 8) {
 				throw new Error('Password must be at least 8 characters.');
 			}
@@ -82,8 +77,9 @@ export const AdminSettingsProvider = ({ children }) => {
 			toast.success('Password updated successfully');
 			return { success: true };
 		} catch (error) {
-			toast.error(error.message || 'Failed to update password');
-			return { success: false, error: error.message };
+			const errMsg = error.response?.data?.message || error.message || 'Failed to update password';
+			toast.error(errMsg);
+			return { success: false, error: errMsg };
 		} finally {
 			setState((prev) => ({ ...prev, loading: false }));
 		}

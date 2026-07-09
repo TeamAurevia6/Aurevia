@@ -662,3 +662,65 @@ export const uploadUsers = async (req, res) => {
 	}
 };
 
+// GET /api/admin/settings
+export const getAdminSettings = async (req, res) => {
+	try {
+		const mSetting = await SystemSetting.findOne({ key: 'maintenanceMode' });
+		res.status(200).json({
+			maintenanceMode: mSetting ? mSetting.value === true : false,
+		});
+	} catch (error) {
+		console.error('Error getting settings:', error.message);
+		res.status(500).json({ message: 'Server error' });
+	}
+};
+
+// PATCH /api/admin/settings/password
+export const changeAdminPassword = async (req, res) => {
+	try {
+		const user = req.user;
+		const { newPassword } = req.body;
+
+		if (!newPassword || newPassword.length < 8) {
+			return res.status(400).json({ message: 'New password must be at least 8 characters' });
+		}
+
+		const hashedPassword = await bcrypt.hash(newPassword, 10);
+		user.password = hashedPassword;
+		await user.save();
+
+		// Add tokens blacklist logic for admin if required
+		res.status(200).json({ success: true, message: 'Password updated successfully' });
+	} catch (error) {
+		console.error('Error changing admin password:', error.message);
+		res.status(500).json({ message: 'Server error' });
+	}
+};
+
+// PATCH /api/admin/settings/maintenance
+export const setMaintenanceMode = async (req, res) => {
+	try {
+		const { enabled } = req.body;
+
+		if (enabled === undefined) {
+			return res.status(400).json({ message: 'enabled value is required' });
+		}
+
+		await SystemSetting.findOneAndUpdate(
+			{ key: 'maintenanceMode' },
+			{ key: 'maintenanceMode', value: enabled === true },
+			{ upsert: true, new: true }
+		);
+
+		// If maintenance mode enabled, kick out non-admin sockets
+		const io = req.app.get('socketio');
+		if (io) {
+			io.emit('maintenance_updated', { enabled });
+		}
+
+		res.status(200).json({ success: true, maintenanceMode: enabled });
+	} catch (error) {
+		console.error('Error setting maintenance mode:', error.message);
+		res.status(500).json({ message: 'Server error' });
+	}
+};
