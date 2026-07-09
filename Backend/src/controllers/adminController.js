@@ -19,17 +19,23 @@ export const registerAdmin = async (req, res) => {
 		}
 
 		if (password.length < 8) {
-			return res.status(400).json({ message: 'Password must be at least 8 characters' });
+			return res
+				.status(400)
+				.json({ message: 'Password must be at least 8 characters' });
 		}
 
 		const ADMIN_SECRET = process.env.ADMIN_SECRET_KEY || '123admin';
 		if (secretKey !== ADMIN_SECRET) {
-			return res.status(403).json({ message: 'Invalid Admin Secret Key' });
+			return res
+				.status(403)
+				.json({ message: 'Invalid Admin Secret Key' });
 		}
 
 		const existingUser = await Admin.findOne({ email });
 		if (existingUser) {
-			return res.status(400).json({ message: 'Admin with this email already exists' });
+			return res
+				.status(400)
+				.json({ message: 'Admin with this email already exists' });
 		}
 
 		const hashedPassword = await bcrypt.hash(password, 10);
@@ -46,7 +52,7 @@ export const registerAdmin = async (req, res) => {
 		const token = jwt.sign(
 			{ userId: admin.userId, role: 'admin' },
 			process.env.JWT_SECRET,
-			{ expiresIn: '7d' }
+			{ expiresIn: '7d' },
 		);
 
 		res.status(201).json({
@@ -70,23 +76,29 @@ export const loginAdmin = async (req, res) => {
 		const { email, password } = req.body;
 
 		if (!email || !password) {
-			return res.status(400).json({ message: 'Email and password are required' });
+			return res
+				.status(400)
+				.json({ message: 'Email and password are required' });
 		}
 
 		const admin = await Admin.findOne({ email });
 		if (!admin) {
-			return res.status(401).json({ message: 'Invalid admin credentials' });
+			return res
+				.status(401)
+				.json({ message: 'Invalid admin credentials' });
 		}
 
 		const isMatch = await bcrypt.compare(password, admin.password);
 		if (!isMatch) {
-			return res.status(401).json({ message: 'Invalid admin credentials' });
+			return res
+				.status(401)
+				.json({ message: 'Invalid admin credentials' });
 		}
 
 		const token = jwt.sign(
 			{ userId: admin.userId, role: 'admin' },
 			process.env.JWT_SECRET,
-			{ expiresIn: '7d' }
+			{ expiresIn: '7d' },
 		);
 
 		res.status(200).json({
@@ -112,19 +124,19 @@ export const getStats = async (req, res) => {
 		const totalUsers = await User.countDocuments({
 			role: { $in: ['student', 'alumni'] },
 			hasAcceptedTerms: true,
-			status: { $ne: 'deleted' }
+			status: { $ne: 'deleted' },
 		});
 
 		// Total Imported Students
 		const totalStudents = await User.countDocuments({
 			role: 'student',
-			status: { $ne: 'deleted' }
+			status: { $ne: 'deleted' },
 		});
 
 		// Total Imported Alumni
 		const totalAlumni = await User.countDocuments({
 			role: 'alumni',
-			status: { $ne: 'deleted' }
+			status: { $ne: 'deleted' },
 		});
 
 		// Build weekly cumulative growth data for the last 7 days
@@ -167,8 +179,14 @@ export const getStats = async (req, res) => {
 			});
 
 			weeklyGrowth.users.push({ date: formattedDate, count: countUsers });
-			weeklyGrowth.students.push({ date: formattedDate, count: countStudents });
-			weeklyGrowth.alumni.push({ date: formattedDate, count: countAlumni });
+			weeklyGrowth.students.push({
+				date: formattedDate,
+				count: countStudents,
+			});
+			weeklyGrowth.alumni.push({
+				date: formattedDate,
+				count: countAlumni,
+			});
 		}
 
 		res.status(200).json({
@@ -221,7 +239,8 @@ export const getActiveUsers = async (req, res) => {
 		const onlineUsers = req.app.get('onlineUsers');
 
 		const mappedUsers = usersList.map((u) => {
-			const isOnline = onlineUsers && onlineUsers.has(u.userId.toString());
+			const isOnline =
+				onlineUsers && onlineUsers.has(u.userId.toString());
 			return {
 				id: u.userId,
 				userId: u.userId,
@@ -266,7 +285,9 @@ export const issueWarning = async (req, res) => {
 		// Auto suspend if warning count reaches multiples of 3
 		if (user.warningCount % 3 === 0) {
 			user.status = 'suspended';
-			user.suspendedUntil = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days auto suspension
+			user.suspendedUntil = new Date(
+				Date.now() + 7 * 24 * 60 * 60 * 1000,
+			); // 7 days auto suspension
 		} else {
 			user.status = 'warning';
 		}
@@ -288,11 +309,17 @@ export const issueWarning = async (req, res) => {
 			const onlineUsers = req.app.get('onlineUsers');
 			const sockets = onlineUsers?.get(userId);
 			if (sockets) {
-				sockets.forEach(sid => io.to(sid).emit('notification', notif));
+				sockets.forEach((sid) =>
+					io.to(sid).emit('notification', notif),
+				);
 			}
 		}
 
-		res.status(200).json({ success: true, warningCount: user.warningCount, status: user.status });
+		res.status(200).json({
+			success: true,
+			warningCount: user.warningCount,
+			status: user.status,
+		});
 	} catch (error) {
 		console.error('Error issuing warning:', error.message);
 		res.status(500).json({ message: 'Server error' });
@@ -304,12 +331,17 @@ export const suspendUser = async (req, res) => {
 	try {
 		const { userId } = req.params;
 		const { days } = req.body;
-		if (!days) return res.status(400).json({ message: 'Suspension duration in days is required' });
+		if (!days)
+			return res
+				.status(400)
+				.json({ message: 'Suspension duration in days is required' });
 
 		const user = await User.findOne({ userId });
 		if (!user) return res.status(404).json({ message: 'User not found' });
 
-		const suspensionDate = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+		const suspensionDate = new Date(
+			Date.now() + days * 24 * 60 * 60 * 1000,
+		);
 		user.status = 'suspended';
 		user.suspendedUntil = suspensionDate;
 		await user.save();
@@ -335,7 +367,10 @@ export const blockUser = async (req, res) => {
 	try {
 		const { userId } = req.params;
 		const { days } = req.body;
-		if (!days) return res.status(400).json({ message: 'Block duration in days is required' });
+		if (!days)
+			return res
+				.status(400)
+				.json({ message: 'Block duration in days is required' });
 
 		const user = await User.findOne({ userId });
 		if (!user) return res.status(404).json({ message: 'User not found' });
@@ -408,7 +443,10 @@ export const deleteUser = async (req, res) => {
 		user.status = 'deleted';
 		await user.save();
 
-		res.status(200).json({ success: true, message: 'Account soft-deleted successfully' });
+		res.status(200).json({
+			success: true,
+			message: 'Account soft-deleted successfully',
+		});
 	} catch (error) {
 		console.error('Error deleting user:', error.message);
 		res.status(500).json({ message: 'Server error' });
@@ -421,7 +459,7 @@ export const getOutgoingBatches = async (req, res) => {
 		const currentYear = new Date().getFullYear();
 		const students = await User.find({
 			role: 'student',
-			status: { $nin: ['deleted', 'banned'] }
+			status: { $nin: ['deleted', 'banned'] },
 		}).lean();
 
 		const batchesMap = {};
@@ -476,7 +514,7 @@ export const getDepartmentsInBatch = async (req, res) => {
 		const students = await User.find({
 			role: 'student',
 			batch,
-			status: { $nin: ['deleted', 'banned'] }
+			status: { $nin: ['deleted', 'banned'] },
 		}).lean();
 
 		const deptsMap = {};
@@ -504,7 +542,9 @@ export const convertDepartmentRole = async (req, res) => {
 	try {
 		const { batch, department } = req.body;
 		if (!batch || !department) {
-			return res.status(400).json({ message: 'Batch and department are required' });
+			return res
+				.status(400)
+				.json({ message: 'Batch and department are required' });
 		}
 
 		// Perform bulk update Student -> Alumni
@@ -512,10 +552,12 @@ export const convertDepartmentRole = async (req, res) => {
 			role: 'student',
 			batch,
 			department,
-			status: { $nin: ['deleted', 'banned'] }
+			status: { $nin: ['deleted', 'banned'] },
 		};
 
-		const result = await User.updateMany(filter, { $set: { role: 'alumni' } });
+		const result = await User.updateMany(filter, {
+			$set: { role: 'alumni' },
+		});
 
 		// Log conversion history
 		await Activity.create({
@@ -524,13 +566,13 @@ export const convertDepartmentRole = async (req, res) => {
 			details: {
 				batch,
 				department,
-				count: result.modifiedCount
-			}
+				count: result.modifiedCount,
+			},
 		});
 
 		res.status(200).json({
 			success: true,
-			message: `Successfully converted ${result.modifiedCount} students to alumni.`
+			message: `Successfully converted ${result.modifiedCount} students to alumni.`,
 		});
 	} catch (error) {
 		console.error('Error converting department roles:', error.message);
@@ -549,7 +591,9 @@ export const uploadUsers = async (req, res) => {
 		} else if (req.body.users && Array.isArray(req.body.users)) {
 			usersData = req.body.users;
 		} else {
-			return res.status(400).json({ message: 'No valid user array provided.' });
+			return res
+				.status(400)
+				.json({ message: 'No valid user array provided.' });
 		}
 
 		const errors = [];
@@ -559,8 +603,11 @@ export const uploadUsers = async (req, res) => {
 		const allUniqueIds = new Set();
 
 		// Fetch existing users from DB to validate against duplicates
-		const existingUsers = await User.find({}, { email: 1, uniqueId: 1 }).lean();
-		existingUsers.forEach(u => {
+		const existingUsers = await User.find(
+			{},
+			{ email: 1, uniqueId: 1 },
+		).lean();
+		existingUsers.forEach((u) => {
 			if (u.email) allEmails.add(u.email.toLowerCase());
 			if (u.uniqueId) allUniqueIds.add(u.uniqueId.toLowerCase());
 		});
@@ -582,10 +629,16 @@ export const uploadUsers = async (req, res) => {
 			// Required fields checks with leading zero padding
 			const uniqueId = formatNumeric(u.UniqueId || u.uniqueId);
 			const name = String(u.Name || u.name || '').trim();
-			const role = String(u.Role || u.role || '').trim().toLowerCase();
-			const department = String(u.Department || u.department || '').trim();
+			const role = String(u.Role || u.role || '')
+				.trim()
+				.toLowerCase();
+			const department = String(
+				u.Department || u.department || '',
+			).trim();
 			const email = String(u.Email || u.email || '').trim();
-			const password = formatNumeric(u.Password || u.password || 'password123');
+			const password = formatNumeric(
+				u.Password || u.password || 'password123',
+			);
 			const batch = String(u.Batch || u.batch || '').trim();
 
 			if (!uniqueId || !name || !role || !department || !email) {
@@ -595,7 +648,9 @@ export const uploadUsers = async (req, res) => {
 
 			// Validate role
 			if (role !== 'student' && role !== 'alumni') {
-				errors.push(`Row ${rowNum}: Invalid role "${role}". Must be student or alumni.`);
+				errors.push(
+					`Row ${rowNum}: Invalid role "${role}". Must be student or alumni.`,
+				);
 				continue;
 			}
 
@@ -640,12 +695,14 @@ export const uploadUsers = async (req, res) => {
 			return res.status(400).json({
 				success: false,
 				message: 'Validation failed with errors.',
-				errors
+				errors,
 			});
 		}
 
 		if (validUsers.length === 0) {
-			return res.status(400).json({ message: 'No valid users to insert.' });
+			return res
+				.status(400)
+				.json({ message: 'No valid users to insert.' });
 		}
 
 		// Bulk Insert
@@ -654,7 +711,7 @@ export const uploadUsers = async (req, res) => {
 		res.status(201).json({
 			success: true,
 			message: `Successfully imported ${result.length} users.`,
-			insertedCount: result.length
+			insertedCount: result.length,
 		});
 	} catch (error) {
 		console.error('Error uploading users:', error.message);
@@ -665,7 +722,9 @@ export const uploadUsers = async (req, res) => {
 // GET /api/admin/settings
 export const getAdminSettings = async (req, res) => {
 	try {
-		const mSetting = await SystemSetting.findOne({ key: 'maintenanceMode' });
+		const mSetting = await SystemSetting.findOne({
+			key: 'maintenanceMode',
+		});
 		res.status(200).json({
 			maintenanceMode: mSetting ? mSetting.value === true : false,
 		});
@@ -682,7 +741,11 @@ export const changeAdminPassword = async (req, res) => {
 		const { newPassword } = req.body;
 
 		if (!newPassword || newPassword.length < 8) {
-			return res.status(400).json({ message: 'New password must be at least 8 characters' });
+			return res
+				.status(400)
+				.json({
+					message: 'New password must be at least 8 characters',
+				});
 		}
 
 		const hashedPassword = await bcrypt.hash(newPassword, 10);
@@ -690,7 +753,10 @@ export const changeAdminPassword = async (req, res) => {
 		await user.save();
 
 		// Add tokens blacklist logic for admin if required
-		res.status(200).json({ success: true, message: 'Password updated successfully' });
+		res.status(200).json({
+			success: true,
+			message: 'Password updated successfully',
+		});
 	} catch (error) {
 		console.error('Error changing admin password:', error.message);
 		res.status(500).json({ message: 'Server error' });
@@ -703,13 +769,15 @@ export const setMaintenanceMode = async (req, res) => {
 		const { enabled } = req.body;
 
 		if (enabled === undefined) {
-			return res.status(400).json({ message: 'enabled value is required' });
+			return res
+				.status(400)
+				.json({ message: 'enabled value is required' });
 		}
 
 		await SystemSetting.findOneAndUpdate(
 			{ key: 'maintenanceMode' },
 			{ key: 'maintenanceMode', value: enabled === true },
-			{ upsert: true, new: true }
+			{ upsert: true, new: true },
 		);
 
 		// If maintenance mode enabled, kick out non-admin sockets
@@ -729,7 +797,7 @@ export const setMaintenanceMode = async (req, res) => {
 export const getAdminEvents = async (req, res) => {
 	try {
 		const list = await Event.find().sort({ createdAt: -1 }).lean();
-		res.status(200).json(list.map(e => ({ ...e, id: e._id })));
+		res.status(200).json(list.map((e) => ({ ...e, id: e._id })));
 	} catch (error) {
 		console.error('Error in getAdminEvents:', error.message);
 		res.status(500).json({ message: 'Server error' });
@@ -739,8 +807,10 @@ export const getAdminEvents = async (req, res) => {
 // GET /api/admin/events/pending - Get pending events only
 export const getAdminPendingEvents = async (req, res) => {
 	try {
-		const list = await Event.find({ status: 'pending' }).sort({ createdAt: -1 }).lean();
-		res.status(200).json(list.map(e => ({ ...e, id: e._id })));
+		const list = await Event.find({ status: 'pending' })
+			.sort({ createdAt: -1 })
+			.lean();
+		res.status(200).json(list.map((e) => ({ ...e, id: e._id })));
 	} catch (error) {
 		console.error('Error in getAdminPendingEvents:', error.message);
 		res.status(500).json({ message: 'Server error' });
@@ -812,6 +882,83 @@ export const rejectEvent = async (req, res) => {
 		res.status(200).json({ success: true, event });
 	} catch (error) {
 		console.error('Error rejecting event:', error.message);
+		res.status(500).json({ message: 'Server error' });
+	}
+};
+
+// GET /api/admin/notifications
+export const getAdminNotifications = async (req, res) => {
+	try {
+		const list = await AdminNotification.find()
+			.sort({ createdAt: -1 })
+			.lean();
+		res.status(200).json(list.map((n) => ({ ...n, id: n._id })));
+	} catch (error) {
+		console.error('Error in getAdminNotifications:', error.message);
+		res.status(500).json({ message: 'Server error' });
+	}
+};
+
+// PATCH /api/admin/notifications/:id/read
+export const markAdminNotificationRead = async (req, res) => {
+	try {
+		const { id } = req.params;
+		const notif = await AdminNotification.findByIdAndUpdate(
+			id,
+			{ $set: { isRead: true } },
+			{ new: true },
+		);
+		if (!notif) {
+			return res
+				.status(404)
+				.json({ message: 'Admin notification not found' });
+		}
+		res.status(200).json({ success: true, notification: notif });
+	} catch (error) {
+		console.error('Error in markAdminNotificationRead:', error.message);
+		res.status(500).json({ message: 'Server error' });
+	}
+};
+
+// PATCH /api/admin/notifications/read-all
+export const markAllAdminNotificationsRead = async (req, res) => {
+	try {
+		await AdminNotification.updateMany({}, { $set: { isRead: true } });
+		res.status(200).json({ success: true });
+	} catch (error) {
+		console.error('Error in markAllAdminNotificationsRead:', error.message);
+		res.status(500).json({ message: 'Server error' });
+	}
+};
+
+// DELETE /api/admin/notifications/clear-all
+export const clearAllAdminNotifications = async (req, res) => {
+	try {
+		await AdminNotification.deleteMany({});
+		res.status(200).json({ success: true });
+	} catch (error) {
+		console.error('Error in clearAllAdminNotifications:', error.message);
+		res.status(500).json({ message: 'Server error' });
+	}
+};
+
+// PATCH /api/admin/notifications/:id/action-taken
+export const markAdminActionTaken = async (req, res) => {
+	try {
+		const { id } = req.params;
+		const notif = await AdminNotification.findByIdAndUpdate(
+			id,
+			{ $set: { actionTaken: true, isRead: true } },
+			{ new: true },
+		);
+		if (!notif) {
+			return res
+				.status(404)
+				.json({ message: 'Admin notification not found' });
+		}
+		res.status(200).json({ success: true, notification: notif });
+	} catch (error) {
+		console.error('Error in markAdminActionTaken:', error.message);
 		res.status(500).json({ message: 'Server error' });
 	}
 };

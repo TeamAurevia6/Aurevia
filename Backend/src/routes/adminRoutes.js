@@ -22,6 +22,11 @@ import {
 	getAdminPendingEvents,
 	approveEvent,
 	rejectEvent,
+	getAdminNotifications,
+	markAdminNotificationRead,
+	markAllAdminNotificationsRead,
+	clearAllAdminNotifications,
+	markAdminActionTaken,
 } from '../controllers/adminController.js';
 
 const router = express.Router();
@@ -42,7 +47,11 @@ router.patch('/events/:id/reject', auth, rejectEvent);
 
 // Outgoing Batches Role Conversions
 router.get('/users/outgoing-batches', auth, getOutgoingBatches);
-router.get('/users/outgoing-batches/:batch/departments', auth, getDepartmentsInBatch);
+router.get(
+	'/users/outgoing-batches/:batch/departments',
+	auth,
+	getDepartmentsInBatch,
+);
 router.patch('/users/convert-role', auth, convertDepartmentRole);
 
 // Bulk Upload Endpoint
@@ -60,5 +69,12 @@ router.delete('/users/:userId', auth, deleteUser);
 router.get('/settings', auth, getAdminSettings);
 router.patch('/settings/password', auth, changeAdminPassword);
 router.patch('/settings/maintenance', auth, setMaintenanceMode);
+
+// Admin Notifications API endpoints
+router.get('/notifications', auth, getAdminNotifications);
+router.patch('/notifications/read-all', auth, markAllAdminNotificationsRead);
+router.delete('/notifications/clear-all', auth, clearAllAdminNotifications);
+router.patch('/notifications/:id/read', auth, markAdminNotificationRead);
+router.patch('/notifications/:id/action-taken', auth, markAdminActionTaken);
 
 export default router;
