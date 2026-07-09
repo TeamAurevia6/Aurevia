@@ -219,7 +219,7 @@ export const getActiveUsers = async (req, res) => {
 
 		// Map online status using local socket connections
 		const onlineUsers = req.app.get('onlineUsers');
-		
+
 		const mappedUsers = usersList.map((u) => {
 			const isOnline = onlineUsers && onlineUsers.has(u.userId.toString());
 			return {
@@ -262,7 +262,7 @@ export const issueWarning = async (req, res) => {
 		if (!user) return res.status(404).json({ message: 'User not found' });
 
 		user.warningCount = (user.warningCount || 0) + 1;
-		
+
 		// Auto suspend if warning count reaches multiples of 3
 		if (user.warningCount % 3 === 0) {
 			user.status = 'suspended';
@@ -270,7 +270,7 @@ export const issueWarning = async (req, res) => {
 		} else {
 			user.status = 'warning';
 		}
-		
+
 		await user.save();
 
 		// Send warning notification
@@ -542,7 +542,7 @@ export const convertDepartmentRole = async (req, res) => {
 export const uploadUsers = async (req, res) => {
 	try {
 		let usersData = [];
-		
+
 		// If raw JSON array is passed in the body
 		if (Array.isArray(req.body)) {
 			usersData = req.body;
@@ -721,6 +721,97 @@ export const setMaintenanceMode = async (req, res) => {
 		res.status(200).json({ success: true, maintenanceMode: enabled });
 	} catch (error) {
 		console.error('Error setting maintenance mode:', error.message);
+		res.status(500).json({ message: 'Server error' });
+	}
+};
+
+// GET /api/admin/events - Get all events
+export const getAdminEvents = async (req, res) => {
+	try {
+		const list = await Event.find().sort({ createdAt: -1 }).lean();
+		res.status(200).json(list.map(e => ({ ...e, id: e._id })));
+	} catch (error) {
+		console.error('Error in getAdminEvents:', error.message);
+		res.status(500).json({ message: 'Server error' });
+	}
+};
+
+// GET /api/admin/events/pending - Get pending events only
+export const getAdminPendingEvents = async (req, res) => {
+	try {
+		const list = await Event.find({ status: 'pending' }).sort({ createdAt: -1 }).lean();
+		res.status(200).json(list.map(e => ({ ...e, id: e._id })));
+	} catch (error) {
+		console.error('Error in getAdminPendingEvents:', error.message);
+		res.status(500).json({ message: 'Server error' });
+	}
+};
+
+// PATCH /api/admin/events/:id/approve - Approve event request
+export const approveEvent = async (req, res) => {
+	try {
+		const { id } = req.params;
+		const event = await Event.findById(id);
+		if (!event) {
+			return res.status(404).json({ message: 'Event not found' });
+		}
+
+		event.status = 'approved';
+		event.isPosted = true; // Auto post on approval
+		await event.save();
+
+		// Notify Creator
+		const notif = await Notification.create({
+			userId: event.creatorId,
+			senderId: 'admin',
+			type: 'eventApproved',
+			title: 'Event Approved',
+			message: `Your webinar event "${event.title}" has been approved.`,
+			relatedId: event._id.toString(),
+		});
+
+		const io = req.app.get('socketio');
+		sendRealtimeNotification(io, event.creatorId, notif);
+
+		res.status(200).json({ success: true, event });
+	} catch (error) {
+		console.error('Error approving event:', error.message);
+		res.status(500).json({ message: 'Server error' });
+	}
+};
+
+// PATCH /api/admin/events/:id/reject - Reject event request
+export const rejectEvent = async (req, res) => {
+	try {
+		const { id } = req.params;
+		const { reason } = req.body;
+		const event = await Event.findById(id);
+		if (!event) {
+			return res.status(404).json({ message: 'Event not found' });
+		}
+
+		event.status = 'rejected';
+		event.rejectionReason = reason || 'Does not meet community guidelines.';
+		event.isPosted = false;
+		await event.save();
+
+		// Notify Creator
+		const notif = await Notification.create({
+			userId: event.creatorId,
+			senderId: 'admin',
+			type: 'eventRejected',
+			title: 'Event Rejected',
+			message: `Your webinar event "${event.title}" was not approved.`,
+			rejectionReason: reason,
+			relatedId: event._id.toString(),
+		});
+
+		const io = req.app.get('socketio');
+		sendRealtimeNotification(io, event.creatorId, notif);
+
+		res.status(200).json({ success: true, event });
+	} catch (error) {
+		console.error('Error rejecting event:', error.message);
 		res.status(500).json({ message: 'Server error' });
 	}
 };

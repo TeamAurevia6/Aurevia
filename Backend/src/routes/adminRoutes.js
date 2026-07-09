@@ -18,6 +18,10 @@ import {
 	getAdminSettings,
 	changeAdminPassword,
 	setMaintenanceMode,
+	getAdminEvents,
+	getAdminPendingEvents,
+	approveEvent,
+	rejectEvent,
 } from '../controllers/adminController.js';
 
 const router = express.Router();
@@ -29,6 +33,12 @@ router.post('/login', loginAdmin);
 // Dashboard Overview Endpoints
 router.get('/stats', auth, getStats);
 router.get('/active-users', auth, getActiveUsers);
+
+// Event Approval Moderation
+router.get('/events', auth, getAdminEvents);
+router.get('/events/pending', auth, getAdminPendingEvents);
+router.patch('/events/:id/approve', auth, approveEvent);
+router.patch('/events/:id/reject', auth, rejectEvent);
 
 // Outgoing Batches Role Conversions
 router.get('/users/outgoing-batches', auth, getOutgoingBatches);
