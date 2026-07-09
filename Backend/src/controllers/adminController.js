@@ -7,6 +7,7 @@ import Notification from '../models/Notification.js';
 import AdminNotification from '../models/AdminNotification.js';
 import Activity from '../models/Activity.js';
 import Event from '../models/Event.js';
+import { blacklistToken } from '../services/tokenService.js';
 import { sendRealtimeNotification } from '../socket/notification.socket.js';
 
 export const registerAdmin = async (req, res) => {
@@ -252,3 +253,412 @@ export const getActiveUsers = async (req, res) => {
 		res.status(500).json({ message: 'Server error' });
 	}
 };
+
+// PATCH /api/admin/users/:userId/warning - Warn user
+export const issueWarning = async (req, res) => {
+	try {
+		const { userId } = req.params;
+		const user = await User.findOne({ userId });
+		if (!user) return res.status(404).json({ message: 'User not found' });
+
+		user.warningCount = (user.warningCount || 0) + 1;
+		
+		// Auto suspend if warning count reaches multiples of 3
+		if (user.warningCount % 3 === 0) {
+			user.status = 'suspended';
+			user.suspendedUntil = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days auto suspension
+		} else {
+			user.status = 'warning';
+		}
+		
+		await user.save();
+
+		// Send warning notification
+		const notif = await Notification.create({
+			userId,
+			senderId: 'admin',
+			type: 'warning',
+			title: 'Official Warning Issued',
+			message: `An administrator has issued an official warning. Warning count: ${user.warningCount}.`,
+		});
+
+		const io = req.app.get('socketio');
+		if (io) {
+			// Real-time notify the user
+			const onlineUsers = req.app.get('onlineUsers');
+			const sockets = onlineUsers?.get(userId);
+			if (sockets) {
+				sockets.forEach(sid => io.to(sid).emit('notification', notif));
+			}
+		}
+
+		res.status(200).json({ success: true, warningCount: user.warningCount, status: user.status });
+	} catch (error) {
+		console.error('Error issuing warning:', error.message);
+		res.status(500).json({ message: 'Server error' });
+	}
+};
+
+// PATCH /api/admin/users/:userId/suspend - Suspend user
+export const suspendUser = async (req, res) => {
+	try {
+		const { userId } = req.params;
+		const { days } = req.body;
+		if (!days) return res.status(400).json({ message: 'Suspension duration in days is required' });
+
+		const user = await User.findOne({ userId });
+		if (!user) return res.status(404).json({ message: 'User not found' });
+
+		const suspensionDate = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+		user.status = 'suspended';
+		user.suspendedUntil = suspensionDate;
+		await user.save();
+
+		// Notify user
+		await Notification.create({
+			userId,
+			senderId: 'admin',
+			type: 'suspend',
+			title: 'Account Suspended',
+			message: `Your account has been suspended until ${suspensionDate.toLocaleDateString()}. You are now in Spectator Mode.`,
+		});
+
+		res.status(200).json({ success: true });
+	} catch (error) {
+		console.error('Error suspending user:', error.message);
+		res.status(500).json({ message: 'Server error' });
+	}
+};
+
+// PATCH /api/admin/users/:userId/block - Block user
+export const blockUser = async (req, res) => {
+	try {
+		const { userId } = req.params;
+		const { days } = req.body;
+		if (!days) return res.status(400).json({ message: 'Block duration in days is required' });
+
+		const user = await User.findOne({ userId });
+		if (!user) return res.status(404).json({ message: 'User not found' });
+
+		const blockDate = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+		user.status = 'blocked';
+		user.blockedUntil = blockDate;
+		await user.save();
+
+		// Notify user
+		await Notification.create({
+			userId,
+			senderId: 'admin',
+			type: 'block',
+			title: 'Account Blocked',
+			message: `Your account has been temporarily blocked from logging in until ${blockDate.toLocaleDateString()}.`,
+		});
+
+		res.status(200).json({ success: true });
+	} catch (error) {
+		console.error('Error blocking user:', error.message);
+		res.status(500).json({ message: 'Server error' });
+	}
+};
+
+// PATCH /api/admin/users/:userId/ban - Ban user
+export const banUser = async (req, res) => {
+	try {
+		const { userId } = req.params;
+		const user = await User.findOne({ userId });
+		if (!user) return res.status(404).json({ message: 'User not found' });
+
+		user.status = 'banned';
+		await user.save();
+
+		res.status(200).json({ success: true });
+	} catch (error) {
+		console.error('Error banning user:', error.message);
+		res.status(500).json({ message: 'Server error' });
+	}
+};
+
+// PATCH /api/admin/users/:userId/unban - Unban user
+export const unbanUser = async (req, res) => {
+	try {
+		const { userId } = req.params;
+		const user = await User.findOne({ userId });
+		if (!user) return res.status(404).json({ message: 'User not found' });
+
+		user.status = 'active';
+		user.suspendedUntil = null;
+		user.blockedUntil = null;
+		user.warningCount = 0;
+		await user.save();
+
+		res.status(200).json({ success: true });
+	} catch (error) {
+		console.error('Error unbanning user:', error.message);
+		res.status(500).json({ message: 'Server error' });
+	}
+};
+
+// DELETE /api/admin/users/:userId - Soft delete user
+export const deleteUser = async (req, res) => {
+	try {
+		const { userId } = req.params;
+		const user = await User.findOne({ userId });
+		if (!user) return res.status(404).json({ message: 'User not found' });
+
+		user.status = 'deleted';
+		await user.save();
+
+		res.status(200).json({ success: true, message: 'Account soft-deleted successfully' });
+	} catch (error) {
+		console.error('Error deleting user:', error.message);
+		res.status(500).json({ message: 'Server error' });
+	}
+};
+
+// GET /api/admin/users/outgoing-batches
+export const getOutgoingBatches = async (req, res) => {
+	try {
+		const currentYear = new Date().getFullYear();
+		const students = await User.find({
+			role: 'student',
+			status: { $nin: ['deleted', 'banned'] }
+		}).lean();
+
+		const batchesMap = {};
+
+		students.forEach((student) => {
+			const batch = student.batch;
+			if (!batch) return;
+
+			const match = batch.match(/^(\d{4})-(\d{4})$/);
+			if (!match) return;
+
+			const startYear = parseInt(match[1]);
+			const endYear = parseInt(match[2]);
+
+			if (endYear === currentYear) {
+				const duration = endYear - startYear;
+				if (duration === 2 || duration === 3 || duration === 4) {
+					if (!batchesMap[batch]) {
+						batchesMap[batch] = {
+							batchName: batch,
+							courseDuration: `${duration} Year Course`,
+							studentsCount: 0,
+							departments: new Set(),
+						};
+					}
+					batchesMap[batch].studentsCount++;
+					if (student.department) {
+						batchesMap[batch].departments.add(student.department);
+					}
+				}
+			}
+		});
+
+		const list = Object.values(batchesMap).map((b) => ({
+			batchName: b.batchName,
+			courseDuration: b.courseDuration,
+			studentCount: b.studentsCount,
+			departmentCount: b.departments.size || 1,
+		}));
+
+		res.status(200).json(list);
+	} catch (error) {
+		console.error('Error getting outgoing batches:', error.message);
+		res.status(500).json({ message: 'Server error' });
+	}
+};
+
+// GET /api/admin/users/outgoing-batches/:batch/departments
+export const getDepartmentsInBatch = async (req, res) => {
+	try {
+		const { batch } = req.params;
+		const students = await User.find({
+			role: 'student',
+			batch,
+			status: { $nin: ['deleted', 'banned'] }
+		}).lean();
+
+		const deptsMap = {};
+
+		students.forEach((student) => {
+			const dept = student.department || 'General';
+			if (!deptsMap[dept]) {
+				deptsMap[dept] = {
+					departmentName: dept,
+					studentCount: 0,
+				};
+			}
+			deptsMap[dept].studentCount++;
+		});
+
+		res.status(200).json(Object.values(deptsMap));
+	} catch (error) {
+		console.error('Error getting departments in batch:', error.message);
+		res.status(500).json({ message: 'Server error' });
+	}
+};
+
+// PATCH /api/admin/users/convert-role - Convert student to alumni
+export const convertDepartmentRole = async (req, res) => {
+	try {
+		const { batch, department } = req.body;
+		if (!batch || !department) {
+			return res.status(400).json({ message: 'Batch and department are required' });
+		}
+
+		// Perform bulk update Student -> Alumni
+		const filter = {
+			role: 'student',
+			batch,
+			department,
+			status: { $nin: ['deleted', 'banned'] }
+		};
+
+		const result = await User.updateMany(filter, { $set: { role: 'alumni' } });
+
+		// Log conversion history
+		await Activity.create({
+			userId: req.userId,
+			action: 'role_conversion',
+			details: {
+				batch,
+				department,
+				count: result.modifiedCount
+			}
+		});
+
+		res.status(200).json({
+			success: true,
+			message: `Successfully converted ${result.modifiedCount} students to alumni.`
+		});
+	} catch (error) {
+		console.error('Error converting department roles:', error.message);
+		res.status(500).json({ message: 'Server error' });
+	}
+};
+
+// POST /api/admin/users/upload - CSV/JSON upload validation & bulk insert
+export const uploadUsers = async (req, res) => {
+	try {
+		let usersData = [];
+		
+		// If raw JSON array is passed in the body
+		if (Array.isArray(req.body)) {
+			usersData = req.body;
+		} else if (req.body.users && Array.isArray(req.body.users)) {
+			usersData = req.body.users;
+		} else {
+			return res.status(400).json({ message: 'No valid user array provided.' });
+		}
+
+		const errors = [];
+		const validUsers = [];
+
+		const allEmails = new Set();
+		const allUniqueIds = new Set();
+
+		// Fetch existing users from DB to validate against duplicates
+		const existingUsers = await User.find({}, { email: 1, uniqueId: 1 }).lean();
+		existingUsers.forEach(u => {
+			if (u.email) allEmails.add(u.email.toLowerCase());
+			if (u.uniqueId) allUniqueIds.add(u.uniqueId.toLowerCase());
+		});
+
+		const formatNumeric = (val) => {
+			if (val === undefined || val === null) return '';
+			let str = String(val).trim();
+			// If it's a pure number and has 7 digits (truncated leading zero), pad to 8
+			if (/^\d{7}$/.test(str)) {
+				return '0' + str;
+			}
+			return str;
+		};
+
+		for (let i = 0; i < usersData.length; i++) {
+			const u = usersData[i];
+			const rowNum = i + 1;
+
+			// Required fields checks with leading zero padding
+			const uniqueId = formatNumeric(u.UniqueId || u.uniqueId);
+			const name = String(u.Name || u.name || '').trim();
+			const role = String(u.Role || u.role || '').trim().toLowerCase();
+			const department = String(u.Department || u.department || '').trim();
+			const email = String(u.Email || u.email || '').trim();
+			const password = formatNumeric(u.Password || u.password || 'password123');
+			const batch = String(u.Batch || u.batch || '').trim();
+
+			if (!uniqueId || !name || !role || !department || !email) {
+				errors.push(`Row ${rowNum}: Missing required fields.`);
+				continue;
+			}
+
+			// Validate role
+			if (role !== 'student' && role !== 'alumni') {
+				errors.push(`Row ${rowNum}: Invalid role "${role}". Must be student or alumni.`);
+				continue;
+			}
+
+			// Validate email format
+			const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+			if (!emailRegex.test(email)) {
+				errors.push(`Row ${rowNum}: Invalid email format "${email}".`);
+				continue;
+			}
+
+			// Validate duplicates
+			if (allEmails.has(email.toLowerCase())) {
+				errors.push(`Row ${rowNum}: Duplicate email "${email}".`);
+				continue;
+			}
+
+			if (allUniqueIds.has(uniqueId.toLowerCase())) {
+				errors.push(`Row ${rowNum}: Duplicate uniqueId "${uniqueId}".`);
+				continue;
+			}
+
+			allEmails.add(email.toLowerCase());
+			allUniqueIds.add(uniqueId.toLowerCase());
+
+			// Encrypt password
+			const hashedPassword = await bcrypt.hash(password, 10);
+
+			validUsers.push({
+				userId: `u_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+				uniqueId,
+				name,
+				role,
+				department,
+				email,
+				password: hashedPassword,
+				batch: batch || '',
+				status: 'active',
+			});
+		}
+
+		if (errors.length > 0) {
+			return res.status(400).json({
+				success: false,
+				message: 'Validation failed with errors.',
+				errors
+			});
+		}
+
+		if (validUsers.length === 0) {
+			return res.status(400).json({ message: 'No valid users to insert.' });
+		}
+
+		// Bulk Insert
+		const result = await User.insertMany(validUsers);
+
+		res.status(201).json({
+			success: true,
+			message: `Successfully imported ${result.length} users.`,
+			insertedCount: result.length
+		});
+	} catch (error) {
+		console.error('Error uploading users:', error.message);
+		res.status(500).json({ message: 'Server error' });
+	}
+};
+

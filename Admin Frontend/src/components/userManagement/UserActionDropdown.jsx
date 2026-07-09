@@ -55,58 +55,64 @@ export default function UserActionDropdown({ user }) {
 				<MoreHorizontal className="size-5" />
 			</button>
 
-			{isOpen && (
-				<div className="absolute right-0 mt-1 w-52 bg-slate-900 border border-white/10 rounded-2xl shadow-2xl py-1.5 z-40 animate-in fade-in slide-in-from-top-2 duration-200">
-					{/* Warning */}
-					<button 
-						onClick={triggerWarning}
-						className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-300 hover:text-amber-400 hover:bg-white/5 transition-colors cursor-pointer text-left"
-					>
-						<AlertTriangle className="size-4 shrink-0 text-amber-500" />
-						<span>Issue Warning</span>
-					</button>
+			{isOpen && (() => {
+				const isAccountDeleted = user.isDeleted || user.status === 'deleted';
+				return (
+					<div className="absolute right-0 mt-1 w-52 bg-slate-900 border border-white/10 rounded-2xl shadow-2xl py-1.5 z-40 animate-in fade-in slide-in-from-top-2 duration-200">
+						{/* Warning */}
+						<button 
+							disabled={isAccountDeleted}
+							onClick={triggerWarning}
+							className={`w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-300 hover:text-amber-400 hover:bg-white/5 transition-colors cursor-pointer text-left ${isAccountDeleted ? 'opacity-50 cursor-not-allowed hover:text-slate-300 hover:bg-transparent' : ''}`}
+						>
+							<AlertTriangle className="size-4 shrink-0 text-amber-500" />
+							<span>Issue Warning</span>
+						</button>
 
-					{/* Suspend */}
-					<button 
-						disabled={isSuspended}
-						onClick={() => triggerAction(() => setIsSuspendOpen(true))}
-						className={`w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-300 hover:text-purple-400 hover:bg-white/5 transition-colors cursor-pointer text-left ${isSuspended ? 'opacity-50 cursor-not-allowed hover:text-slate-300 hover:bg-transparent' : ''}`}
-					>
-						<Clock className="size-4 shrink-0 text-purple-400" />
-						<span>Suspend Account</span>
-					</button>
+						{/* Suspend */}
+						<button 
+							disabled={isSuspended || isAccountDeleted}
+							onClick={() => triggerAction(() => setIsSuspendOpen(true))}
+							className={`w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-300 hover:text-purple-400 hover:bg-white/5 transition-colors cursor-pointer text-left ${(isSuspended || isAccountDeleted) ? 'opacity-50 cursor-not-allowed hover:text-slate-300 hover:bg-transparent' : ''}`}
+						>
+							<Clock className="size-4 shrink-0 text-purple-400" />
+							<span>Suspend Account</span>
+						</button>
 
-					{/* Block */}
-					<button 
-						disabled={isBlocked}
-						onClick={() => triggerAction(() => setIsBlockOpen(true))}
-						className={`w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-300 hover:text-orange-400 hover:bg-white/5 transition-colors cursor-pointer text-left ${isBlocked ? 'opacity-50 cursor-not-allowed hover:text-slate-300 hover:bg-transparent' : ''}`}
-					>
-						<Ban className="size-4 shrink-0 text-orange-400" />
-						<span>Temporarily Block</span>
-					</button>
+						{/* Block */}
+						<button 
+							disabled={isBlocked || isAccountDeleted}
+							onClick={() => triggerAction(() => setIsBlockOpen(true))}
+							className={`w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-300 hover:text-orange-400 hover:bg-white/5 transition-colors cursor-pointer text-left ${(isBlocked || isAccountDeleted) ? 'opacity-50 cursor-not-allowed hover:text-slate-300 hover:bg-transparent' : ''}`}
+						>
+							<Ban className="size-4 shrink-0 text-orange-400" />
+							<span>Temporarily Block</span>
+						</button>
 
-					{/* Ban / Unban */}
-					<button 
-						onClick={() => triggerAction(() => setIsBanOpen(true))}
-						className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-300 hover:text-red-400 hover:bg-white/5 transition-colors cursor-pointer text-left"
-					>
-						<ShieldAlert className="size-4 shrink-0 text-red-500" />
-						<span>{user.isBanned ? 'Lift Permanent Ban' : 'Permanently Ban'}</span>
-					</button>
+						{/* Ban / Unban */}
+						<button 
+							disabled={isAccountDeleted}
+							onClick={() => triggerAction(() => setIsBanOpen(true))}
+							className={`w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-300 hover:text-red-400 hover:bg-white/5 transition-colors cursor-pointer text-left ${isAccountDeleted ? 'opacity-50 cursor-not-allowed hover:text-slate-300 hover:bg-transparent' : ''}`}
+						>
+							<ShieldAlert className="size-4 shrink-0 text-red-500" />
+							<span>{user.isBanned ? 'Lift Permanent Ban' : 'Permanently Ban'}</span>
+						</button>
 
-					<div className="border-t border-white/5 my-1" />
+						<div className="border-t border-white/5 my-1" />
 
-					{/* Delete */}
-					<button 
-						onClick={() => triggerAction(() => setIsDeleteOpen(true))}
-						className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-red-500 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer text-left"
-					>
-						<Trash2 className="size-4 shrink-0 text-red-500" />
-						<span>Delete Account</span>
-					</button>
-				</div>
-			)}
+						{/* Delete */}
+						<button 
+							disabled={isAccountDeleted}
+							onClick={() => triggerAction(() => setIsDeleteOpen(true))}
+							className={`w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-red-500 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer text-left ${isAccountDeleted ? 'opacity-50 cursor-not-allowed hover:text-red-500 hover:bg-transparent' : ''}`}
+						>
+							<Trash2 className="size-4 shrink-0 text-red-500" />
+							<span>{isAccountDeleted ? 'Already Deleted' : 'Delete Account'}</span>
+						</button>
+					</div>
+				);
+			})()}
 		</div>
 	);
 }

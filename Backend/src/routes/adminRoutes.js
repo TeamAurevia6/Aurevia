@@ -5,6 +5,16 @@ import {
 	loginAdmin,
 	getStats,
 	getActiveUsers,
+	issueWarning,
+	suspendUser,
+	blockUser,
+	banUser,
+	unbanUser,
+	deleteUser,
+	getOutgoingBatches,
+	getDepartmentsInBatch,
+	convertDepartmentRole,
+	uploadUsers,
 } from '../controllers/adminController.js';
 
 const router = express.Router();
@@ -16,5 +26,23 @@ router.post('/login', loginAdmin);
 // Dashboard Overview Endpoints
 router.get('/stats', auth, getStats);
 router.get('/active-users', auth, getActiveUsers);
+
+
+// Outgoing Batches Role Conversions
+router.get('/users/outgoing-batches', auth, getOutgoingBatches);
+router.get('/users/outgoing-batches/:batch/departments', auth, getDepartmentsInBatch);
+router.patch('/users/convert-role', auth, convertDepartmentRole);
+
+// Bulk Upload Endpoint
+router.post('/users/upload', auth, uploadUsers);
+
+// Moderation Actions Endpoints
+router.patch('/users/:userId/warning', auth, issueWarning);
+router.patch('/users/:userId/suspend', auth, suspendUser);
+router.patch('/users/:userId/block', auth, blockUser);
+router.patch('/users/:userId/ban', auth, banUser);
+router.patch('/users/:userId/unban', auth, unbanUser);
+router.delete('/users/:userId', auth, deleteUser);
+
 
 export default router;
