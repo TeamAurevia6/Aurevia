@@ -1,45 +1,28 @@
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
-import { mockUsers } from '../../../mock/mockUsers';
-
-// Utility to read cookies in ES Modules / Frontend
-const getCookie = (name) => {
-	const value = `; ${document.cookie}`;
-	const parts = value.split(`; ${name}=`);
-	if (parts.length === 2) return decodeURIComponent(parts.pop().split(';').shift());
-	return null;
-};
-
-// Utility to set cookies in ES Modules / Frontend
-const setCookie = (name, value) => {
-	document.cookie = `${name}=${encodeURIComponent(JSON.stringify(value))}; path=/; max-age=31536000`;
-};
-
-// Retrieve existing admin users from local storage
-const getExistingUsers = () => {
-	const stored = localStorage.getItem('aurevia_admin_users');
-	if (!stored) {
-		localStorage.setItem('aurevia_admin_users', JSON.stringify(mockUsers));
-		return mockUsers;
-	}
-	try {
-		return JSON.parse(stored);
-	} catch (e) {
-		return mockUsers;
-	}
-};
+import api from '../../../services/api';
 
 // Normalize key names from parsed objects to support flexible column headers
 const normalizeHeaders = (row) => {
 	const normalized = {};
+	const formatNumeric = (val) => {
+		if (val === undefined || val === null) return '';
+		let str = String(val).trim();
+		// If it's a pure number and has 7 digits (truncated leading zero), pad to 8
+		if (/^\d{7}$/.test(str)) {
+			return '0' + str;
+		}
+		return str;
+	};
+
 	Object.keys(row).forEach((key) => {
 		const normKey = key.trim().toLowerCase().replace(/[\s_-]/g, '');
-		if (normKey === 'uniqueid' || normKey === 'id') normalized.uniqueId = String(row[key] || '').trim();
+		if (normKey === 'uniqueid' || normKey === 'id') normalized.uniqueId = formatNumeric(row[key]);
 		else if (normKey === 'name' || normKey === 'fullname') normalized.name = String(row[key] || '').trim();
 		else if (normKey === 'role') normalized.role = String(row[key] || '').trim();
 		else if (normKey === 'department' || normKey === 'dept') normalized.department = String(row[key] || '').trim();
 		else if (normKey === 'email' || normKey === 'emailaddress') normalized.email = String(row[key] || '').trim();
-		else if (normKey === 'password') normalized.password = String(row[key] || '').trim();
+		else if (normKey === 'password') normalized.password = formatNumeric(row[key]);
 		else if (normKey === 'batch') normalized.batch = String(row[key] || '').trim();
 	});
 	return normalized;
@@ -89,7 +72,8 @@ export const userUploadService = {
 						const workbook = XLSX.read(data, { type: 'array' });
 						const firstSheetName = workbook.SheetNames[0];
 						const worksheet = workbook.Sheets[firstSheetName];
-						const jsonData = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
+						// raw: false formatted string mode so sheetJS does its formatting representation
+						const jsonData = XLSX.utils.sheet_to_json(worksheet, { defval: '', raw: false });
 						resolve(jsonData);
 					} catch (err) {
 						reject(new Error('Invalid Excel file format. Please verify.'));
@@ -104,12 +88,11 @@ export const userUploadService = {
 	},
 
 	/**
-	 * Performs validation rules on parsed data rows
+	 * Performs validation rules on parsed data rows against current database users
 	 */
-	validateData(rawData) {
+	validateData(rawData, existingDbUsers = []) {
 		const errors = [];
 		const validRows = [];
-		const existingUsers = getExistingUsers();
 		
 		// Set tracking to find duplicate uniqueIds and emails in the uploaded file itself
 		const seenUniqueIds = new Set();
@@ -171,21 +154,25 @@ export const userUploadService = {
 			}
 
 			// 5. Unique ID uniqueness
-			// Check database duplicates
-			const isDuplicateDbId = existingUsers.some(u => u.id.toString() === normRow.uniqueId.toString());
+			// Check database duplicates (uniqueId in DB corresponds to user's uniqueId)
+			const isDuplicateDbId = existingDbUsers.some(u => 
+				String(u.uniqueId || u.id || '').toLowerCase() === String(normRow.uniqueId).toLowerCase()
+			);
 			if (isDuplicateDbId) {
 				errors.push({ row: rowNumber, error: `Duplicate Unique ID detected: ${normRow.uniqueId} already exists in DB` });
 				return;
 			}
 			// Check file duplicates
-			if (seenUniqueIds.has(normRow.uniqueId)) {
+			if (seenUniqueIds.has(normRow.uniqueId.toLowerCase())) {
 				errors.push({ row: rowNumber, error: `Duplicate Unique ID in uploaded file: ${normRow.uniqueId} at row ${rowNumber}` });
 				return;
 			}
 
 			// 6. Email uniqueness
 			// Check database duplicates
-			const isDuplicateDbEmail = existingUsers.some(u => u.email.toLowerCase() === normRow.email.toLowerCase());
+			const isDuplicateDbEmail = existingDbUsers.some(u => 
+				String(u.email || '').toLowerCase() === String(normRow.email).toLowerCase()
+			);
 			if (isDuplicateDbEmail) {
 				errors.push({ row: rowNumber, error: `Duplicate Email found: ${normRow.email} already exists in DB` });
 				return;
@@ -197,28 +184,18 @@ export const userUploadService = {
 			}
 
 			// Add to seen trackers
-			seenUniqueIds.add(normRow.uniqueId);
+			seenUniqueIds.add(normRow.uniqueId.toLowerCase());
 			seenEmails.add(normRow.email.toLowerCase());
 
-			// If we passed all checks, the row is valid. Format it for integration.
+			// Add valid row
 			validRows.push({
-				id: normRow.uniqueId,
 				uniqueId: normRow.uniqueId,
 				name: normRow.name,
 				email: normRow.email,
 				password: normRow.password,
 				role: roleLower,
 				department: normRow.department,
-				batch: normRow.batch,
-				avatar: `https://i.pravatar.cc/150?u=${encodeURIComponent(normRow.email)}`,
-				warningCount: 0,
-				suspendedUntil: null,
-				blockedUntil: null,
-				isBanned: false,
-				isDeleted: false,
-				reportCount: 0,
-				isOnline: false,
-				createdAt: new Date().toISOString()
+				batch: normRow.batch
 			});
 		});
 
@@ -226,44 +203,14 @@ export const userUploadService = {
 	},
 
 	/**
-	 * Persists successfully validated rows in localStorage and cookies for cross-frontend sync
+	 * Persists successfully validated rows in DB via REST API
 	 */
-	saveUsers(usersToSave) {
+	async saveUsers(usersToSave) {
 		if (!usersToSave || usersToSave.length === 0) return;
-
-		// 1. Save to Admin's local storage database
-		const existingUsers = getExistingUsers();
-		const updatedUsers = [...existingUsers];
+		const res = await api.post('/admin/users/upload', usersToSave);
 		
-		usersToSave.forEach(uu => {
-			if (!updatedUsers.some(u => u.id.toString() === uu.id.toString() || u.email === uu.email)) {
-				updatedUsers.push(uu);
-			}
-		});
-		
-		localStorage.setItem('aurevia_admin_users', JSON.stringify(updatedUsers));
-
-		// 2. Save to User Frontend sync cookie
-		let syncedUsers = [];
-		try {
-			const existingCookie = getCookie('aurevia_uploaded_users_sync');
-			if (existingCookie) {
-				syncedUsers = JSON.parse(existingCookie);
-			}
-		} catch (e) {
-			syncedUsers = [];
-		}
-
-		usersToSave.forEach(uu => {
-			if (!syncedUsers.some(u => u.id.toString() === uu.id.toString() || u.email === uu.email)) {
-				syncedUsers.push(uu);
-			}
-		});
-
-		// Set the sync cookie across localhost ports
-		setCookie('aurevia_uploaded_users_sync', syncedUsers);
-
-		// 3. Dispatch global sync event to update contexts
+		// Dispatch global sync event to update contexts
 		window.dispatchEvent(new Event('aurevia_moderation_change'));
+		return res.data;
 	}
 };

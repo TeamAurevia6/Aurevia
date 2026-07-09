@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react';
-import { mockUsers } from '../mock/mockUsers';
+import { adminUserService } from '../services/adminUserService';
 import { roleChangeService } from '../services/roleChangeService';
 import { toast } from 'sonner';
 
@@ -13,27 +13,6 @@ export const useUser = () => {
 	return context;
 };
 
-// Cookie helpers for cross-frontend role synchronization
-const getCookie = (name) => {
-	const value = `; ${document.cookie}`;
-	const parts = value.split(`; ${name}=`);
-	if (parts.length === 2) return decodeURIComponent(parts.pop().split(';').shift());
-	return null;
-};
-
-const setCookie = (name, value) => {
-	document.cookie = `${name}=${encodeURIComponent(JSON.stringify(value))}; path=/; max-age=31536000`;
-};
-
-const getSharedModeration = () => {
-	try {
-		const raw = getCookie('aurevia_moderation_sync');
-		return raw ? JSON.parse(raw) : {};
-	} catch (e) {
-		return {};
-	}
-};
-
 export const UserProvider = ({ children }) => {
 	const [users, setUsers] = useState([]);
 	const [outgoingBatches, setOutgoingBatches] = useState([]);
@@ -42,57 +21,36 @@ export const UserProvider = ({ children }) => {
 	const [conversionStatus, setConversionStatus] = useState({}); // maps "Batch-Dept" to status e.g. "2022-2026-Computer Science": "completed"
 	const [loading, setLoading] = useState(false);
 
-	// Fetch users from storage with cookie synchronization
-	const fetchUsers = () => {
-		let localUsers = [];
-		const stored = localStorage.getItem('aurevia_admin_users');
-		if (!stored) {
-			localStorage.setItem('aurevia_admin_users', JSON.stringify(mockUsers));
-			localUsers = [...mockUsers];
-		} else {
-			try {
-				localUsers = JSON.parse(stored);
-			} catch (e) {
-				localUsers = [...mockUsers];
-			}
+	const fetchUsers = async (params = {}) => {
+		const token = localStorage.getItem('admin_token');
+		if (!token) {
+			return [];
 		}
 
-		// Apply cookies-synced updates
-		const sharedMod = getSharedModeration();
-		const merged = localUsers.map((u) => {
-			const mod = sharedMod[u.id.toString()];
-			if (mod) {
-				return { ...u, ...mod };
-			}
-			return u;
-		});
-
-		setUsers(merged);
-		return merged;
+		setLoading(true);
+		try {
+			const list = await adminUserService.getUsers(params);
+			setUsers(list);
+			return list;
+		} catch (error) {
+			console.error('Failed to fetch users:', error);
+			toast.error('Failed to load users from backend.');
+			return [];
+		} finally {
+			setLoading(false);
+		}
 	};
 
 	// Initialize users on mount
 	useEffect(() => {
 		fetchUsers();
-
-		const handleSyncChange = () => {
-			fetchUsers();
-		};
-
-		// Listen to user/moderation change events
-		window.addEventListener('aurevia_moderation_change', handleSyncChange);
-		return () => {
-			window.removeEventListener('aurevia_moderation_change', handleSyncChange);
-		};
 	}, []);
 
 	// Dynamically scan and calculate outgoing batches
 	const getOutgoingBatches = async () => {
 		setLoading(true);
 		try {
-			// Always work with freshly sync'd storage data
-			const currentUsers = fetchUsers();
-			const result = await roleChangeService.getOutgoingBatches(currentUsers);
+			const result = await roleChangeService.getOutgoingBatches();
 			setOutgoingBatches(result);
 		} catch (error) {
 			console.error('Failed to get outgoing batches:', error);
@@ -106,8 +64,7 @@ export const UserProvider = ({ children }) => {
 	const getDepartmentsForBatch = async (batchName) => {
 		setLoading(true);
 		try {
-			const currentUsers = fetchUsers();
-			const result = await roleChangeService.getDepartments(currentUsers, batchName);
+			const result = await roleChangeService.getDepartments(null, batchName);
 			setDepartments(result);
 		} catch (error) {
 			console.error('Failed to get departments:', error);
@@ -129,60 +86,24 @@ export const UserProvider = ({ children }) => {
 		}));
 
 		try {
-			const currentUsers = fetchUsers();
+			await roleChangeService.convertDepartment(null, batchName, departmentName);
 
-			// 1. Calculate matching students for cookie synchronization
-			const targetStudents = currentUsers.filter(
-				(u) =>
-					u.batch === batchName &&
-					(u.department || 'General') === departmentName &&
-					u.role?.toLowerCase() === 'student'
-			);
-
-			if (targetStudents.length === 0) {
-				throw new Error('No students found for conversion in this department.');
-			}
-
-			// 2. Perform mock conversion
-			const updatedUsers = await roleChangeService.convertDepartment(
-				currentUsers,
-				batchName,
-				departmentName
-			);
-
-			// 3. Write to LocalStorage
-			localStorage.setItem('aurevia_admin_users', JSON.stringify(updatedUsers));
-			setUsers(updatedUsers);
-
-			// 4. Update the shared sync cookie so User Frontend gets instantaneous update
-			const sharedMod = getSharedModeration();
-			targetStudents.forEach((stu) => {
-				sharedMod[stu.id.toString()] = {
-					...(sharedMod[stu.id.toString()] || {}),
-					role: 'alumni',
-				};
-			});
-			setCookie('aurevia_moderation_sync', sharedMod);
-
-			// 5. Update UI status to completed
+			// Update UI status to completed
 			setConversionStatus((prev) => ({
 				...prev,
 				[statusKey]: 'completed',
 			}));
 
-			toast.success(`Converted ${targetStudents.length} students into Alumni successfully!`);
-
-			// 6. Broadcast event so other contexts (like ModerationContext) refresh
-			window.dispatchEvent(new Event('aurevia_moderation_change'));
+			toast.success(`Converted students into Alumni successfully!`);
 
 			// Refresh batch/department lists
 			await getDepartmentsForBatch(batchName);
 			await getOutgoingBatches();
-
+			await fetchUsers(); // Refresh active user list
 			return true;
 		} catch (error) {
 			console.error('Failed to convert department roles:', error);
-			toast.error(error.message || 'Failed to complete role conversion.');
+			toast.error(error.response?.data?.message || error.message || 'Failed to complete role conversion.');
 			
 			setConversionStatus((prev) => ({
 				...prev,

@@ -3,6 +3,7 @@ import FileDropzone from "./FileDropzone";
 import ValidationErrorList from "./ValidationErrorList";
 import UploadSummaryCard from "./UploadSummaryCard";
 import { userUploadService } from "../services/userUploadService";
+import api from "../../../services/api";
 import {
   Info,
   Code,
@@ -57,11 +58,20 @@ export default function DataUploadSection() {
       // Simulate a premium validation analysis pause
       await new Promise((resolve) => setTimeout(resolve, 1000));
 
+      // Fetch existing DB users to run duplicate checks against live DB
+      let existingDbUsers = [];
+      try {
+        const res = await api.get('/admin/active-users?limit=10000');
+        existingDbUsers = res.data?.users || [];
+      } catch (err) {
+        console.error("Failed to load active users for verification:", err);
+      }
+
       // Parse the file data
       const rawData = await userUploadService.parseFile(selectedFile);
 
       // Perform verification validations
-      const { errors, validRows } = userUploadService.validateData(rawData);
+      const { errors, validRows } = userUploadService.validateData(rawData, existingDbUsers);
 
       setParsedData(validRows);
       setUploadErrors(errors);

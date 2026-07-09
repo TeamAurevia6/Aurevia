@@ -1,10 +1,15 @@
+import { useEffect } from 'react';
 import { useEvents } from '../context/EventContext';
 import Sidebar from '../components/layout/Sidebar';
 import EventApprovalCard from '../components/eventApproval/EventApprovalCard';
 import { CalendarCheck } from 'lucide-react';
 
 export default function EventApprovalPage() {
-	const { pendingEvents, loading } = useEvents();
+	const { pendingEvents, loading, loadAllEvents } = useEvents();
+
+	useEffect(() => {
+		loadAllEvents();
+	}, [loadAllEvents]);
 
 	return (
 		<div className="h-screen bg-[#02040a] text-slate-100 flex flex-col lg:flex-row relative overflow-hidden">

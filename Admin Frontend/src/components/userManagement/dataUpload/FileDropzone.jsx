@@ -31,6 +31,7 @@ export default function FileDropzone({ onFileSelected, selectedFile, onRemoveFil
 		if (e.target.files && e.target.files[0]) {
 			const file = e.target.files[0];
 			validateAndSelectFile(file);
+			e.target.value = ''; // Reset input value so same file can be re-selected
 		}
 	};
 
@@ -55,6 +56,13 @@ export default function FileDropzone({ onFileSelected, selectedFile, onRemoveFil
 		const sizes = ['Bytes', 'KB', 'MB', 'GB'];
 		const i = Math.floor(Math.log(bytes) / Math.log(k));
 		return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+	};
+
+	const handleRemove = () => {
+		if (fileInputRef.current) {
+			fileInputRef.current.value = ''; // Clear value on remove
+		}
+		onRemoveFile();
 	};
 
 	return (
@@ -137,7 +145,7 @@ export default function FileDropzone({ onFileSelected, selectedFile, onRemoveFil
 
 					<div className="flex items-center gap-3 self-end sm:self-auto z-10">
 						<button
-							onClick={onRemoveFile}
+							onClick={handleRemove}
 							disabled={loading}
 							className="px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-white/5 border border-transparent hover:border-white/10 transition-all cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
 						>
