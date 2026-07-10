@@ -4,6 +4,9 @@ import { errorHandler } from './middlewares/error.js';
 
 // Route imports
 import authRoutes from './routes/authRoutes.js';
+import postRoutes from './routes/postRoutes.js';
+import commentRoutes from './routes/commentRoutes.js';
+import syncRoutes from './routes/syncRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 
 const app = express();
@@ -30,6 +33,9 @@ app.get('/health', (req, res) => {
 
 // Routing mount points matching Frontend API calls
 app.use('/api/auth', authRoutes);
+app.use('/api/posts', postRoutes);
+app.use('/api/comments', commentRoutes);
+app.use('/api/connections', syncRoutes);
 app.use('/api/admin', adminRoutes);
 
 // Error Handling Middleware

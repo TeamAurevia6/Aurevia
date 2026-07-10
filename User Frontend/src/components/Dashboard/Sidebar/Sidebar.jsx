@@ -95,12 +95,22 @@ export default function Sidebar({ currentUser }) {
       }
     };
 
+    const handleConnectionChange = (data) => {
+      console.log("Connection change event received via socket in Sidebar:", data);
+      window.dispatchEvent(new Event("aurevia_connection_change"));
+      window.dispatchEvent(new Event("aurevia_activities_change"));
+    };
+
     socketClient.on("message", handleNewMessage);
     socketClient.on("read-receipt", handleReadReceipt);
+    socketClient.on("connection_change", handleConnectionChange);
+    socketClient.on("sync_update", handleConnectionChange);
 
     return () => {
       socketClient.off("message", handleNewMessage);
       socketClient.off("read-receipt", handleReadReceipt);
+      socketClient.off("connection_change", handleConnectionChange);
+      socketClient.off("sync_update", handleConnectionChange);
     };
   }, []);
 

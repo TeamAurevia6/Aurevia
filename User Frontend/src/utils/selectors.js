@@ -1,8 +1,8 @@
-import { users } from '../data/users';
-import { posts } from '../data/posts';
-import { events } from '../data/events';
-import { notifications } from '../data/notifications';
-import { comments } from '../data/comments';
+const users = [];
+const posts = [];
+const events = [];
+const notifications = [];
+const comments = [];
 import { isEventEnded } from '../lib/eventHelpers';
 
 const getCookie = (name) => {
@@ -108,11 +108,11 @@ export const demoAlumniUser = {
 };
 
 const getUsersFromStorage = () => {
-	let stored = localStorage.getItem('aurevia_profiles_v2');
+	let stored = sessionStorage.getItem('aurevia_profiles_v2');
 	let baseUsers = [];
 	if (!stored) {
 		if (!sessionStorage.getItem('demoMode')) {
-			localStorage.setItem('aurevia_profiles_v2', JSON.stringify(users));
+			sessionStorage.setItem('aurevia_profiles_v2', JSON.stringify(users));
 		}
 		baseUsers = [...users];
 	} else {
@@ -132,7 +132,7 @@ const getUsersFromStorage = () => {
 				if (!baseUsers.some((bu) => bu.id.toString() === uu.id.toString() || bu.email.toLowerCase() === uu.email.toLowerCase())) {
 					baseUsers.push({
 						...uu,
-						profileImage: uu.avatar || `https://i.pravatar.cc/150?u=${encodeURIComponent(uu.email)}`,
+						profileImage: uu.avatar || null,
 						bio: `${uu.role === 'student' ? 'Student' : 'Alumni'} | Department of ${uu.department}`,
 						designation: `${uu.role === 'student' ? 'Student' : 'Alumni'} at SKFGI`,
 						location: 'Kolkata, India',
@@ -190,14 +190,14 @@ export const getUserById = (id) => {
 
 	if (mergedUser.isDeleted) return null;
 
-	// Dynamically resolve connection status from localStorage blocks if applicable
-	const storedBlocked = JSON.parse(localStorage.getItem('aurevia_blocked_user_ids') || '[]');
-	const userStr = localStorage.getItem('user') || sessionStorage.getItem('user');
+	// Dynamically resolve connection status from sessionStorage blocks if applicable
+	const storedBlocked = JSON.parse(sessionStorage.getItem('aurevia_blocked_user_ids') || '[]');
+	const userStr = sessionStorage.getItem('user') || sessionStorage.getItem('user');
 	const myId = userStr ? JSON.parse(userStr).id : '';
 
 	let syncStatus = mergedUser.syncStatus;
 	if (myId) {
-		const storedConn = localStorage.getItem(`aurevia_conn_${myId}_${mergedUser.id}`);
+		const storedConn = sessionStorage.getItem(`aurevia_conn_${myId}_${mergedUser.id}`);
 		if (storedConn) {
 			syncStatus = storedConn;
 		}
@@ -208,7 +208,7 @@ export const getUserById = (id) => {
 
 	return {
 		...mergedUser,
-		avatar: mergedUser.profileImage || `https://i.pravatar.cc/150?u=${encodeURIComponent(mergedUser.email || mergedUser.name)}`,
+		avatar: mergedUser.profileImage || null,
 		fullName: mergedUser.name,
 		online: mergedUser.isOnline,
 		blocked: storedBlocked.includes(mergedUser.id.toString()),
@@ -289,21 +289,21 @@ export const getPostById = (id) => {
 		}
 	}
 	
-	const deletedIds = JSON.parse(localStorage.getItem('aurevia_deleted_posts') || '[]');
+	const deletedIds = JSON.parse(sessionStorage.getItem('aurevia_deleted_posts') || '[]');
 	const syncDeletedIds = getDeletedPostIdsSync();
 	const allDeletedIds = [...new Set([...deletedIds, ...syncDeletedIds])].map(x => x.toString());
 	if (allDeletedIds.includes(id.toString())) return null;
 
-	const userStr = localStorage.getItem('user') || sessionStorage.getItem('user');
+	const userStr = sessionStorage.getItem('user') || sessionStorage.getItem('user');
 	const currentUser = userStr ? JSON.parse(userStr) : null;
 	const myId = currentUser ? currentUser.id.toString() : '';
 	if (myId) {
-		const reportedIds = JSON.parse(localStorage.getItem(`aurevia_reported_posts_${myId}`) || '[]');
+		const reportedIds = JSON.parse(sessionStorage.getItem(`aurevia_reported_posts_${myId}`) || '[]');
 		if (reportedIds.map(x => x.toString()).includes(id.toString())) return null;
 	}
 
-	// 1. Check custom posts in localStorage first
-	const customPosts = JSON.parse(localStorage.getItem('aurevia_posts') || '[]');
+	// 1. Check custom posts in sessionStorage first
+	const customPosts = JSON.parse(sessionStorage.getItem('aurevia_posts') || '[]');
 	let post = customPosts.find((p) => p.id.toString() === id.toString());
 	
 	if (!post) {
@@ -317,10 +317,10 @@ export const getPostById = (id) => {
 		const authorId = post.authorId || post.userId;
 		if (authorId && authorId.toString() !== myId) {
 			// Check if they are synced
-			const blockedIds = JSON.parse(localStorage.getItem('aurevia_blocked_user_ids') || '[]');
+			const blockedIds = JSON.parse(sessionStorage.getItem('aurevia_blocked_user_ids') || '[]');
 			let synced = false;
 			if (myId) {
-				const storedConn = localStorage.getItem(`aurevia_conn_${myId}_${authorId}`);
+				const storedConn = sessionStorage.getItem(`aurevia_conn_${myId}_${authorId}`);
 				if (storedConn === 'connected' || storedConn === 'synced') {
 					synced = true;
 				} else if (!storedConn) {
@@ -371,8 +371,8 @@ export const getPostAuthor = (postId) => {
 
 export const getAllPosts = () => {
 	// Pull posts from localstorage and default posts db
-	const customPosts = JSON.parse(localStorage.getItem('aurevia_posts') || '[]');
-	const deletedIds = JSON.parse(localStorage.getItem('aurevia_deleted_posts') || '[]');
+	const customPosts = JSON.parse(sessionStorage.getItem('aurevia_posts') || '[]');
+	const deletedIds = JSON.parse(sessionStorage.getItem('aurevia_deleted_posts') || '[]');
 	const syncDeletedIds = getDeletedPostIdsSync();
 	const allDeletedIds = [...new Set([...deletedIds, ...syncDeletedIds])].map(x => x.toString());
 	
@@ -385,7 +385,7 @@ export const getAllPosts = () => {
 };
 
 export const getSavedPosts = (userId) => {
-	const savedIds = JSON.parse(localStorage.getItem('aurevia_saved_posts') || '[]');
+	const savedIds = JSON.parse(sessionStorage.getItem('aurevia_saved_posts') || '[]');
 	return savedIds.map((id) => getPostById(id)).filter(Boolean);
 };
 
@@ -397,7 +397,7 @@ export const getCommentsByPost = (postId) => {
 	// Read custom comments from storage
 	let customComments = [];
 	try {
-		customComments = JSON.parse(localStorage.getItem('aurevia_comments') || '[]');
+		customComments = JSON.parse(sessionStorage.getItem('aurevia_comments') || '[]');
 	} catch (e) {}
 
 	const deletedCommentIds = getDeletedCommentIdsSync().map(x => x.toString());
@@ -448,7 +448,7 @@ export const getCommentsByPost = (postId) => {
 
 export const getEventById = (id) => {
 	if (!id) return null;
-	const customEvents = JSON.parse(localStorage.getItem('aurevia_events') || '[]');
+	const customEvents = JSON.parse(sessionStorage.getItem('aurevia_events') || '[]');
 	let event = customEvents.find((e) => e.id.toString() === id.toString() || e._id?.toString() === id.toString());
 	
 	if (!event) {
@@ -474,7 +474,7 @@ export const getEventById = (id) => {
 };
 
 export const getAllEvents = () => {
-	const customEvents = JSON.parse(localStorage.getItem('aurevia_events') || '[]');
+	const customEvents = JSON.parse(sessionStorage.getItem('aurevia_events') || '[]');
 	const combined = [...customEvents];
 	
 	// Add default events not already customized
@@ -503,7 +503,7 @@ export const getLiveEvents = () => {
 // ── NOTIFICATION SELECTORS ──────────────────────────────────────────
 
 export const getNotifications = (userId) => {
-	const stored = localStorage.getItem('aurevia_notifications_v2');
+	const stored = sessionStorage.getItem('aurevia_notifications_v2');
 	let notifs = stored ? JSON.parse(stored) : notifications;
 	
 	// Map to UI-friendly structure
@@ -514,6 +514,7 @@ export const getNotifications = (userId) => {
 			_id: n.id,
 			type: n.type === 'syncRequest' ? 'sync_request' : 
 			      n.type === 'postLike' ? 'post_like' : 
+			      n.type === 'commentLike' ? 'comment_like' : 
 			      n.type === 'postComment' ? 'comment' : 
 			      n.type === 'tagged' ? 'mention' : 
 			      n.type === 'eventApproved' ? 'event_alert' : 

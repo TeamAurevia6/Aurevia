@@ -64,16 +64,8 @@ export default function CommentModal({ post, currentUser, onClose, addToast }) {
 
 	const handleSubmit = async (content) => {
 		try {
-			const payload = {
-				postId: post.id,
-				content,
-				parentId: replyingTo?._id || null,
-				userId: currentUser?.id,
-				userName: currentUser?.name,
-			};
-			const res = await api.post('/api/comments/create', payload);
-
 			if (replyingTo) {
+				const res = await api.post(`/api/comments/${replyingTo._id}/reply`, { content });
 				// Add as reply
 				setComments((prev) =>
 					prev.map((c) =>
@@ -84,6 +76,13 @@ export default function CommentModal({ post, currentUser, onClose, addToast }) {
 				);
 				addToast?.('Reply posted', 'success');
 			} else {
+				const payload = {
+					postId: post.id,
+					content,
+					userId: currentUser?.id,
+					userName: currentUser?.name,
+				};
+				const res = await api.post('/api/comments/create', payload);
 				// Add as top-level comment
 				setComments((prev) => [...prev, res.data]);
 
@@ -110,7 +109,8 @@ export default function CommentModal({ post, currentUser, onClose, addToast }) {
 
 			setReplyingTo(null);
 			scrollToBottom();
-		} catch {
+		} catch (err) {
+			console.error('Failed to post comment:', err);
 			addToast?.('Failed to post comment', 'error');
 		}
 	};
@@ -153,6 +153,7 @@ export default function CommentModal({ post, currentUser, onClose, addToast }) {
 				.map((w) => w[0])
 				.join('')
 				.slice(0, 2)
+				.toUpperCase()
 		: '?';
 
 	return (
@@ -168,8 +169,16 @@ export default function CommentModal({ post, currentUser, onClose, addToast }) {
 				{/* Header — Post summary */}
 				<div className="flex items-start justify-between px-4 py-3 border-b border-gray-100">
 					<div className="flex items-center gap-3 min-w-0">
-						<div className="w-9 h-9 rounded-full bg-gradient-to-br from-violet-400 to-indigo-600 flex items-center justify-center text-white font-semibold text-xs shrink-0">
-							{postInitials}
+						<div className="w-9 h-9 rounded-full bg-gradient-to-br from-violet-400 to-indigo-600 flex items-center justify-center text-white font-semibold text-xs shrink-0 overflow-hidden">
+							{post.user?.profileImage || post.user?.avatar ? (
+								<img
+									src={post.user.profileImage || post.user.avatar}
+									alt={post.user.name}
+									className="w-full h-full object-cover"
+								/>
+							) : (
+								<span>{postInitials}</span>
+							)}
 						</div>
 						<div className="min-w-0">
 							<p className="text-sm font-semibold text-gray-900 truncate">

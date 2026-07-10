@@ -63,7 +63,11 @@ export default function UserActionDropdown({ user }) {
 						<button 
 							disabled={isAccountDeleted}
 							onClick={triggerWarning}
-							className={`w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-300 hover:text-amber-400 hover:bg-white/5 transition-colors cursor-pointer text-left ${isAccountDeleted ? 'opacity-50 cursor-not-allowed hover:text-slate-300 hover:bg-transparent' : ''}`}
+							className={`w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold transition-colors text-left ${
+								isAccountDeleted 
+									? 'opacity-50 cursor-not-allowed text-slate-400 bg-transparent' 
+									: 'text-slate-300 hover:text-amber-400 hover:bg-white/5 cursor-pointer'
+							}`}
 						>
 							<AlertTriangle className="size-4 shrink-0 text-amber-500" />
 							<span>Issue Warning</span>
@@ -73,7 +77,11 @@ export default function UserActionDropdown({ user }) {
 						<button 
 							disabled={isSuspended || isAccountDeleted}
 							onClick={() => triggerAction(() => setIsSuspendOpen(true))}
-							className={`w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-300 hover:text-purple-400 hover:bg-white/5 transition-colors cursor-pointer text-left ${(isSuspended || isAccountDeleted) ? 'opacity-50 cursor-not-allowed hover:text-slate-300 hover:bg-transparent' : ''}`}
+							className={`w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold transition-colors text-left ${
+								(isSuspended || isAccountDeleted) 
+									? 'opacity-50 cursor-not-allowed text-slate-400 bg-transparent' 
+									: 'text-slate-300 hover:text-purple-400 hover:bg-white/5 cursor-pointer'
+							}`}
 						>
 							<Clock className="size-4 shrink-0 text-purple-400" />
 							<span>Suspend Account</span>
@@ -83,7 +91,11 @@ export default function UserActionDropdown({ user }) {
 						<button 
 							disabled={isBlocked || isAccountDeleted}
 							onClick={() => triggerAction(() => setIsBlockOpen(true))}
-							className={`w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-300 hover:text-orange-400 hover:bg-white/5 transition-colors cursor-pointer text-left ${(isBlocked || isAccountDeleted) ? 'opacity-50 cursor-not-allowed hover:text-slate-300 hover:bg-transparent' : ''}`}
+							className={`w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold transition-colors text-left ${
+								(isBlocked || isAccountDeleted) 
+									? 'opacity-50 cursor-not-allowed text-slate-400 bg-transparent' 
+									: 'text-slate-300 hover:text-orange-400 hover:bg-white/5 cursor-pointer'
+							}`}
 						>
 							<Ban className="size-4 shrink-0 text-orange-400" />
 							<span>Temporarily Block</span>
@@ -93,7 +105,11 @@ export default function UserActionDropdown({ user }) {
 						<button 
 							disabled={isAccountDeleted}
 							onClick={() => triggerAction(() => setIsBanOpen(true))}
-							className={`w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-300 hover:text-red-400 hover:bg-white/5 transition-colors cursor-pointer text-left ${isAccountDeleted ? 'opacity-50 cursor-not-allowed hover:text-slate-300 hover:bg-transparent' : ''}`}
+							className={`w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold transition-colors text-left ${
+								isAccountDeleted 
+									? 'opacity-50 cursor-not-allowed text-slate-400 bg-transparent' 
+									: 'text-slate-300 hover:text-red-400 hover:bg-white/5 cursor-pointer'
+							}`}
 						>
 							<ShieldAlert className="size-4 shrink-0 text-red-500" />
 							<span>{user.isBanned ? 'Lift Permanent Ban' : 'Permanently Ban'}</span>
@@ -105,7 +121,11 @@ export default function UserActionDropdown({ user }) {
 						<button 
 							disabled={isAccountDeleted}
 							onClick={() => triggerAction(() => setIsDeleteOpen(true))}
-							className={`w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-red-500 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer text-left ${isAccountDeleted ? 'opacity-50 cursor-not-allowed hover:text-red-500 hover:bg-transparent' : ''}`}
+							className={`w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold transition-colors text-left ${
+								isAccountDeleted 
+									? 'opacity-50 cursor-not-allowed text-red-500/60 bg-transparent' 
+									: 'text-red-500 hover:text-red-400 hover:bg-red-500/10 cursor-pointer'
+							}`}
 						>
 							<Trash2 className="size-4 shrink-0 text-red-500" />
 							<span>{isAccountDeleted ? 'Already Deleted' : 'Delete Account'}</span>

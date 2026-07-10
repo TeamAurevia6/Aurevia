@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { getCurrentUser } from '../../../services/authService';
 import { toast } from 'sonner';
+import api from '../../../services/api';
 
 export default function SuggestionCard({
 	profile,
@@ -19,22 +20,30 @@ export default function SuggestionCard({
 	const navigate = useNavigate();
 	const [synced, setSynced] = useState(false);
 
-	const handleSync = () => {
+	const handleSync = async () => {
 		const currentUser = getCurrentUser();
 		if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
 			if (addToast) addToast('Your account is suspended. Action disabled.', 'error');
 			else toast.error('Your account is suspended. Action disabled.');
 			return;
 		}
-		if (currentUser && profile.id) {
-			localStorage.setItem(`aurevia_conn_${currentUser.id}_${profile.id}`, 'requested');
-		}
-		setSynced(true);
-		onSync?.(profile.id);
-		addToast?.('Sync request sent!', 'success');
-		setTimeout(() => {
+		try {
+			await api.post('/api/connections/request', { receiverId: profile.id });
+			setSynced(true);
+			onSync?.(profile.id);
+			addToast?.('Sync request sent!', 'success');
 			window.dispatchEvent(new Event('aurevia_connection_change'));
-		}, 800);
+		} catch (err) {
+			console.error('Failed to send sync request:', err);
+			const errMsg = err.response?.data?.message || '';
+			if (errMsg.includes('already sent you a sync request')) {
+				if (addToast) addToast(errMsg, 'info');
+				else toast.info(errMsg);
+			} else {
+				if (addToast) addToast('Failed to send request', 'error');
+				else toast.error('Failed to send request');
+			}
+		}
 	};
 
 	const initials = profile.name
@@ -48,9 +57,9 @@ export default function SuggestionCard({
 	return (
 		<div
 			className={`
-				bg-white rounded-3xl border border-gray-200 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300
+				bg-gray-200/30 rounded-2xl border border-gray-200 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300
 				${compact ? 'w-60 min-w-60' : 'w-full'}
-				h-97 p-6 flex flex-col items-center text-center
+				h-80 p-4 flex flex-col items-center text-center
 			`}
 		>
 			{/* Avatar */}

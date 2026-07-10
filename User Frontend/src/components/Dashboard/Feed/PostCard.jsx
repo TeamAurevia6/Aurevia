@@ -18,9 +18,7 @@ import api from "../../../services/api";
 import ReportReasonModal from "../../shared/ReportReasonModal";
 import { copyPostLink } from "../../../utils/copyPostLink";
 import { sharePost } from "../../../utils/sharePost";
-
-import { mockActivities } from "../../../data/activities";
-import { getUserById } from "../../../utils/selectors";
+import { formatTimeAgo } from "../../../utils/formatTimeAgo";
 import TaggedUsersList from "./TaggedUsersList";
 
 /**
@@ -41,28 +39,7 @@ export default function PostCard({
   addToast,
 }) {
   const navigate = useNavigate();
-  const [liked, setLiked] = useState(() => {
-    try {
-      let stored = localStorage.getItem("aurevia_likes");
-      if (!stored) {
-        const userStr =
-          localStorage.getItem("user") || sessionStorage.getItem("user");
-        const myUser = userStr ? JSON.parse(userStr) : null;
-        if (myUser) {
-          const userKey = myUser.id.toString();
-          const activitiesData =
-            mockActivities[userKey] || mockActivities["u_student_1"];
-          const initialLikes = activitiesData ? activitiesData.likes || [] : [];
-          localStorage.setItem("aurevia_likes", JSON.stringify(initialLikes));
-          stored = JSON.stringify(initialLikes);
-        }
-      }
-      const likedPosts = JSON.parse(stored || "[]");
-      return likedPosts.some((p) => p.id?.toString() === post.id?.toString());
-    } catch (e) {
-      return false;
-    }
-  });
+  const [liked, setLiked] = useState(() => !!post.isLiked);
   const [likeCount, setLikeCount] = useState(post.likes || 0);
   const [showMenu, setShowMenu] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
@@ -70,14 +47,6 @@ export default function PostCard({
   const handleReportSubmit = async (reason) => {
     try {
       await api.post(`/api/posts/${post.id}/report`, { reason });
-      if (currentUser?.id) {
-        const key = `aurevia_reported_posts_${currentUser.id}`;
-        const reported = JSON.parse(localStorage.getItem(key) || "[]");
-        if (!reported.includes(post.id.toString())) {
-          reported.push(post.id.toString());
-          localStorage.setItem(key, JSON.stringify(reported));
-        }
-      }
       addToast?.("Post reported successfully", "info");
       window.dispatchEvent(new Event("aurevia_posts_change"));
     } catch (err) {
@@ -91,57 +60,21 @@ export default function PostCard({
       : null;
 
   const [connStatus, setConnStatus] = useState(() => {
-    if (authorId) {
-      const blockedIds = JSON.parse(
-        localStorage.getItem("aurevia_blocked_user_ids") || "[]",
-      );
-      if (blockedIds.includes(authorId.toString())) {
-        return "blocked";
-      }
+    if (post.user?.connectionStatus === "blocked") {
+      return "blocked";
     }
-    const key =
-      currentUser && authorId
-        ? `aurevia_conn_${currentUser.id}_${authorId}`
-        : null;
-    if (key) {
-      const stored = localStorage.getItem(key);
-      if (stored) return stored;
-    }
-    if (authorId) {
-      const foundProfile = getUserById(authorId);
-      if (foundProfile) {
-        return foundProfile.connectionStatus === "synced"
-          ? "connected"
-          : foundProfile.connectionStatus === "pending"
-            ? "requested"
-            : "none";
-      }
-    }
-    return post.user?.isFollowed ? "connected" : "none";
+    return post.user?.isConnected ? "connected" : "none";
   });
 
-  const [isSaved, setIsSaved] = useState(() => {
-    try {
-      const savedIds = JSON.parse(
-        localStorage.getItem("aurevia_saved_posts") || "[]",
-      );
-      return savedIds.includes(post.id?.toString());
-    } catch (e) {
-      return false;
-    }
-  });
+  const [isSaved, setIsSaved] = useState(() => !!post.isSaved);
   const menuRef = useRef(null);
 
   useEffect(() => {
-    try {
-      const savedIds = JSON.parse(
-        localStorage.getItem("aurevia_saved_posts") || "[]",
-      );
-      setIsSaved(savedIds.includes(post.id?.toString()));
-    } catch (e) {
-      setIsSaved(false);
-    }
-  }, [post.id]);
+    setIsSaved(!!post.isSaved);
+    setLiked(!!post.isLiked);
+    setLikeCount(post.likes || 0);
+    setConnStatus(post.user?.connectionStatus === "blocked" ? "blocked" : post.user?.isConnected ? "connected" : "none");
+  }, [post]);
 
   // Close menu on outside click
   useEffect(() => {
@@ -156,38 +89,24 @@ export default function PostCard({
 
   // Listen for connection changes
   useEffect(() => {
-    const updateStatus = () => {
+    const updateStatus = async () => {
       if (authorId) {
-        const blockedIds = JSON.parse(
-          localStorage.getItem("aurevia_blocked_user_ids") || "[]",
-        );
-        if (blockedIds.includes(authorId.toString())) {
-          setConnStatus("blocked");
-          return;
-        }
-      }
-      const key = getStatusKey();
-      if (key) {
-        const stored = localStorage.getItem(key);
-        if (stored) {
-          setConnStatus(stored);
-          return;
-        }
-      }
-      if (authorId) {
-        const foundProfile = getUserById(authorId);
-        if (foundProfile) {
-          const mapped =
-            foundProfile.connectionStatus === "synced"
+        try {
+          const res = await api.get(`/api/profile/${authorId}`);
+          if (res.data) {
+            const mapped = res.data.connectionStatus === "synced"
               ? "connected"
-              : foundProfile.connectionStatus === "pending"
+              : res.data.connectionStatus === "pending" || res.data.connectionStatus === "requested"
                 ? "requested"
-                : "none";
-          setConnStatus(mapped);
-          return;
+                : res.data.connectionStatus === "blocked"
+                  ? "blocked"
+                  : "none";
+            setConnStatus(mapped);
+          }
+        } catch (e) {
+          console.error("Failed to update post card user status from DB:", e);
         }
       }
-      setConnStatus(post.user?.isFollowed ? "connected" : "none");
     };
 
     updateStatus();
@@ -196,9 +115,9 @@ export default function PostCard({
     return () => {
       window.removeEventListener("aurevia_connection_change", updateStatus);
     };
-  }, [authorId, currentUser, post.user?.isFollowed]);
+  }, [authorId]);
 
-  const handleLike = () => {
+  const handleLike = async () => {
     if (
       currentUser &&
       currentUser.suspendedUntil &&
@@ -215,21 +134,13 @@ export default function PostCard({
     setLikeCount((prev) => (willLike ? prev + 1 : Math.max(0, prev - 1)));
 
     try {
-      const key = "aurevia_likes";
-      let existing = JSON.parse(localStorage.getItem(key) || "[]");
-      if (willLike) {
-        if (!existing.some((p) => p.id?.toString() === post.id?.toString())) {
-          existing.unshift(post);
-        }
-      } else {
-        existing = existing.filter(
-          (p) => p.id?.toString() !== post.id?.toString(),
-        );
-      }
-      localStorage.setItem(key, JSON.stringify(existing));
+      await api.post(`/api/posts/${post.id}/like`);
       window.dispatchEvent(new Event("aurevia_activities_change"));
     } catch (e) {
-      console.error("Failed to update likes activity", e);
+      console.error("Failed to update post like in DB:", e);
+      // Revert state
+      setLiked(!willLike);
+      setLikeCount((prev) => (!willLike ? prev + 1 : Math.max(0, prev - 1)));
     }
   };
 
@@ -244,17 +155,18 @@ export default function PostCard({
     }
     try {
       await api.post("/api/connections/request", { receiverId: authorId });
-      const key = getStatusKey();
-      if (key) {
-        localStorage.setItem(key, "requested");
-      }
       setConnStatus("requested");
       addToast?.("Sync request sent!", "success");
       window.dispatchEvent(new Event("aurevia_connection_change"));
       onSync?.(authorId);
     } catch (err) {
       console.error("Error sending sync request:", err);
-      addToast?.("Failed to send request", "error");
+      const errMsg = err.response?.data?.message || '';
+      if (errMsg.includes('already sent you a sync request')) {
+        addToast?.(errMsg, "info");
+      } else {
+        addToast?.("Failed to send request", "error");
+      }
     }
   };
 
@@ -294,28 +206,14 @@ export default function PostCard({
         break;
       case "block":
         try {
-          const key = getStatusKey();
-          if (key) {
-            localStorage.setItem(key, "blocked");
-          }
-          if (authorId) {
-            const blockedIds = JSON.parse(
-              localStorage.getItem("aurevia_blocked_user_ids") || "[]",
-            );
-            if (!blockedIds.includes(authorId.toString())) {
-              blockedIds.push(authorId.toString());
-              localStorage.setItem(
-                "aurevia_blocked_user_ids",
-                JSON.stringify(blockedIds),
-              );
-            }
-          }
-          setConnStatus("none");
+          await api.post("/api/connections/respond", { senderId: authorId, action: "block" });
+          setConnStatus("blocked");
           addToast?.("User blocked", "info");
           window.dispatchEvent(new Event("aurevia_connection_change"));
           window.dispatchEvent(new Event("aurevia_blocked_users_change"));
         } catch (err) {
           console.error("Error blocking user:", err);
+          addToast?.("Failed to block user", "error");
         }
         break;
       case "unsync":
@@ -324,10 +222,6 @@ export default function PostCard({
             senderId: authorId,
             action: "unsync",
           });
-          const key = getStatusKey();
-          if (key) {
-            localStorage.setItem(key, "none");
-          }
           setConnStatus("none");
           addToast?.("Unsynced successfully", "info");
           window.dispatchEvent(new Event("aurevia_connection_change"));
@@ -384,7 +278,7 @@ export default function PostCard({
             <p className="text-xs text-gray-500 truncate">
               {post.user?.bio || post.user?.designation}
             </p>
-            <p className="text-[11px] text-gray-400 mt-0.5">{post.createdAt}</p>
+            <p className="text-[11px] text-gray-400 mt-0.5">{formatTimeAgo(post.createdAt)}</p>
           </div>
         </div>
 

@@ -105,12 +105,22 @@ export default function MobileSidebar({ currentUser }) {
       }
     };
 
+    const handleConnectionChange = (data) => {
+      console.log("Connection change event received via socket in MobileSidebar:", data);
+      window.dispatchEvent(new Event("aurevia_connection_change"));
+      window.dispatchEvent(new Event("aurevia_activities_change"));
+    };
+
     socketClient.on("message", handleNewMessage);
     socketClient.on("read-receipt", handleReadReceipt);
+    socketClient.on("connection_change", handleConnectionChange);
+    socketClient.on("sync_update", handleConnectionChange);
 
     return () => {
       socketClient.off("message", handleNewMessage);
       socketClient.off("read-receipt", handleReadReceipt);
+      socketClient.off("connection_change", handleConnectionChange);
+      socketClient.off("sync_update", handleConnectionChange);
     };
   }, []);
 
@@ -187,9 +197,26 @@ export default function MobileSidebar({ currentUser }) {
             onClick={() =>
               currentUser?.id && navigate(`/profile/${currentUser.id}`)
             }
-            className="w-8 h-8 rounded-full bg-linear-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-white font-bold text-xs hover:opacity-85 transition-opacity cursor-pointer"
+            className="w-8 h-8 rounded-full overflow-hidden border border-cyan-500/20 bg-linear-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-white font-bold text-xs hover:opacity-85 transition-opacity cursor-pointer shrink-0"
           >
-            {currentUser?.name?.[0] || "U"}
+            {(currentUser?.avatar || currentUser?.profileImage) ? (
+              <img
+                src={currentUser.avatar || currentUser.profileImage}
+                alt={currentUser.name}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <span>
+                {currentUser?.name
+                  ? currentUser.name
+                      .split(' ')
+                      .map((w) => w[0])
+                      .join('')
+                      .slice(0, 2)
+                      .toUpperCase()
+                  : 'U'}
+              </span>
+            )}
           </button>
         </div>
       </header>

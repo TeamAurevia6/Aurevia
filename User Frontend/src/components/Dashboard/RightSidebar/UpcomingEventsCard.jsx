@@ -38,7 +38,32 @@ export default function UpcomingEventsCard() {
 		);
 	}
 
-	if (!events.length) return null;
+	if (!events.length) {
+		return (
+			<div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+				{/* Header */}
+				<div className="px-5 py-4 border-b border-gray-50">
+					<div className="flex items-center gap-2">
+						<Calendar className="size-4 text-cyan-500" />
+						<h3 className="text-sm font-bold text-gray-900">
+							Upcoming Events
+						</h3>
+					</div>
+				</div>
+
+				{/* Empty State */}
+				<div className="p-8 text-center flex flex-col items-center justify-center">
+					<div className="w-12 h-12 rounded-full bg-cyan-50 flex items-center justify-center text-cyan-500 mb-3">
+						<Calendar className="size-5" />
+					</div>
+					<h4 className="text-xs font-semibold text-gray-700">No Upcoming Events</h4>
+					<p className="text-[10px] text-gray-400 mt-1 max-w-[180px] mx-auto leading-relaxed">
+						There are no scheduled events at the moment. Stay tuned!
+					</p>
+				</div>
+			</div>
+		);
+	}
 
 	return (
 		<div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
