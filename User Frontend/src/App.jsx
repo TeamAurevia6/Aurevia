@@ -1,5 +1,6 @@
 import { useState, useEffect, useLayoutEffect } from "react";
-import { getToken, getUser, getCurrentUser, logout } from './services/authService';
+import { getToken, getUser, getCurrentUser, updateCurrentUser, logout } from './services/authService';
+import { initSocket, disconnectSocket } from './socket/socket';
 import { HelpdeskProvider } from './context/HelpdeskContext';
 import HelpdeskWidget from './components/helpdesk/HelpdeskWidget';
 import { createBrowserRouter, RouterProvider, Routes, Route, Outlet, useLocation, useParams, useNavigate, Navigate } from "react-router-dom";
@@ -75,6 +76,7 @@ function ScrollToTopLayout() {
 		}
 	});
 	const location = useLocation();
+	const navigate = useNavigate();
 
 	const [showDemoModal, setShowDemoModal] = useState(() => {
 		const isDemo = sessionStorage.getItem('demoMode');
@@ -86,6 +88,73 @@ function ScrollToTopLayout() {
 		sessionStorage.setItem('demo_modal_shown', 'true');
 		setShowDemoModal(false);
 	};
+
+	const [user, setUser] = useState(() => getCurrentUser());
+
+	useEffect(() => {
+		const syncUser = () => {
+			const currentUser = getCurrentUser();
+			setUser(prev => {
+				if ((!prev && currentUser) || (prev && currentUser && prev.id !== currentUser.id)) {
+					setShowSuspensionModal(true);
+				}
+				return currentUser;
+			});
+		};
+		syncUser();
+		window.addEventListener('aurevia_user_updated', syncUser);
+		return () => {
+			window.removeEventListener('aurevia_user_updated', syncUser);
+		};
+	}, [location.pathname]);
+
+	useEffect(() => {
+		if (!user) return;
+		
+		const socketClient = initSocket(user.id);
+		
+		const handleUserSuspended = (data) => {
+			console.log("Real-time user suspension event received:", data);
+			const updated = updateCurrentUser({
+				suspendedUntil: data.suspendedUntil,
+			});
+			setUser(updated);
+			setShowSuspensionModal(true);
+			window.dispatchEvent(new Event('aurevia_user_updated'));
+		};
+
+		const handleUserUnsuspended = () => {
+			console.log("Real-time user unsuspension event received");
+			const updated = updateCurrentUser({
+				suspendedUntil: null,
+			});
+			setUser(updated);
+			setShowSuspensionModal(false);
+			window.dispatchEvent(new Event('aurevia_user_updated'));
+		};
+
+		const handleUserBlocked = async (data) => {
+			console.log("Real-time user block event received:", data);
+			toast.error(data.reason || 'Your account has been blocked.', {
+				id: 'force-logout-blocked-alert',
+			});
+			disconnectSocket();
+			await logout();
+			setUser(null);
+			setShowSuspensionModal(false);
+			navigate('/login', { replace: true });
+		};
+
+		socketClient.on("user_suspended", handleUserSuspended);
+		socketClient.on("user_unsuspended", handleUserUnsuspended);
+		socketClient.on("user_blocked", handleUserBlocked);
+		
+		return () => {
+			socketClient.off("user_suspended", handleUserSuspended);
+			socketClient.off("user_unsuspended", handleUserUnsuspended);
+			socketClient.off("user_blocked", handleUserBlocked);
+		};
+	}, [user, navigate]);
 
 	useEffect(() => {
 		const isDemo = sessionStorage.getItem('demoMode');
@@ -164,7 +233,6 @@ function ScrollToTopLayout() {
 		);
 	}
 
-	const user = getCurrentUser();
 	const isSuspended = user && user.suspendedUntil && new Date(user.suspendedUntil) > new Date();
 	const suspensionDate = isSuspended ? new Date(user.suspendedUntil).toLocaleDateString() : '';
 	const demoMode = sessionStorage.getItem('demoMode');

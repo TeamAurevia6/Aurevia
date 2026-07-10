@@ -37,15 +37,12 @@ export default function ProtectedRoute({ children, allowedRoles }) {
     const fetchUserStatus = async () => {
       try {
         const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
-        const response = await axios.get(`${API_URL}/api/users/me`, {
+        const response = await axios.get(`${API_URL}/api/me`, {
           headers: { Authorization: `Bearer ${token}` },
         });
 
         if (response.data && response.data.user) {
-          const updated = updateCurrentUser({
-            hasAcceptedTerms: response.data.user.hasAcceptedTerms,
-            firstLoginAt: response.data.user.firstLoginAt,
-          });
+          const updated = updateCurrentUser(response.data.user);
           setCurrentUserState(updated);
         }
       } catch (error) {

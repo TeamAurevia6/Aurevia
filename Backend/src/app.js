@@ -3,6 +3,7 @@ import cors from 'cors';
 import { errorHandler } from './middlewares/error.js';
 
 // Route imports
+import authRoutes from './routes/authRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 
 const app = express();
@@ -28,6 +29,7 @@ app.get('/health', (req, res) => {
 });
 
 // Routing mount points matching Frontend API calls
+app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 
 // Error Handling Middleware
