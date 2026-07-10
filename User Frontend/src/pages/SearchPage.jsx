@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { getCurrentUser, isAuthenticated } from "../services/authService";
-import { getAllUsers } from "../utils/selectors";
+import api from "../services/api";
 import SearchHeader from "../components/SearchPage/SearchHeader";
 import ResultsGrid from "../components/SearchPage/ResultsGrid";
 import Pagination from "../components/SearchPage/Pagination";
@@ -23,48 +23,53 @@ const SearchPage = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      const userStr = localStorage.getItem('user') || sessionStorage.getItem('user');
-      const myId = userStr ? JSON.parse(userStr).id : '';
-      const blockedIds = JSON.parse(localStorage.getItem('aurevia_blocked_user_ids') || '[]');
-      let filtered = getAllUsers().filter(p => 
-        p.id.toString() !== myId.toString() &&
-        !blockedIds.includes(p.id.toString()) && 
-        localStorage.getItem(`aurevia_conn_${myId}_${p.id}`) !== 'blocked'
-      );
-      if (searchParams.query) {
-        const q = searchParams.query.toLowerCase();
-        filtered = filtered.filter(
-          (p) =>
-            p.name.toLowerCase().includes(q) ||
-            p.designation.toLowerCase().includes(q) ||
-            p.skills.some((s) => s.toLowerCase().includes(q)),
-        );
+    let active = true;
+    const fetchSearchResults = async () => {
+      try {
+        setLoading(true);
+        const params = {};
+        if (searchParams.query) {
+          params.query = searchParams.query;
+        }
+        if (searchParams.role !== "All") {
+          params.role = searchParams.role;
+        }
+        if (searchParams.skills && searchParams.skills.length > 0) {
+          params.skills = searchParams.skills.join(",");
+        }
+
+        const res = await api.get("/api/users/search", { params });
+        if (active) {
+          const filtered = res.data || [];
+
+          const total = Math.ceil(filtered.length / pageSize);
+          setTotalPages(total || 1);
+
+          const validPage = Math.min(currentPage, total || 1);
+          if (validPage !== currentPage) setCurrentPage(validPage);
+
+          const start = (validPage - 1) * pageSize;
+          const paginated = filtered.slice(start, start + pageSize);
+
+          setDisplayProfiles(paginated);
+          setLoading(false);
+        }
+      } catch (err) {
+        console.error("Search query failed:", err);
+        if (active) {
+          setDisplayProfiles([]);
+          setLoading(false);
+        }
       }
-      if (searchParams.role !== "All") {
-        filtered = filtered.filter((p) => p.role === searchParams.role);
-      }
-      if (searchParams.skills.length > 0) {
-        filtered = filtered.filter((p) =>
-          searchParams.skills.some((s) => p.skills.includes(s)),
-        );
-      }
+    };
 
-      const total = Math.ceil(filtered.length / pageSize);
-      setTotalPages(total || 1);
+    const timer = setTimeout(fetchSearchResults, 400);
 
-      const validPage = Math.min(currentPage, total || 1);
-      if (validPage !== currentPage) setCurrentPage(validPage);
-
-      const start = (validPage - 1) * pageSize;
-      const paginated = filtered.slice(start, start + pageSize);
-
-      setDisplayProfiles(paginated);
-      setLoading(false);
-    }, 600);
-
-    return () => clearTimeout(timer);
-  }, [searchParams, currentPage, navigate]);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [searchParams, currentPage]);
 
   const handleSearch = (query) => {
     setSearchParams((prev) => ({ ...prev, query }));
