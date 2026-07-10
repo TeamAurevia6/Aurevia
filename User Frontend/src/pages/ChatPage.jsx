@@ -4,7 +4,7 @@ import Sidebar from '../components/Dashboard/Sidebar/Sidebar';
 import MobileSidebar from '../components/Dashboard/Sidebar/MobileSidebar';
 import ChatList from '../components/chat/ChatList';
 import ChatWindow from '../components/chat/ChatWindow';
-import { getAllUsers } from '../utils/selectors';
+
 import { initSocket, getSocket } from '../socket/socket';
 import { getCurrentUser, isAuthenticated } from '../services/authService';
 import api from '../services/api';
@@ -47,31 +47,42 @@ export default function ChatPage() {
 			navigate('/login');
 			return;
 		}
-		if (currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
+		if (
+			currentUser.suspendedUntil &&
+			new Date(currentUser.suspendedUntil) > new Date()
+		) {
 			if (!toastShownRef.current) {
 				toast.error('Your account is suspended. Action disabled.');
 				toastShownRef.current = true;
 			}
 		}
 
-		const updateChatUsers = () => {
-			const blockedIds = JSON.parse(localStorage.getItem('aurevia_blocked_user_ids') || '[]');
-			const filteredMockUsers = getAllUsers().filter(
-				(u) => u.id.toString() !== currentUser.id.toString() &&
-				       !blockedIds.includes(u.id.toString()) &&
-				       localStorage.getItem(`aurevia_conn_${currentUser.id}_${u.id}`) !== 'blocked'
-			);
-			setChatUsers(filteredMockUsers);
+		const updateChatUsers = async () => {
+			try {
+				const res = await api.get('/api/connections/synced');
+				setChatUsers(res.data || []);
+			} catch (err) {
+				console.error('Failed to load synced chat users:', err);
+			}
 		};
 
 		updateChatUsers();
-		
-		window.addEventListener('aurevia_blocked_users_change', updateChatUsers);
+
+		window.addEventListener(
+			'aurevia_blocked_users_change',
+			updateChatUsers,
+		);
 		window.addEventListener('aurevia_connection_change', updateChatUsers);
 
 		return () => {
-			window.removeEventListener('aurevia_blocked_users_change', updateChatUsers);
-			window.removeEventListener('aurevia_connection_change', updateChatUsers);
+			window.removeEventListener(
+				'aurevia_blocked_users_change',
+				updateChatUsers,
+			);
+			window.removeEventListener(
+				'aurevia_connection_change',
+				updateChatUsers,
+			);
 		};
 	}, [currentUser, navigate]);
 
@@ -146,8 +157,12 @@ export default function ChatPage() {
 
 		const handleIncomingMessage = (msg) => {
 			const currentSelected = selectedChatRef.current;
-			const isSenderSelected = currentSelected && msg.senderId.toString() === currentSelected.id.toString();
-			const isReceiverSelected = currentSelected && msg.receiverId.toString() === currentSelected.id.toString();
+			const isSenderSelected =
+				currentSelected &&
+				msg.senderId.toString() === currentSelected.id.toString();
+			const isReceiverSelected =
+				currentSelected &&
+				msg.receiverId.toString() === currentSelected.id.toString();
 
 			if (currentSelected && (isSenderSelected || isReceiverSelected)) {
 				// Append message
@@ -318,7 +333,11 @@ export default function ChatPage() {
 	// Send a Message
 	const handleSendMessage = async (text, attachment) => {
 		const currentUser = getCurrentUser();
-		if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
+		if (
+			currentUser &&
+			currentUser.suspendedUntil &&
+			new Date(currentUser.suspendedUntil) > new Date()
+		) {
 			toast.error('Your account is suspended. Action disabled.');
 			return;
 		}
