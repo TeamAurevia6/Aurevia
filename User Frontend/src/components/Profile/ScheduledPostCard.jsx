@@ -75,7 +75,7 @@ export default function ScheduledPostCard({ post, onEdit, onDelete, onPostNow, i
 								{post.user?.name}
 							</h3>
 							<p className="text-xs text-gray-500 truncate">
-								{post.user?.bio || post.user?.designation}
+								{post.user?.designation || post.user?.bio}
 							</p>
 						</div>
 					</div>
@@ -113,7 +113,9 @@ export default function ScheduledPostCard({ post, onEdit, onDelete, onPostNow, i
 								</button>
 								<button
 									onClick={() => {
-										onDelete(post.id);
+										if (window.confirm('Are you sure you want to delete this scheduled post?')) {
+											onDelete(post.id);
+										}
 										setShowMenu(false);
 									}}
 									className="w-full flex items-center gap-2 px-3 py-2 text-xs text-red-500 hover:bg-red-50 text-left font-medium cursor-pointer border-t border-gray-50"

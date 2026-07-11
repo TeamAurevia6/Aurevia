@@ -249,45 +249,7 @@ export const getFollowing = (userId) => {
 export const getPostById = (id) => {
 	if (!id) return null;
 	
-	
-	// Dynamic reconstruction for in-memory fallback posts
-	if (id.toString().startsWith('p-fb-1-') || id.toString().startsWith('p-fb-2-')) {
-		const isFirst = id.toString().startsWith('p-fb-1-');
-		const userId = id.toString().substring(7);
-		const author = getUserById(userId);
-		if (author) {
-			const postComments = getCommentsByPost(id);
-			const basePost = {
-				id: id.toString(),
-				authorId: userId,
-				userId: userId,
-				content: isFirst 
-					? "Excited to be a part of the Aurevia professional networking platform! Looking forward to connecting with fellow students and alumni. 🚀🎓"
-					: "Networking isn't just about connecting people. It's about connecting people with people, people with ideas, and people with opportunities. Let's keep building! 🙌✨",
-				likes: isFirst ? 24 : 42,
-				comments: isFirst ? 3 : 8,
-				createdAt: isFirst ? "2d ago" : "4d ago",
-				visibility: 'public'
-			};
-			return {
-				...basePost,
-				user: {
-					_id: author.id,
-					id: author.id,
-					name: author.name,
-					fullName: author.name,
-					bio: author.bio || author.designation,
-					designation: author.designation,
-					avatar: author.avatar,
-					isFollowed: author.connectionStatus === 'synced',
-				},
-				image: null,
-				likes: basePost.likes,
-				likesList: [],
-				comments: Math.max(basePost.comments, postComments.reduce((acc, c) => acc + 1 + (c.replies ? c.replies.length : 0), 0))
-			};
-		}
-	}
+
 	
 	const deletedIds = JSON.parse(sessionStorage.getItem('aurevia_deleted_posts') || '[]');
 	const syncDeletedIds = getDeletedPostIdsSync();

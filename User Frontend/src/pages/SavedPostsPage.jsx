@@ -2,8 +2,11 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { sharePost } from '../utils/sharePost';
+import { formatTimeAgo } from '../utils/formatTimeAgo';
 import CommentModal from '../components/Dashboard/Comments/CommentModal';
 import TaggedUsersList from '../components/Dashboard/Feed/TaggedUsersList';
+import ImageModal from '../components/shared/ImageModal';
+import PostMediaSlider from '../components/shared/PostMediaSlider';
 
 import {
 	ArrowLeft,
@@ -33,8 +36,7 @@ export default function SavedPostsPage() {
 	const menuRef = useRef(null);
 
 	useEffect(() => {
-		const token =
-			localStorage.getItem('token') || sessionStorage.getItem('token');
+		const token = sessionStorage.getItem('token');
 		if (!token || !isAuthenticated() || !currentUser) {
 			navigate('/login');
 		}
@@ -54,6 +56,10 @@ export default function SavedPostsPage() {
 
 	useEffect(() => {
 		fetchSavedPosts();
+		window.addEventListener('aurevia_posts_change', fetchSavedPosts);
+		return () => {
+			window.removeEventListener('aurevia_posts_change', fetchSavedPosts);
+		};
 	}, []);
 
 	useEffect(() => {
@@ -157,17 +163,12 @@ export default function SavedPostsPage() {
 	);
 }
 
-function SavedPostItem({ post, currentUser, onUnsave, onOpenComments, addToast }) {
-	const [liked, setLiked] = useState(() => {
-		try {
-			const likedPosts = JSON.parse(localStorage.getItem('aurevia_likes') || '[]');
-			return likedPosts.some(lp => lp.id?.toString() === post.id?.toString());
-		} catch (e) {
-			return false;
-		}
-	});
+function SavedPostItem({ post, onUnsave, onOpenComments, addToast }) {
+	const [liked, setLiked] = useState(() => !!post.isLiked);
 	const [likeCount, setLikeCount] = useState(post.likes || 0);
 	const [showMenu, setShowMenu] = useState(false);
+	const [isImageModalOpen, setIsImageModalOpen] = useState(false);
+	const [selectedImageIndex, setSelectedImageIndex] = useState(0);
 	const menuRef = useRef(null);
 
 	useEffect(() => {
@@ -180,7 +181,7 @@ function SavedPostItem({ post, currentUser, onUnsave, onOpenComments, addToast }
 		return () => document.removeEventListener('mousedown', handleOutsideClick);
 	}, [showMenu]);
 
-	const handleLike = () => {
+	const handleLike = async () => {
 		if (sessionStorage.getItem('demoMode')) {
 			toast.error('You are in Demo Mode. Changes are disabled.');
 		}
@@ -188,19 +189,12 @@ function SavedPostItem({ post, currentUser, onUnsave, onOpenComments, addToast }
 		setLiked(willLike);
 		setLikeCount(prev => willLike ? prev + 1 : Math.max(0, prev - 1));
 		try {
-			const key = 'aurevia_likes';
-			let existing = JSON.parse(localStorage.getItem(key) || '[]');
-			if (willLike) {
-				if (!existing.some(p => p.id?.toString() === post.id?.toString())) {
-					existing.unshift(post);
-				}
-			} else {
-				existing = existing.filter(p => p.id?.toString() !== post.id?.toString());
-			}
-			localStorage.setItem(key, JSON.stringify(existing));
+			await api.post(`/api/posts/${post.id}/like`);
 			window.dispatchEvent(new Event('aurevia_activities_change'));
 		} catch (e) {
-			console.error('Failed to update likes activity', e);
+			console.error('Failed to update likes activity in database:', e);
+			setLiked(!willLike);
+			setLikeCount(prev => !willLike ? prev + 1 : Math.max(0, prev - 1));
 		}
 	};
 
@@ -236,10 +230,10 @@ function SavedPostItem({ post, currentUser, onUnsave, onOpenComments, addToast }
 							{post.user?.name}
 						</h3>
 						<p className='text-xs text-gray-500 truncate'>
-							{post.user?.bio || post.user?.designation}
+							{post.user?.designation || post.user?.bio}
 						</p>
 						<p className='text-[10px] text-gray-400 mt-0.5'>
-							{post.createdAt}
+							{formatTimeAgo(post.createdAt)}
 						</p>
 					</div>
 				</div>
@@ -279,14 +273,13 @@ function SavedPostItem({ post, currentUser, onUnsave, onOpenComments, addToast }
 			</div>
 			<TaggedUsersList post={post} />
 
-			{post.image && (
-				<img
-					src={post.image}
-					alt='Saved visual content'
-					className='rounded-2xl w-full max-h-96 object-cover border border-gray-100'
+			{/* Unified Media Slider */}
+			{((post.images && post.images.length > 0) || post.image || post.video) && (
+				<PostMediaSlider
+					images={post.images && post.images.length > 0 ? post.images : (post.image ? [post.image] : [])}
+					video={post.video}
 				/>
 			)}
-
 			{/* Stats */}
 			<div className='flex items-center justify-between text-xs text-gray-400 border-t border-gray-50 pt-3'>
 				<span>
@@ -321,6 +314,13 @@ function SavedPostItem({ post, currentUser, onUnsave, onOpenComments, addToast }
 					<span>Share</span>
 				</button>
 			</div>
+
+			<ImageModal
+				isOpen={isImageModalOpen}
+				onClose={() => setIsImageModalOpen(false)}
+				images={post.images && post.images.length > 0 ? post.images : (post.image ? [post.image] : [])}
+				initialIndex={selectedImageIndex}
+			/>
 		</article>
 	);
 }

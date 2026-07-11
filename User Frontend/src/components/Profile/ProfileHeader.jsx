@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Share2, Edit, Camera, Link as LinkIcon, Check } from 'lucide-react';
+import { Share2, Edit, Camera, Check } from 'lucide-react';
 import ConnectionButton from './ConnectionButton';
 
 export default function ProfileHeader({
@@ -10,7 +10,6 @@ export default function ProfileHeader({
 	addToast,
 	onStatusChange,
 	onFollowersClick,
-	onFollowingClick
 }) {
 	const [copied, setCopied] = useState(false);
 
@@ -27,10 +26,10 @@ export default function ProfileHeader({
 
 	const initials = profile?.name
 		? profile.name
-				.split(' ')
-				.map((n) => n[0])
-				.join('')
-				.slice(0, 2)
+			.split(' ')
+			.map((n) => n[0])
+			.join('')
+			.slice(0, 2)
 		: '?';
 
 	return (
@@ -62,9 +61,9 @@ export default function ProfileHeader({
 				{/* Overlapping Avatar */}
 				<div className="absolute -top-16 left-6">
 					<div className="relative group/avatar">
-						{profile?.avatar ? (
+						{(profile?.avatar || profile?.profileImage) ? (
 							<img
-								src={profile.avatar}
+								src={profile.avatar || profile.profileImage}
 								alt={profile.name}
 								className="w-32 h-32 rounded-full object-cover border-4 border-white shadow-lg bg-white"
 							/>
@@ -91,12 +90,12 @@ export default function ProfileHeader({
 							{profile?.name || 'Aurevia Member'}
 						</h1>
 						<p className="text-sm font-medium text-cyan-600/90 mt-1">
-							{profile?.bio || 'Professional Networking Member'}
+							{profile?.designation?.substring(0, 150) || 'Professional Networking Member'}
 						</p>
-						
+
 						{/* Bio text */}
 						<p className="text-sm text-gray-600 mt-3 max-w-xl leading-relaxed">
-							{profile?.about?.substring(0, 150) || 'Welcome to my Aurevia profile page.'}
+							{profile?.bio || 'Welcome to my Aurevia profile page.'}
 						</p>
 					</div>
 
@@ -141,21 +140,16 @@ export default function ProfileHeader({
 				{/* Divider */}
 				<div className="border-t border-gray-100 my-4" />
 
-				{/* Follow stats */}
+				{/* Connection stats */}
 				<div className="flex flex-wrap gap-6">
 					<button
 						onClick={onFollowersClick}
 						className="flex items-baseline gap-1.5 hover:text-cyan-600 transition-colors cursor-pointer group text-left"
 					>
-						<span className="text-lg font-bold text-gray-900 group-hover:text-cyan-600">{profile?.followers ?? 0}</span>
-						<span className="text-xs text-gray-500 group-hover:text-cyan-600/80">Followers</span>
-					</button>
-					<button
-						onClick={onFollowingClick}
-						className="flex items-baseline gap-1.5 hover:text-cyan-600 transition-colors cursor-pointer group text-left"
-					>
-						<span className="text-lg font-bold text-gray-900 group-hover:text-cyan-600">{profile?.following ?? 0}</span>
-						<span className="text-xs text-gray-500 group-hover:text-cyan-600/80">Following</span>
+						<span className="text-lg font-bold text-gray-900 group-hover:text-cyan-600">
+							{profile?.connectionsCount ?? profile?.connections?.length ?? 0}
+						</span>
+						<span className="text-xs text-gray-500 group-hover:text-cyan-600/80">Connections</span>
 					</button>
 					<div className="flex items-baseline gap-1.5">
 						<span className="text-lg font-bold text-gray-900">{profile?.postsCount ?? 0}</span>

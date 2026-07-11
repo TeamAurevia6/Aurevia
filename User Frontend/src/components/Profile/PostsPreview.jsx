@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { sharePost } from '../../utils/sharePost';
+import { formatTimeAgo } from '../../utils/formatTimeAgo';
 
 import PostCard from '../Dashboard/Feed/PostCard';
 import ScheduledPostCard from './ScheduledPostCard';
@@ -10,7 +11,9 @@ import PostOptionsMenu from './PostOptionsMenu';
 import CommentModal from '../Dashboard/Comments/CommentModal';
 import TaggedUsersList from '../Dashboard/Feed/TaggedUsersList';
 import api from '../../services/api';
-import { ArrowRight, FileText, Heart, MessageCircle, Share2, Pin as PinIcon } from 'lucide-react';
+import { FileText, Heart, MessageCircle, Share2, Pin as PinIcon } from 'lucide-react';
+import ImageModal from '../shared/ImageModal';
+import PostMediaSlider from '../shared/PostMediaSlider';
 
 export default function PostsPreview({ profile, currentUser, addToast }) {
 	const navigate = useNavigate();
@@ -18,6 +21,10 @@ export default function PostsPreview({ profile, currentUser, addToast }) {
 	const [loading, setLoading] = useState(true);
 	const [editingPost, setEditingPost] = useState(null);
 	const [commentPost, setCommentPost] = useState(null);
+	const [isImageModalOpen, setIsImageModalOpen] = useState(false);
+	const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+	const [modalImages, setModalImages] = useState([]);
+	const [activePostId, setActivePostId] = useState(null);
 
 	const isOwner = currentUser?.id?.toString() === profile?.id?.toString();
 
@@ -40,6 +47,7 @@ export default function PostsPreview({ profile, currentUser, addToast }) {
 		try {
 			await api.delete(`/api/posts/${postId}`);
 			addToast?.('Post deleted', 'success');
+			window.dispatchEvent(new Event('aurevia_posts_change'));
 			fetchUserPosts();
 		} catch (err) {
 			console.error('Error deleting post:', err);
@@ -55,6 +63,7 @@ export default function PostsPreview({ profile, currentUser, addToast }) {
 		try {
 			await api.delete(`/api/posts/${postId}`);
 			addToast?.('Scheduled post deleted', 'success');
+			window.dispatchEvent(new Event('aurevia_posts_change'));
 			setPosts(prev => prev.filter(p => p.id !== postId));
 		} catch (err) {
 			console.error('Error deleting scheduled post:', err);
@@ -108,63 +117,9 @@ export default function PostsPreview({ profile, currentUser, addToast }) {
 				return b.id > a.id ? 1 : -1;
 			});
 
-			// Fallback if no posts exist for this user or less than 2
-			if (filtered.length === 0) {
-				filtered = [
-					{
-						id: `p-fb-1-${profile.id}`,
-						userId: profile.id,
-						user: {
-							_id: profile.id,
-							name: profile.name,
-							bio: profile.bio || "Aurevia Network Member",
-							avatar: profile.avatar,
-						},
-						content: "Excited to be a part of the Aurevia professional networking platform! Looking forward to connecting with fellow students and alumni. 🚀🎓",
-						likes: 24,
-						comments: 3,
-						createdAt: "2d ago",
-					},
-					{
-						id: `p-fb-2-${profile.id}`,
-						userId: profile.id,
-						user: {
-							_id: profile.id,
-							name: profile.name,
-							bio: profile.bio || "Aurevia Network Member",
-							avatar: profile.avatar,
-						},
-						content: "Networking isn't just about connecting people. It's about connecting people with people, people with ideas, and people with opportunities. Let's keep building! 🙌✨",
-						likes: 42,
-						comments: 8,
-						createdAt: "4d ago",
-					}
-				];
-			} else if (filtered.length === 1) {
-				filtered.push({
-					id: `p-fb-2-${profile.id}`,
-					userId: profile.id,
-					user: {
-						_id: profile.id,
-						name: profile.name,
-						bio: profile.bio || "Aurevia Network Member",
-						avatar: profile.avatar,
-					},
-					content: "Networking isn't just about connecting people. It's about connecting people with people, people with ideas, and people with opportunities. Let's keep building! 🙌✨",
-					likes: 42,
-					comments: 8,
-					createdAt: "4d ago",
-				});
-			}
-
-			let likedPosts = [];
-			try {
-				likedPosts = JSON.parse(localStorage.getItem('aurevia_likes') || '[]');
-			} catch (e) {}
-
 			filtered = filtered.map(p => ({
 				...p,
-				likedByMe: likedPosts.some(lp => lp.id?.toString() === p.id?.toString())
+				likedByMe: !!p.isLiked
 			}));
 
 			setPosts(filtered);
@@ -175,34 +130,13 @@ export default function PostsPreview({ profile, currentUser, addToast }) {
 		}
 	};
 
-	const handleLikePost = (post) => {
+	const handleLikePost = async (post) => {
 		if (sessionStorage.getItem('demoMode')) {
 			toast.error('You are in Demo Mode. Changes are disabled.');
 		}
-		let likedPosts = [];
-		try {
-			likedPosts = JSON.parse(localStorage.getItem('aurevia_likes') || '[]');
-		} catch (e) {}
 
-		const isCurrentlyLiked = likedPosts.some(p => p.id?.toString() === post.id?.toString());
+		const isCurrentlyLiked = !!post.likedByMe;
 		const willLike = !isCurrentlyLiked;
-
-		try {
-			if (willLike) {
-				if (!likedPosts.some(p => p.id?.toString() === post.id?.toString())) {
-					likedPosts.unshift({
-						...post,
-						likes: willLike ? (post.likes || 0) + 1 : Math.max(0, (post.likes || 0) - 1)
-					});
-				}
-			} else {
-				likedPosts = likedPosts.filter(p => p.id?.toString() !== post.id?.toString());
-			}
-			localStorage.setItem('aurevia_likes', JSON.stringify(likedPosts));
-			window.dispatchEvent(new Event('aurevia_activities_change'));
-		} catch (e) {
-			console.error('Failed to update likes activity', e);
-		}
 
 		setPosts(prev => prev.map(p => {
 			if (p.id === post.id) {
@@ -216,12 +150,36 @@ export default function PostsPreview({ profile, currentUser, addToast }) {
 			}
 			return p;
 		}));
+
+		try {
+			await api.post(`/api/posts/${post.id}/like`);
+			window.dispatchEvent(new Event('aurevia_activities_change'));
+		} catch (e) {
+			console.error('Failed to update likes in database:', e);
+			// Revert state
+			setPosts(prev => prev.map(p => {
+				if (p.id === post.id) {
+					const currentLikes = p.likes || 0;
+					const newLikes = !willLike ? currentLikes + 1 : Math.max(0, currentLikes - 1);
+					return {
+						...p,
+						likes: newLikes,
+						likedByMe: !willLike
+					};
+				}
+				return p;
+			}));
+		}
 	};
 
 	useEffect(() => {
 		if (profile?.id) {
 			fetchUserPosts();
 		}
+		window.addEventListener('aurevia_posts_change', fetchUserPosts);
+		return () => {
+			window.removeEventListener('aurevia_posts_change', fetchUserPosts);
+		};
 	}, [profile?.id, profile?.name, profile?.avatar, profile?.bio, isOwner]);
 
 	if (loading) {
@@ -302,10 +260,10 @@ export default function PostsPreview({ profile, currentUser, addToast }) {
 												{post.user?.name}
 											</h3>
 											<p className="text-xs text-gray-500 truncate">
-												{post.user?.bio || post.user?.designation}
+												{post.user?.designation || post.user?.bio}
 											</p>
 											<p className="text-[10px] text-gray-400 mt-0.5">
-												{post.createdAt}
+												{formatTimeAgo(post.createdAt)}
 											</p>
 										</div>
 									</div>
@@ -325,11 +283,11 @@ export default function PostsPreview({ profile, currentUser, addToast }) {
 								</div>
 								<TaggedUsersList post={post} />
 
-								{post.image && (
-									<img
-										src={post.image}
-										alt="Post visual"
-										className="rounded-2xl w-full max-h-96 object-cover border border-gray-100"
+								{/* Unified Media Slider */}
+								{((post.images && post.images.length > 0) || post.image || post.video) && (
+									<PostMediaSlider
+										images={post.images && post.images.length > 0 ? post.images : (post.image ? [post.image] : [])}
+										video={post.video}
 									/>
 								)}
 
@@ -369,6 +327,18 @@ export default function PostsPreview({ profile, currentUser, addToast }) {
 										<span>Share</span>
 									</button>
 								</div>
+
+								{isImageModalOpen && activePostId === post.id && (
+									<ImageModal
+										isOpen={isImageModalOpen}
+										onClose={() => {
+											setIsImageModalOpen(false);
+											setActivePostId(null);
+										}}
+										images={modalImages}
+										initialIndex={selectedImageIndex}
+									/>
+								)}
 							</article>
 						);
 					}

@@ -7,6 +7,7 @@ export default function EditModal({ isOpen, onClose, mode = 'about', profile, on
 	const [basicForm, setBasicForm] = useState({
 		name: '',
 		bio: '',
+		designation: '',
 		avatar: '',
 		coverImage: ''
 	});
@@ -193,6 +194,7 @@ export default function EditModal({ isOpen, onClose, mode = 'about', profile, on
 				setBasicForm({
 					name: profile.name || '',
 					bio: profile.bio || '',
+					designation: profile.designation || '',
 					avatar: profile.avatar || '',
 					coverImage: profile.coverImage || ''
 				});
@@ -207,6 +209,7 @@ export default function EditModal({ isOpen, onClose, mode = 'about', profile, on
 		? aboutText.trim() !== (profile.about || '').trim()
 		: basicForm.name.trim() !== (profile.name || '').trim() ||
 		  basicForm.bio.trim() !== (profile.bio || '').trim() ||
+		  basicForm.designation.trim() !== (profile.designation || '').trim() ||
 		  basicForm.avatar.trim() !== (profile.avatar || '').trim() ||
 		  basicForm.coverImage.trim() !== (profile.coverImage || '').trim();
 
@@ -224,7 +227,11 @@ export default function EditModal({ isOpen, onClose, mode = 'about', profile, on
 				});
 			} else {
 				// Update basic details using /api/profile/:id endpoint
-				res = await api.patch(`/api/profile/${profile.id}`, basicForm);
+				const payload = {
+					...basicForm,
+					profileImage: basicForm.avatar
+				};
+				res = await api.patch(`/api/profile/${profile.id}`, payload);
 			}
 
 			if (res.data) {
@@ -284,13 +291,24 @@ export default function EditModal({ isOpen, onClose, mode = 'about', profile, on
 							</div>
 
 							<div>
-								<label className="block text-xs font-bold text-gray-700 mb-1">Designation & Headline</label>
+								<label className="block text-xs font-bold text-gray-700 mb-1">Designation / Headline</label>
 								<input
 									type="text"
 									required
+									value={basicForm.designation}
+									onChange={e => setBasicForm(prev => ({ ...prev, designation: e.target.value }))}
+									placeholder="e.g. Software Engineer | SKFGI Alumni"
+									className="w-full text-sm rounded-xl border border-gray-200 px-3 py-2.5 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 bg-white"
+								/>
+							</div>
+
+							<div>
+								<label className="block text-xs font-bold text-gray-700 mb-1">Bio</label>
+								<textarea
+									rows={2}
 									value={basicForm.bio}
 									onChange={e => setBasicForm(prev => ({ ...prev, bio: e.target.value }))}
-									placeholder="e.g. Software Engineer | SKFGI Alumni"
+									placeholder="Brief bio about yourself..."
 									className="w-full text-sm rounded-xl border border-gray-200 px-3 py-2.5 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 bg-white"
 								/>
 							</div>
