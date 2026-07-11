@@ -19,7 +19,7 @@ import {
 	Sparkles,
 } from "lucide-react";
 import { useEvents } from '../../context/EventContext';
-import { isJoinButtonEnabled } from "../../lib/eventHelpers";
+import { isJoinButtonEnabled, isEventEnded } from "../../lib/eventHelpers";
 import { getCurrentUser } from "../../services/authService";
 import EventForm from "./EventForm";
 
@@ -150,6 +150,7 @@ export default function EventDetails({ event }) {
 
 	const isRegistered = event ? registeredEvents.some((e) => e.id === event.id) : false;
 	const isFull = event ? event.registeredCount >= event.maxCapacity : false;
+	const isEnded = event ? isEventEnded(event) : false;
 
 	const [isClosed, setIsClosed] = useState(false);
 	const [isEditOpen, setIsEditOpen] = useState(false);
@@ -190,7 +191,42 @@ export default function EventDetails({ event }) {
 		}
 	};
 
+	const handleDelete = async () => {
+		if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
+			addToast?.('Your account is suspended. Action disabled.', 'error');
+			return;
+		}
+		if (
+			window.confirm(
+				`Are you sure you want to delete "${event.title}"?`,
+			)
+		) {
+			const res = await deleteEvent(event.id);
+			if (res.success) {
+				navigate("/events");
+			}
+		}
+	};
+
 	const renderCreatorOptions = () => {
+		if (isEnded) {
+			return (
+				<div className="space-y-3">
+					<div className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-slate-100 border border-slate-300 text-slate-500 text-sm font-black select-none">
+						<CalendarClock size={16} />
+						Event is Ended
+					</div>
+					<button
+						onClick={handleDelete}
+						className="w-full py-3 rounded-2xl border border-red-400 hover:bg-red-50 text-red-600 font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+					>
+						<Trash2 size={15} className="text-red-600" />
+						Delete Event
+					</button>
+				</div>
+			);
+		}
+
 		const isPending = event.status === "pending";
 		const isRejected = event.status === "rejected";
 		const isApproved = event.status === "approved" && !event.isPosted;
@@ -238,22 +274,7 @@ export default function EventDetails({ event }) {
 			}
 		};
 
-		const handleDelete = async () => {
-			if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
-				addToast?.('Your account is suspended. Action disabled.', 'error');
-				return;
-			}
-			if (
-				window.confirm(
-					`Are you sure you want to delete "${event.title}"?`,
-				)
-			) {
-				const res = await deleteEvent(event.id);
-				if (res.success) {
-					navigate("/events");
-				}
-			}
-		};
+
 
 		if (isPending) {
 			return (
@@ -303,7 +324,7 @@ export default function EventDetails({ event }) {
 						onClick={handleDelete}
 						className="w-full py-3 rounded-2xl border border-red-400 hover:bg-red-50 text-red-600 font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5"
 					>
-						<Trash2 size={15} className="text-red-650 text-red-600" />
+						<Trash2 size={15} className="text-red-600" />
 						Delete Event
 					</button>
 				</div>
@@ -322,7 +343,7 @@ export default function EventDetails({ event }) {
 					</button>
 					<button
 						onClick={handleDelete}
-						className="w-full py-3 rounded-2xl border border-red-400 hover:bg-red-50 text-red-650 hover:text-red-600 font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+						className="w-full py-3 rounded-2xl border border-red-400 hover:bg-red-100 text-red-600 hover:text-red-600 font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5"
 					>
 						<Trash2 size={15} className="text-red-600" />
 						Delete Event
@@ -516,7 +537,7 @@ export default function EventDetails({ event }) {
 						)}
 
 						<div className="absolute top-4 left-4 z-10 flex gap-2">
-							{event.isLive && (
+							{!isEnded && event.isLive && (
 								<span className="inline-flex items-center gap-1 bg-red-600 text-white text-xs font-black uppercase tracking-widest px-3 py-1 rounded-full animate-pulse shadow-md">
 									<span className="h-1.5 w-1.5 bg-white rounded-full animate-ping" />
 									LIVE
@@ -635,7 +656,12 @@ export default function EventDetails({ event }) {
 								renderCreatorOptions()
 							) : (
 								<>
-									{isRegistered ? (
+									{isEnded ? (
+										<div className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-slate-100 border border-slate-300 text-slate-500 text-sm font-black select-none">
+											<CalendarClock size={16} />
+											Event is Ended
+										</div>
+									) : isRegistered ? (
 										<>
 											<div className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-emerald-300 border border-emerald-200/60 text-black text-sm font-black select-none">
 												<CheckCircle2 size={16} />

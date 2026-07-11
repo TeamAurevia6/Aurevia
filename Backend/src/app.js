@@ -9,6 +9,7 @@ import commentRoutes from './routes/commentRoutes.js';
 import syncRoutes from './routes/syncRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import chatRoutes from './routes/chatRoutes.js';
+import eventRoutes from "./routes/eventRoutes.js";
 
 const app = express();
 
@@ -39,6 +40,7 @@ app.use('/api/comments', commentRoutes);
 app.use('/api/connections', syncRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/chats', chatRoutes);
+app.use("/api/events", eventRoutes);
 
 // Error Handling Middleware
 app.use(errorHandler);

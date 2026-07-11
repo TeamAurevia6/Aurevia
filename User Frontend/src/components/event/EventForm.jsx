@@ -12,8 +12,9 @@ import {
 	ChevronDown,
 } from "lucide-react";
 import { useEvents } from "../../context/EventContext";
-import { getAllUsers } from "../../utils/selectors";
 import { getCurrentUser } from '../../services/authService';
+import { getAllUsers } from "../../utils/selectors";
+import api from "../../services/api";
 
 const PRESET_BANNERS = [
 	{
@@ -169,9 +170,15 @@ export default function EventForm({
 		return !!(event?.agenda && event.agenda.length > 0);
 	});
 	const [agenda, setAgenda] = useState(() => {
-		return event?.agenda && event.agenda.length > 0
-			? event.agenda
-			: [{ time: '', description: '' }];
+		if (event?.agenda && event.agenda.length > 0) {
+			return event.agenda.map(item => ({
+				...item,
+				time: item.time && (item.time.includes('AM') || item.time.includes('PM'))
+					? convert12to24(item.time)
+					: item.time || ''
+			}));
+		}
+		return [{ time: '', description: '' }];
 	});
 
 	// Hosts & Speakers lookup states (only for Create view usually, but supported)
@@ -192,23 +199,30 @@ export default function EventForm({
 	});
 	const [speakers, setSpeakers] = useState(() => event?.speakers || []);
 
-	// Full pool of mock users to select from
-	const userPool = getAllUsers().map(u => ({
-		id: u.id,
-		name: u.name,
-		role: u.role,
-		info: u.designation || u.bio || (u.role === 'alumni' ? 'Alumni Host' : 'Student Lead'),
-	}));
+	const [syncedUsers, setSyncedUsers] = useState([]);
 
-	// Filter users who are not yet added as speakers
+	useEffect(() => {
+		const fetchSyncedUsers = async () => {
+			try {
+				const res = await api.get('/api/connections/synced');
+				setSyncedUsers(res.data || []);
+			} catch (err) {
+				console.error("Failed to fetch synced users for event creation:", err);
+			}
+		};
+		fetchSyncedUsers();
+	}, []);
+
+	// Filter users from synced list who are not yet added as hosts or speakers
 	const filteredSuggestions =
 		searchQuery.trim() === ''
 			? []
-			: userPool.filter(
+			: syncedUsers.filter(
 				(u) =>
 					u.name
 						.toLowerCase()
 						.includes(searchQuery.toLowerCase()) &&
+					!hosts.some((h) => h.id === u.id) &&
 					!speakers.some((s) => s.id === u.id),
 			);
 
@@ -285,7 +299,7 @@ export default function EventForm({
 			name: user.name,
 			role:
 				user.info || (user.role === "alumni" ? "Alumni Host" : "Student Lead"),
-			avatar: null,
+			avatar: user.avatar || null,
 		};
 
 		if (type === "host") {
@@ -332,6 +346,21 @@ export default function EventForm({
 			tempErrors.time = 'End Time must be after Start Time';
 		}
 
+		// Validate agenda times if enabled
+		if (enableAgenda) {
+			for (let i = 0; i < agenda.length; i++) {
+				const row = agenda[i];
+				if (row.time.trim() !== "" && row.description.trim() !== "") {
+					if (startTime && row.time < startTime) {
+						tempErrors[`agenda_${i}_time`] = `Must be after Start Time (${convert24to12(startTime)})`;
+					}
+					if (endTime && row.time > endTime) {
+						tempErrors[`agenda_${i}_time`] = `Must be before End Time (${convert24to12(endTime)})`;
+					}
+				}
+			}
+		}
+
 		const capacity = parseInt(formData.maxCapacity, 10);
 		if (isNaN(capacity) || capacity <= 0) {
 			tempErrors.maxCapacity = "Capacity must be an integer greater than zero";
@@ -343,6 +372,48 @@ export default function EventForm({
 
 		setErrors(tempErrors);
 		return Object.keys(tempErrors).length === 0;
+	};
+
+	const hasFormChanged = () => {
+		if (!event) return false;
+		
+		const titleChanged = formData.title !== (event.title || "");
+		const descChanged = formData.description !== (event.description || event.about || "");
+		const dateChanged = formData.date !== (event.date || "");
+		const modeChanged = formData.mode !== (event.mode || "Online");
+		const locationChanged = formData.location !== (event.location || "Online");
+		const capChanged = Number(formData.maxCapacity) !== (event.maxCapacity || event.capacity);
+		const bannerChanged = formData.bannerImage !== (event.bannerImage || PRESET_BANNERS[0].url);
+		const linkChanged = formData.meetingLink !== (event.meetingLink || "");
+		
+		const timeParts = getInitialTimes();
+		const startTimeChanged = startTime !== timeParts.start;
+		const endTimeChanged = endTime !== timeParts.end;
+		
+		const initialAgenda = event.agenda || [];
+		const agendaCleaned = enableAgenda
+			? agenda.filter((a) => a.time.trim() !== "" && a.description.trim() !== "")
+			: [];
+		const agendaChanged = JSON.stringify(agendaCleaned) !== JSON.stringify(initialAgenda);
+		
+		const hostsChanged = JSON.stringify(hosts) !== JSON.stringify(event.hosts || []);
+		const speakersChanged = JSON.stringify(speakers) !== JSON.stringify(event.speakers || []);
+
+		return (
+			titleChanged ||
+			descChanged ||
+			dateChanged ||
+			modeChanged ||
+			locationChanged ||
+			capChanged ||
+			bannerChanged ||
+			linkChanged ||
+			startTimeChanged ||
+			endTimeChanged ||
+			agendaChanged ||
+			hostsChanged ||
+			speakersChanged
+		);
 	};
 
 	// Submit
@@ -369,9 +440,14 @@ export default function EventForm({
 			bannerImage: formData.bannerImage,
 			meetingLink: formData.mode === "Online" ? formData.meetingLink : null,
 			agenda: enableAgenda
-				? agenda.filter(
-					(a) => a.time.trim() !== "" && a.description.trim() !== "",
-				)
+				? agenda
+					.filter((a) => a.time.trim() !== "" && a.description.trim() !== "")
+					.map((a) => ({
+						...a,
+						time: a.time && a.time.includes(':') && !a.time.includes('AM') && !a.time.includes('PM')
+							? convert24to12(a.time)
+							: a.time
+					}))
 				: [],
 			hosts:
 				hosts.length > 0
@@ -733,19 +809,32 @@ export default function EventForm({
 								key={index}
 								className="flex flex-col sm:flex-row gap-3 items-start sm:items-center bg-white/55 p-3 rounded-2xl border border-slate-200"
 							>
-								<input
-									type="text"
-									value={row.time}
-									onChange={(e) =>
-										handleAgendaChange(
-											index,
-											'time',
-											e.target.value,
-										)
-									}
-									placeholder="e.g. 04:00 PM"
-									className="w-full sm:w-1/4 bg-white/70 border border-slate-300 rounded-xl py-2 px-3 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500/50"
-								/>
+								<div className="w-full sm:w-1/4">
+									<input
+										type="time"
+										value={row.time}
+										min={startTime}
+										max={endTime}
+										disabled={!startTime || !endTime}
+										onChange={(e) =>
+											handleAgendaChange(
+												index,
+												'time',
+												e.target.value,
+											)
+										}
+										className={`w-full bg-white/70 border rounded-xl py-2 px-3 text-xs text-slate-800 focus:outline-none focus:ring-1 ${
+											errors[`agenda_${index}_time`]
+												? 'border-red-500 focus:ring-red-500/20'
+												: 'border-slate-300 focus:border-cyan-500/50 focus:ring-cyan-500/20'
+										}`}
+									/>
+									{errors[`agenda_${index}_time`] && (
+										<span className="text-[10px] text-red-500 mt-1 block">
+											{errors[`agenda_${index}_time`]}
+										</span>
+									)}
+								</div>
 								<input
 									type="text"
 									value={row.description}
@@ -798,9 +887,33 @@ export default function EventForm({
 								{hosts.map((h) => (
 									<div
 										key={h.id}
-										className="inline-flex items-center gap-1 bg-cyan-500/10 border border-cyan-500/30 px-3 py-1 rounded-full text-xs font-bold text-cyan-700"
+										className="inline-flex items-center gap-2 bg-cyan-500/10 border border-cyan-500/30 pl-1.5 pr-3 py-1 rounded-full text-xs font-bold text-cyan-700"
 									>
-										{h.name}
+										{h.avatar ? (
+											<img src={h.avatar} className="w-5 h-5 rounded-full object-cover shrink-0" />
+										) : (
+											<div className="w-5 h-5 rounded-full bg-cyan-500 text-white flex items-center justify-center text-[8px] shrink-0 font-semibold">
+												{h.name ? h.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() : '?'}
+											</div>
+										)}
+										<div className="flex flex-col text-left">
+											<span>{h.name}</span>
+											<span className="text-[8px] text-cyan-600 font-medium leading-none">{h.role}</span>
+										</div>
+										{h.id !== currentUser?.id && (
+											<button
+												type="button"
+												onClick={() =>
+													removeParticipant(
+														h.id,
+														'host',
+													)
+												}
+												className="text-cyan-650 hover:text-cyan-900 ml-1 cursor-pointer font-black text-sm leading-none"
+											>
+												×
+											</button>
+										)}
 									</div>
 								))}
 							</div>
@@ -814,9 +927,19 @@ export default function EventForm({
 								{speakers.map((s) => (
 									<div
 										key={s.id}
-										className="inline-flex items-center gap-1 bg-indigo-500/10 border border-indigo-500/30 px-3 py-1 rounded-full text-xs font-bold text-indigo-700"
+										className="inline-flex items-center gap-2 bg-indigo-500/10 border border-indigo-500/30 pl-1.5 pr-3 py-1 rounded-full text-xs font-bold text-indigo-700"
 									>
-										{s.name}
+										{s.avatar ? (
+											<img src={s.avatar} className="w-5 h-5 rounded-full object-cover shrink-0" />
+										) : (
+											<div className="w-5 h-5 rounded-full bg-indigo-500 text-white flex items-center justify-center text-[8px] shrink-0 font-semibold">
+												{s.name ? s.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() : '?'}
+											</div>
+										)}
+										<div className="flex flex-col text-left">
+											<span>{s.name}</span>
+											<span className="text-[8px] text-indigo-650 font-medium leading-none">{s.role}</span>
+										</div>
 										<button
 											type="button"
 											onClick={() =>
@@ -825,7 +948,7 @@ export default function EventForm({
 													'speaker',
 												)
 											}
-											className="text-indigo-650 hover:text-indigo-900 ml-0.5 cursor-pointer"
+											className="text-indigo-650 hover:text-indigo-900 ml-1 cursor-pointer font-black text-sm leading-none"
 										>
 											×
 										</button>
@@ -840,7 +963,7 @@ export default function EventForm({
 							type="text"
 							value={searchQuery}
 							onChange={(e) => setSearchQuery(e.target.value)}
-							placeholder="Search database users to add as hosts or speakers..."
+							placeholder="Search synced users to add as hosts or speakers..."
 							className="w-full bg-white/60 border border-slate-300 rounded-xl py-3 px-4 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500/30"
 						/>
 						{filteredSuggestions.length > 0 && (
@@ -850,16 +973,48 @@ export default function EventForm({
 										key={user.id}
 										className="flex items-center justify-between px-4 py-3 hover:bg-slate-50 border-b border-slate-100 last:border-b-0 transition-colors"
 									>
-										<div>
-											<p className="text-xs font-bold text-slate-800 leading-none">
-												{user.name}
-											</p>
-											<span className="text-[10px] text-slate-500 capitalize font-medium">
-												{user.role} •{' '}
-												{user.info || 'Member'}
-											</span>
+										<div className="flex items-center gap-3">
+											{user.avatar ? (
+												<img
+													src={user.avatar}
+													alt={user.name}
+													className="h-8 w-8 rounded-full object-cover shrink-0"
+												/>
+											) : (
+												<div className="h-8 w-8 rounded-full bg-linear-to-br from-violet-400 to-indigo-600 flex items-center justify-center text-white font-semibold text-[10px] shrink-0">
+													{user.name
+														? user.name
+																.split(' ')
+																.map((w) => w[0])
+																.join('')
+																.slice(0, 2)
+																.toUpperCase()
+														: '?'}
+												</div>
+											)}
+											<div className="text-left">
+												<p className="text-xs font-bold text-slate-800 leading-none">
+													{user.name}
+												</p>
+												<span className="text-[10px] text-slate-500 capitalize font-medium">
+													{user.role} •{' '}
+													{user.info || 'Member'}
+												</span>
+											</div>
 										</div>
 										<div className="flex gap-1.5">
+											<button
+												type="button"
+												onClick={() =>
+													addParticipant(
+														user,
+														'host',
+													)
+												}
+												className="px-2 py-1 bg-cyan-500/10 hover:bg-cyan-600 text-cyan-650 hover:text-white rounded-lg text-[10px] font-black tracking-wider transition-colors cursor-pointer flex items-center gap-1"
+											>
+												<UserPlus size={8} />+ Host
+											</button>
 											<button
 												type="button"
 												onClick={() =>
@@ -892,17 +1047,22 @@ export default function EventForm({
 				</button>
 				<button
 					type="submit"
+					disabled={event?.status === 'rejected' && !hasFormChanged()}
 					className={`px-6 py-3 rounded-xl font-black text-xs transition-all shadow-[0_4px_20px_rgba(6,182,212,0.25)] cursor-pointer ${
 						(currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date())
 							? 'opacity-50 cursor-not-allowed bg-slate-200 text-slate-400'
-							: 'bg-linear-to-r from-cyan-500 to-indigo-500 hover:from-cyan-400 hover:to-indigo-400 hover:scale-[1.02]'
+							: (event?.status === 'rejected' && !hasFormChanged())
+								? 'opacity-50 cursor-not-allowed bg-slate-200 text-slate-400 shadow-none'
+								: 'bg-linear-to-r from-cyan-500 to-indigo-500 hover:from-cyan-400 hover:to-indigo-400 hover:scale-[1.02]'
 					}`}
 				>
 					{loading
 						? 'Saving...'
-						: isEditMode
-							? 'Save Changes'
-							: 'Request Event Approval'}
+						: event?.status === 'rejected'
+							? 'Re-request Event Approval'
+							: isEditMode
+								? 'Save Changes'
+								: 'Request Event Approval'}
 				</button>
 			</div>
 		</form>

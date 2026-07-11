@@ -1,6 +1,13 @@
 import { useState, useEffect } from 'react';
-import { Search, Filter, GraduationCap, Award, MoreHorizontal, UserCheck, AlertTriangle } from 'lucide-react';
+import { Search, Filter, GraduationCap, Award, UserCheck, AlertTriangle } from 'lucide-react';
 import api from '../../services/api';
+
+const getInitials = (name) => {
+	if (!name) return 'A';
+	const parts = name.trim().split(/\s+/);
+	if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+	return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+};
 
 export default function ActiveUserTable() {
 	const [activeUsers, setActiveUsers] = useState([]);
@@ -167,9 +174,17 @@ export default function ActiveUserTable() {
 									{/* User Details */}
 									<td className="px-6 py-4">
 										<div className="flex items-center gap-3">
-											<div className="size-9 rounded-full bg-gradient-to-tr from-purple-500/30 to-indigo-500/30 flex items-center justify-center font-bold text-white text-xs border border-white/10">
-												{user.name.split(' ').map(n => n[0]).join('')}
-											</div>
+											{user.avatar || user.profileImage ? (
+												<img 
+													src={user.avatar || user.profileImage} 
+													alt={user.name} 
+													className="size-9 rounded-full object-cover border border-white/10"
+												/>
+											) : (
+												<div className="size-9 rounded-full bg-gradient-to-tr from-purple-500/30 to-indigo-500/30 flex items-center justify-center font-bold text-white text-xs border border-white/10">
+													{getInitials(user.name)}
+												</div>
+											)}
 											<div>
 												<p className="font-semibold text-white">{user.name}</p>
 												<p className="text-xs text-slate-400">{user.email}</p>

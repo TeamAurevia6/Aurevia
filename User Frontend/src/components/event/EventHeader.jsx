@@ -3,7 +3,8 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import {
 	Plus, Compass, CheckCircle2, LayoutGrid,
 	Search, SlidersHorizontal, X,
-	FileStack, Clock, CheckCircle, ChevronDown
+	FileStack, Clock, CheckCircle, ChevronDown,
+	CalendarX
 } from 'lucide-react';
 import { useEvents } from '../../context/EventContext';
 
@@ -239,6 +240,11 @@ export default function EventHeader({
 							id: 'rejected',
 							name: 'Rejected Events',
 							icon: X,
+						},
+						{
+							id: 'ended',
+							name: 'Ended Events',
+							icon: CalendarX,
 						},
 					].map((tab) => {
 						const Icon = tab.icon;

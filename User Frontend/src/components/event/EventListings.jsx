@@ -12,9 +12,12 @@ import {
 	CalendarX,
 	Plus,
 	Users,
+	Sparkles,
+	Trash2,
+	CalendarClock,
 } from "lucide-react";
 import { useEvents } from "../../context/EventContext";
-import { isJoinButtonEnabled } from "../../lib/eventHelpers";
+import { isJoinButtonEnabled, isEventEnded } from "../../lib/eventHelpers";
 import { getCurrentUser } from "../../services/authService";
 
 /* ==========================================
@@ -273,7 +276,7 @@ function EventCard({ event }) {
    ========================================== */
 function MyEventCard({ event }) {
 	const navigate = useNavigate();
-	const { addToast } = useEvents();
+	const { deleteEvent, addToast } = useEvents();
 
 	const handleShare = (e) => {
 		e.stopPropagation();
@@ -282,8 +285,16 @@ function MyEventCard({ event }) {
 		addToast("Event link copied to clipboard!", "success");
 	};
 
+	const handleDelete = async (e) => {
+		e.stopPropagation();
+		if (window.confirm(`Are you sure you want to delete "${event.title}"?`)) {
+			await deleteEvent(event.id);
+		}
+	};
+
 	const isPending = event.status === "pending";
 	const isRejected = event.status === "rejected";
+	const isEnded = isEventEnded(event);
 
 	return (
 		<div className="bg-white/45 backdrop-blur-xl border border-gray-300  rounded-3xl overflow-hidden hover:shadow-[0_0_30px_rgba(2,30,169,0.5)] hover:-translate-y-1.5 transition-all duration-300 flex flex-col h-full group">
@@ -303,7 +314,12 @@ function MyEventCard({ event }) {
 				)}
 
 				<div className="absolute top-4 left-4 flex flex-col gap-2 z-10">
-					{isPending ? (
+					{isEnded ? (
+						<span className="inline-flex items-center gap-1 bg-slate-500 text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-md">
+							<CalendarClock size={10} />
+							Ended
+						</span>
+					) : isPending ? (
 						<span className="inline-flex items-center gap-1 bg-amber-500 text-slate-950 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-md">
 							<AlertCircle size={10} />
 							Pending Approval
@@ -320,7 +336,7 @@ function MyEventCard({ event }) {
 						</span>
 					)}
 
-					{event.isLive && (
+					{!isEnded && event.isLive && (
 						<span className="inline-flex items-center gap-1 bg-red-600 text-white text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full animate-pulse shadow-md">
 							LIVE
 						</span>
@@ -395,6 +411,22 @@ function MyEventCard({ event }) {
 							>
 								Rejected
 							</button>
+						) : !event.isPosted ? (
+							<button
+								onClick={() => navigate(`/events/${event.id}`)}
+								className="py-2.5 rounded-xl bg-linear-to-r from-cyan-500 to-indigo-500 hover:from-cyan-400 hover:to-indigo-400 text-slate-950 font-black text-xs transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] cursor-pointer flex items-center justify-center gap-1 shadow-[0_0_15px_rgba(6,182,212,0.2)] animate-pulse"
+							>
+								<Sparkles size={12} className="text-slate-950" />
+								Post Now
+							</button>
+						) : isEnded ? (
+							<button
+								onClick={handleDelete}
+								className="py-2.5 rounded-xl border bg-linear-to-r from-red-500 to-rose-600 border-red-400 hover:bg-red-50 text-white text-xs font-bold transition-all duration-200 cursor-pointer flex items-center justify-center gap-1"
+							>
+								<Trash2 size={12} className="text-white" />
+								Delete Event
+							</button>
 						) : (
 							<button
 								onClick={handleShare}
@@ -421,6 +453,7 @@ export default function EventListings({
 	isManagementView = false,
 	onEdit = () => { },
 	onGoLive = () => { },
+	onPost = () => { },
 	statusFilter = "all",
 }) {
 	const navigate = useNavigate();
@@ -488,6 +521,7 @@ export default function EventListings({
 							event={event}
 							onEdit={onEdit}
 							onGoLive={onGoLive}
+							onPost={onPost}
 						/>
 					</div>
 				))}
