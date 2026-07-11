@@ -1,24 +1,6 @@
 import { useRef, useEffect, useState } from 'react';
 import { Smile, ChevronDown, Globe, Lock } from 'lucide-react';
-
-const EMOJI_LIST = [
-	'😀',
-	'😂',
-	'❤️',
-	'🔥',
-	'👏',
-	'🎉',
-	'💡',
-	'🚀',
-	'✅',
-	'👍',
-	'🙌',
-	'💪',
-	'🎓',
-	'📚',
-	'💼',
-	'🌟',
-];
+import EmojiPicker from 'emoji-picker-react';
 const VISIBILITY_OPTIONS = [
 	{
 		value: 'public',
@@ -82,14 +64,24 @@ export default function PostInput({ content, onChange, user, visibility, onVisib
 			{user && (
 				<div className="mb-5 flex items-center justify-between">
 				<div className="flex items-center gap-3">
-					<img
-						src={
-							user.avatar ||
-							'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=80&h=80&fit=crop&crop=face'
-						}
-						alt={user.name}
-						className="h-11 w-11 rounded-full object-cover ring-2 ring-cyan-600"
-					/>
+					{user && (user.avatar || user.profileImage) ? (
+						<img
+							src={user.avatar || user.profileImage}
+							alt={user.name}
+							className="h-11 w-11 rounded-full object-cover ring-2 ring-cyan-600 shrink-0"
+						/>
+					) : (
+						<div className="h-11 w-11 rounded-full bg-linear-to-br from-violet-400 to-indigo-600 flex items-center justify-center text-white font-semibold text-sm ring-2 ring-cyan-600 shrink-0">
+							{user?.name
+								? user.name
+										.split(' ')
+										.map((w) => w[0])
+										.join('')
+										.slice(0, 2)
+										.toUpperCase()
+								: '?'}
+						</div>
+					)}
 
 					<div>
 						<p className="text-lg font-semibold">
@@ -201,18 +193,15 @@ export default function PostInput({ content, onChange, user, visibility, onVisib
 						/>
 
 						<div
-							className="absolute bottom-12 right-0 z-20 grid grid-cols-8 gap-1 rounded-2xl border border-cyan-100 bg-white p-3 shadow-2xl shadow-cyan-200/30"
+							className="absolute bottom-10 right-0 z-20 rounded-2xl border border-cyan-100 bg-white shadow-2xl shadow-cyan-200/30"
 						>
-							{EMOJI_LIST.map((emoji) => (
-								<button
-									key={emoji}
-									type="button"
-									onClick={() => insertEmoji(emoji)}
-									className="flex h-9 w-9 items-center justify-center rounded-lg text-xl transition-all duration-200 hover:scale-125 hover:bg-cyan-50"
-								>
-									{emoji}
-								</button>
-							))}
+							<EmojiPicker
+								onEmojiClick={(emojiData) => insertEmoji(emojiData.emoji)}
+								width={320}
+								height={285}
+								skinTonesDisabled
+								searchDisabled
+							/>
 						</div>
 					</>
 				)}

@@ -151,7 +151,7 @@ export default function MediaUpload({
 						strokeWidth={1.6}
 					/>
 
-					Upload Video
+					Upload Video (Max 10 MB)
 				</button>
 
 				<input

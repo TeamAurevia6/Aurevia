@@ -87,6 +87,7 @@ export const getPosts = async (req, res) => {
 					userId: post.userId,
 					content: post.content,
 					image: post.image,
+					images: post.images || [],
 					video: post.video,
 					likes: post.likes.length,
 					likesList: post.likes,
@@ -167,6 +168,7 @@ export const getSavedPosts = async (req, res) => {
 					userId: post.userId,
 					content: post.content,
 					image: post.image,
+					images: post.images || [],
 					video: post.video,
 					likes: post.likes.length,
 					likesList: post.likes,
@@ -240,6 +242,7 @@ export const getPostById = async (req, res) => {
 			userId: post.userId,
 			content: post.content,
 			image: post.image,
+			images: post.images || [],
 			video: post.video,
 			likes: post.likes.length,
 			likesList: post.likes,
@@ -275,7 +278,7 @@ export const createPost = async (req, res) => {
 			return res.status(403).json({ message: 'Suspended accounts cannot create posts (Spectator Mode)' });
 		}
 
-		const { content, image, video, visibility, taggedUsers, isScheduled, scheduledAt } = req.body;
+		const { content, image, images, video, visibility, taggedUsers, isScheduled, scheduledAt } = req.body;
 
 		// Maximum 1 active scheduled post requirement
 		if (isScheduled === true) {
@@ -293,6 +296,7 @@ export const createPost = async (req, res) => {
 			userId: user.userId,
 			content: content || '',
 			image: image || null,
+			images: Array.isArray(images) ? images : [],
 			video: video || null,
 			visibility: visibility || 'public',
 			taggedUsers: Array.isArray(taggedUsers) ? taggedUsers : [],
@@ -359,6 +363,8 @@ export const editPost = async (req, res) => {
 		if (visibility !== undefined) post.visibility = visibility;
 		if (image !== undefined) post.image = image;
 		if (video !== undefined) post.video = video;
+		if (req.body.isScheduled !== undefined) post.isScheduled = req.body.isScheduled;
+		if (req.body.scheduledAt !== undefined) post.scheduledAt = req.body.scheduledAt;
 
 		await post.save();
 

@@ -32,14 +32,24 @@ export default function PreviewPanel({
 					<div className="rounded-2xl border border-cyan-100 bg-white p-4 shadow-sm">
 						{/* User Header */}
 						<div className="flex items-center gap-3">
-							<img
-								src={
-									user?.avatar ||
-									'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=80&h=80&fit=crop&crop=face'
-								}
-								alt={user?.name}
-								className="h-10 w-10 rounded-full object-cover ring-2 ring-cyan-100"
-							/>
+							{user && (user.avatar || user.profileImage) ? (
+								<img
+									src={user.avatar || user.profileImage}
+									alt={user.name}
+									className="h-10 w-10 rounded-full object-cover ring-2 ring-cyan-100 shrink-0"
+								/>
+							) : (
+								<div className="h-10 w-10 rounded-full bg-linear-to-br from-violet-400 to-indigo-600 flex items-center justify-center text-white font-semibold text-xs ring-2 ring-cyan-100 shrink-0">
+									{user?.name
+										? user.name
+												.split(' ')
+												.map((w) => w[0])
+												.join('')
+												.slice(0, 2)
+												.toUpperCase()
+										: '?'}
+								</div>
+							)}
 
 							<div className="min-w-0 flex-1">
 								<p className="text-lg font-semibold">

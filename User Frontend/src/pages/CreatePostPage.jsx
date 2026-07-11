@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useBlocker } from 'react-router-dom';
-import { Send, Loader2, AlertCircle } from 'lucide-react';
+import { Send, Loader2 } from 'lucide-react';
 import CreatePostHeader from '@/components/CreatePost/CreatePostHeader';
 import PostInput from '@/components/CreatePost/PostInput';
 import MediaUpload from '@/components/CreatePost/MediaUpload';
@@ -13,6 +13,16 @@ import Sidebar from '../components/Dashboard/Sidebar/Sidebar';
 import MobileSidebar from '../components/Dashboard/Sidebar/MobileSidebar';
 import { saveActivity } from '../services/sharedStateService';
 import { toast } from 'sonner';
+import api from '../services/api';
+
+const fileToBase64 = (file) => {
+	return new Promise((resolve, reject) => {
+		const reader = new FileReader();
+		reader.readAsDataURL(file);
+		reader.onload = () => resolve(reader.result);
+		reader.onerror = (error) => reject(error);
+	});
+};
 
 export default function CreatePostPage() {
 	const navigate = useNavigate();
@@ -40,15 +50,24 @@ export default function CreatePostPage() {
 	const [lastConfirmedSchedule, setLastConfirmedSchedule] = useState(null);
 	const [hasShownScheduleToast, setHasShownScheduleToast] = useState(false);
 
-	// Mock check for existing queued post
-	const [hasQueuedPost] = useState(() => {
-		try {
-			const posts = JSON.parse(localStorage.getItem('aurevia_posts') || '[]');
-			if (posts.some(p => p.isScheduled)) return true;
-		} catch (e) { }
-		const user = JSON.parse(localStorage.getItem('ac_user') || '{}');
-		return !!user.hasScheduledPost;
-	});
+	// Check for existing queued post in the DB
+	const [hasQueuedPost, setHasQueuedPost] = useState(false);
+
+	useEffect(() => {
+		const checkScheduledPosts = async () => {
+			if (!user?.id) return;
+			try {
+				const res = await api.get(`/api/posts?profileId=${user.id}`);
+				const hasScheduled = (res.data || []).some(
+					(p) => p.isScheduled && new Date(p.scheduledAt) > new Date()
+				);
+				setHasQueuedPost(hasScheduled);
+			} catch (e) {
+				console.error('Failed to check scheduled posts from DB', e);
+			}
+		};
+		checkScheduledPosts();
+	}, [user?.id]);
 
 	/* Derived Unsaved Changes State */
 	const hasUnsavedChanges = !!(
@@ -138,46 +157,85 @@ export default function CreatePostPage() {
 		setError('');
 
 		try {
-			const postData = {
-				id: `p_${Date.now()}`,
-				userId: user?.id,
-				user: {
-					_id: user?.id,
-					id: user?.id,
-					name: user?.name || 'You',
-					avatar: user?.avatar,
-					bio:
-						user?.role === 'alumni'
-							? 'Alumni Member'
-							: 'Student Member',
-				},
+			let imagesBase64 = [];
+			if (images.length > 0) {
+				try {
+					imagesBase64 = await Promise.all(
+						images.map((img) => fileToBase64(img.file))
+					);
+				} catch (e) {
+					console.error('Failed to convert images to base64', e);
+				}
+			}
+			const imageBase64 = imagesBase64.length > 0 ? imagesBase64[0] : null;
+
+			let videoBase64 = null;
+			if (video && video.file) {
+				try {
+					videoBase64 = await fileToBase64(video.file);
+				} catch (e) {
+					console.error('Failed to convert video to base64', e);
+				}
+			}
+
+			const payload = {
 				content,
-				image: images.length > 0 ? images[0].preview : null,
-				likes: 0,
-				comments: 0,
-				createdAt: 'Just now',
+				image: imageBase64,
+				images: imagesBase64,
+				video: videoBase64,
 				visibility,
-				taggedUsers,
+				taggedUsers: taggedUsers.map((u) => u.id || u.userId),
 				isScheduled,
 				scheduledAt: isScheduled ? scheduledAt : null,
 			};
 
+			const response = await api.post('/api/posts', payload);
+
 			// Save to activity state
-			saveActivity('posts', postData);
+			if (response.data) {
+				const postData = {
+					id: response.data.id || response.data._id,
+					userId: user?.id,
+					user: {
+						_id: user?.id,
+						id: user?.id,
+						name: user?.name || 'You',
+						avatar: user?.avatar,
+						bio:
+							user?.role === 'alumni'
+								? 'Alumni Member'
+								: 'Student Member',
+					},
+					content: response.data.content,
+					image: response.data.image,
+					images: response.data.images || [],
+					video: response.data.video,
+					likes: 0,
+					comments: 0,
+					createdAt: response.data.createdAt || 'Just now',
+					visibility: response.data.visibility,
+					taggedUsers: taggedUsers,
+					isScheduled: response.data.isScheduled,
+					scheduledAt: response.data.scheduledAt,
+				};
+				if (!isScheduled) {
+					saveActivity('posts', postData);
 
-			// If user tagged themselves (for demo purposes) or we want to simulate "being tagged"
-			// In a real app, this would be handled by the backend when someone else tags you
-			if (taggedUsers.some((u) => u.name === user?.name)) {
-				saveActivity('tags', postData);
+					// If user tagged themselves (for demo purposes) or we want to simulate "being tagged"
+					// In a real app, this would be handled by the backend when someone else tags you
+					if (taggedUsers.some((u) => u.name === user?.name)) {
+						saveActivity('tags', postData);
+					}
+				}
 			}
-
-			await new Promise((resolve) => setTimeout(resolve, 1500));
 
 			toast.success(
 				isScheduled
 					? 'Post scheduled successfully!'
 					: 'Post published!',
 			);
+
+			window.dispatchEvent(new Event('aurevia_posts_change'));
 
 			isSubmitRedirectingRef.current = true;
 			setContent('');
@@ -190,11 +248,22 @@ export default function CreatePostPage() {
 
 			navigate('/dashboard');
 		} catch (err) {
+			console.error(err);
 			setError('Failed to create post. Please try again.');
 			setSubmitting(false);
 		}
 	};
-	const [currentUser] = useState(() => getCurrentUser());
+	const [currentUser, setCurrentUser] = useState(() => getCurrentUser());
+
+	useEffect(() => {
+		const handleUserUpdate = () => {
+			setCurrentUser(getCurrentUser());
+		};
+		window.addEventListener('aurevia_user_updated', handleUserUpdate);
+		return () => {
+			window.removeEventListener('aurevia_user_updated', handleUserUpdate);
+		};
+	}, []);
 
 	// Redirect if not authenticated
 	useEffect(() => {
@@ -242,7 +311,7 @@ export default function CreatePostPage() {
 									onVisibilityChange={setVisibility}
 									content={content}
 									onChange={setContent}
-									user={user}
+									user={currentUser}
 								/>
 
 								<MediaUpload
@@ -316,7 +385,7 @@ export default function CreatePostPage() {
 										video={video}
 										visibility={visibility}
 										taggedUsers={taggedUsers}
-										user={user}
+										user={currentUser}
 									/>
 
 									<button
