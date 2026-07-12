@@ -1,132 +1,74 @@
-import { getAllUsers, getUserById } from '../utils/selectors';
-import { mockActivities } from '../data/activities';
+import api from './api';
 import { getCurrentUser } from './authService';
-import { getActivity } from './sharedStateService';
-
-/**
- * Initialize blocked users in localStorage if not already present.
- * Looks for any user with `blocked: true` in mock users/profiles.
- */
-export const initBlockedUsers = () => {
-  const stored = localStorage.getItem('aurevia_blocked_user_ids');
-  if (!stored) {
-    const blockedIds = new Set();
-    const allUsers = getAllUsers();
-    allUsers.forEach(u => {
-      if (u.blocked) blockedIds.add(u.id.toString());
-    });
-    const initial = Array.from(blockedIds);
-    localStorage.setItem('aurevia_blocked_user_ids', JSON.stringify(initial));
-    return initial;
-  }
-  return JSON.parse(stored);
-};
 
 /**
  * Get all users currently blocked by the logged-in user.
  */
-export const getBlockedUsers = () => {
+export const getBlockedUsers = async () => {
   const currentUser = getCurrentUser();
   if (!currentUser) return [];
 
-  // Ensure initialized
-  const blockedIds = new Set(initBlockedUsers());
-
-  // Also check dynamic connection blocks in localStorage: aurevia_conn_{myId}_{theirId} = 'blocked'
-  const connPrefix = `aurevia_conn_${currentUser.id}_`;
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i);
-    if (key && key.startsWith(connPrefix)) {
-      const val = localStorage.getItem(key);
-      const targetUserId = key.substring(connPrefix.length);
-      if (val === 'blocked') {
-        blockedIds.add(targetUserId);
-      } else if (val === 'none' || val === 'connected' || val === 'requested') {
-        blockedIds.delete(targetUserId);
-      }
-    }
+  try {
+    const res = await api.get('/api/users/blocked');
+    return res.data || [];
+  } catch (err) {
+    console.error('Failed to fetch blocked users from database:', err);
+    return [];
   }
-
-  // Find detailed user info from mock users / profiles
-  const result = [];
-  blockedIds.forEach(id => {
-    const user = getUserById(id);
-    if (user) {
-      result.push({
-        id: user.id,
-        name: user.name,
-        avatar: user.avatar || `https://i.pravatar.cc/150?u=${encodeURIComponent(user.name)}`,
-        role: user.role,
-        designation: user.designation || user.bio || 'Aurevia Member',
-      });
-    }
-  });
-
-  return result;
 };
 
 /**
  * Block a user.
  */
-export const blockUser = (userId) => {
+export const blockUser = async (userId) => {
   const currentUser = getCurrentUser();
   if (!currentUser) return;
 
-  const blockedList = initBlockedUsers();
-  if (!blockedList.includes(userId.toString())) {
-    blockedList.push(userId.toString());
-    localStorage.setItem('aurevia_blocked_user_ids', JSON.stringify(blockedList));
+  try {
+    await api.post('/api/connections/respond', { senderId: userId, action: 'block' });
+    
+    // Dispatch events to refresh frontend screens
+    window.dispatchEvent(new Event('aurevia_connection_change'));
+    window.dispatchEvent(new Event('aurevia_blocked_users_change'));
+  } catch (err) {
+    console.error('Failed to block user in database:', err);
+    throw err;
   }
-
-  // Sync connection state
-  const connKey = `aurevia_conn_${currentUser.id}_${userId}`;
-  localStorage.setItem(connKey, 'blocked');
-
-  // Trigger app-wide sync
-  window.dispatchEvent(new Event('aurevia_connection_change'));
-  window.dispatchEvent(new Event('aurevia_blocked_users_change'));
 };
 
 /**
  * Unblock a user.
  */
-export const unblockUser = (userId) => {
+export const unblockUser = async (userId) => {
   const currentUser = getCurrentUser();
   if (!currentUser) return;
 
-  const blockedList = initBlockedUsers();
-  const updatedList = blockedList.filter(id => id.toString() !== userId.toString());
-  localStorage.setItem('aurevia_blocked_user_ids', JSON.stringify(updatedList));
-
-  // Sync connection state to 'none'
-  const connKey = `aurevia_conn_${currentUser.id}_${userId}`;
-  localStorage.setItem(connKey, 'none');
-
-  // Trigger app-wide sync
-  window.dispatchEvent(new Event('aurevia_connection_change'));
-  window.dispatchEvent(new Event('aurevia_blocked_users_change'));
+  try {
+    await api.post('/api/connections/respond', { senderId: userId, action: 'unblock' });
+    
+    // Dispatch events to refresh frontend screens
+    window.dispatchEvent(new Event('aurevia_connection_change'));
+    window.dispatchEvent(new Event('aurevia_blocked_users_change'));
+  } catch (err) {
+    console.error('Failed to unblock user in database:', err);
+    throw err;
+  }
 };
 
 /**
- * Update the user password in sessionStorage database.
+ * Update the user password in database.
  */
 export const changePassword = async (newPassword) => {
   const currentUser = getCurrentUser();
   if (!currentUser) throw new Error('Not authenticated');
 
-  // Load backend simulated DB
-  const dbUsersStr = sessionStorage.getItem('alumni_student_users');
-  if (dbUsersStr) {
-    const dbUsers = JSON.parse(dbUsersStr);
-    const index = dbUsers.findIndex(u => u.id.toString() === currentUser.id.toString());
-    if (index !== -1) {
-      dbUsers[index].password = newPassword;
-      sessionStorage.setItem('alumni_student_users', JSON.stringify(dbUsers));
-      return { success: true, message: 'Password updated successfully' };
-    }
+  try {
+    await api.patch('/api/admin/settings/password', { newPassword });
+    return { success: true, message: 'Password updated successfully' };
+  } catch (err) {
+    console.error('Failed to update password on database:', err);
+    throw err;
   }
-
-  return { success: true, message: 'Password updated successfully' };
 };
 
 /**
@@ -136,41 +78,65 @@ export const getActivities = async (tab = 'likes') => {
   const currentUser = getCurrentUser();
   if (!currentUser) return [];
 
-  const userKey = currentUser.id.toString();
+  try {
+    const resPosts = await api.get('/api/posts');
+    const allPosts = resPosts.data || [];
 
-  // For likes, since likes are binary (liked vs unliked), we only show what is currently in aurevia_likes.
-  if (tab === 'likes') {
-    let stored = localStorage.getItem('aurevia_likes');
-    if (!stored) {
-      const activitiesData = mockActivities[userKey] || mockActivities['u_student_1'];
-      const initialLikes = activitiesData ? (activitiesData.likes || []) : [];
-      localStorage.setItem('aurevia_likes', JSON.stringify(initialLikes));
-      stored = JSON.stringify(initialLikes);
+    if (tab === 'posts') {
+      return allPosts.filter(p => p.userId === currentUser.id);
+    } else if (tab === 'tags') {
+      return allPosts.filter(p => p.taggedUsers && p.taggedUsers.some(tu => tu.id === currentUser.id));
+    } else if (tab === 'likes') {
+      return allPosts.filter(p => p.isLiked || (p.likesList && p.likesList.includes(currentUser.id)));
+    } else if (tab === 'comments') {
+      const userComments = [];
+      for (const post of allPosts) {
+        try {
+          const commentRes = await api.get(`/api/comments/${post.id}`);
+          const comments = commentRes.data || [];
+          comments.forEach(c => {
+            if (c.user && c.user.id === currentUser.id) {
+              userComments.push({
+                _id: c._id || c.id,
+                id: c._id || c.id,
+                commentId: c._id || c.id,
+                postId: post.id,
+                postContent: post.content,
+                postAuthor: post.user?.name || 'Aurevia User',
+                content: c.content || c.text,
+                createdAt: c.createdAt,
+                post: post
+              });
+            }
+            if (c.replies && c.replies.length > 0) {
+              c.replies.forEach(r => {
+                const rUserId = r.userId || r.user?.id;
+                if (rUserId === currentUser.id) {
+                  userComments.push({
+                    _id: r._id || r.id,
+                    id: r._id || r.id,
+                    commentId: c._id || c.id,
+                    postId: post.id,
+                    postContent: post.content,
+                    postAuthor: post.user?.name || 'Aurevia User',
+                    content: r.content || r.text,
+                    createdAt: r.createdAt,
+                    post: post
+                  });
+                }
+              });
+            }
+          });
+        } catch (e) {
+          console.error("Failed to load comments for activity post:", post.id, e);
+        }
+      }
+      return userComments;
     }
-    const likedList = JSON.parse(stored || '[]');
-    await new Promise(resolve => setTimeout(resolve, 500));
-    return likedList;
+  } catch (err) {
+    console.error('Failed to get activities:', err);
+    return [];
   }
 
-  // For other tabs (comments, tags, posts), we merge mock seed data with dynamic localStorage changes.
-  const activitiesData = mockActivities[userKey] || mockActivities['u_student_1'];
-  const staticList = activitiesData ? (activitiesData[tab] || []) : [];
-  const dynamicList = getActivity(tab);
-  const combined = [...dynamicList, ...staticList];
-
-  // De-duplicate items by id or _id
-  const seen = new Set();
-  const unique = combined.filter(item => {
-    const itemId = item.id || item._id;
-    if (!itemId) return true;
-    const key = itemId.toString();
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-
-  // Simulate loading lag
-  await new Promise(resolve => setTimeout(resolve, 500));
-
-  return unique;
+  return [];
 };
