@@ -42,23 +42,13 @@ export default function Feed({ currentUser, addToast }) {
 		};
 	}, []);
 
-	const handleSync = async (userId) => {
-		try {
-			await api.post('/api/connections/request', { userId });
-		} catch {
-			addToast?.('Failed to send sync request', 'error');
-		}
+	const handleSync = (userId) => {
+		// Handled by PostCard
 	};
 
 	// Filter out own posts and posts from blocked users
 	const filteredPosts = posts.filter((post) => {
 		if (post.userId === currentUser?.id) return false;
-		const authorId = post.user?.id || post.user?._id || post.userId;
-		if (authorId) {
-			const blockedIds = JSON.parse(localStorage.getItem('aurevia_blocked_user_ids') || '[]');
-			if (blockedIds.includes(authorId.toString())) return false;
-			if (localStorage.getItem(`aurevia_conn_${currentUser.id}_${authorId}`) === 'blocked') return false;
-		}
 		return true;
 	});
 

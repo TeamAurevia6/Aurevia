@@ -1,15 +1,84 @@
+import { useState, useEffect } from 'react';
 import { X, AlertCircle, Trash2, Heart } from 'lucide-react';
 import { useAdminNotifications } from '../../context/AdminNotificationContext';
 import { useUser } from '../../context/UserContext';
 import { toast } from 'sonner';
+import api from '../../services/api';
+import PostMediaSlider from './PostMediaSlider';
+
+const getInitials = (name) => {
+	if (!name) return 'U';
+	const parts = name.trim().split(/\s+/);
+	if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+	return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+};
+
+const formatPostTime = (dateInput) => {
+	if (!dateInput) return 'Recent';
+	const date = new Date(dateInput);
+	if (isNaN(date.getTime())) return 'Recent';
+
+	const yyyy = date.getFullYear();
+	const mm = String(date.getMonth() + 1).padStart(2, '0');
+	const dd = String(date.getDate()).padStart(2, '0');
+
+	let hours = date.getHours();
+	const minutes = String(date.getMinutes()).padStart(2, '0');
+	const ampm = hours >= 12 ? 'PM' : 'AM';
+	hours = hours % 12;
+	hours = hours ? hours : 12;
+	const hh = String(hours).padStart(2, '0');
+
+	return `on ${yyyy}-${mm}-${dd} at ${hh}:${minutes} ${ampm}`;
+};
 
 export default function ReportCommentModal() {
 	const { selectedComment, setSelectedComment, deleteCommentSync, markActionTaken } = useAdminNotifications();
 	const { users } = useUser();
+	const [dbPost, setDbPost] = useState(null);
+	const [dbCommentAuthor, setDbCommentAuthor] = useState(null);
+	const [loading, setLoading] = useState(false);
+
+	useEffect(() => {
+		const fetchParentAndAuthor = async () => {
+			if (!selectedComment) return;
+			setLoading(true);
+
+			// 1. Fetch parent post
+			const postId = selectedComment.targetPost?.id || selectedComment.targetPost?._id || selectedComment.postId;
+			if (postId) {
+				try {
+					const res = await api.get(`/posts/${postId}`);
+					setDbPost(res.data);
+				} catch (err) {
+					console.error("Failed to fetch parent post details from DB:", err);
+					setDbPost(null);
+				}
+			}
+
+			// 2. Fetch comment author profile (reported user details)
+			const authorId = selectedComment.user?.id || selectedComment.user?._id || selectedComment.userId;
+			if (authorId) {
+				try {
+					const res = await api.get(`/profile/${authorId}`);
+					setDbCommentAuthor(res.data);
+				} catch (err) {
+					console.error("Failed to fetch comment author from DB:", err);
+					setDbCommentAuthor(null);
+				}
+			}
+			setLoading(false);
+		};
+		fetchParentAndAuthor();
+	}, [selectedComment?.id]);
 
 	if (!selectedComment) return null;
 
-	const handleClose = () => setSelectedComment(null);
+	const handleClose = () => {
+		setSelectedComment(null);
+		setDbPost(null);
+		setDbCommentAuthor(null);
+	};
 
 	const isCommentUnavailable = selectedComment.isDeleted || !selectedComment.content;
 
@@ -47,7 +116,7 @@ export default function ReportCommentModal() {
 	return (
 		<div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
 			<div className="bg-[#0f172a]/95 backdrop-blur-2xl border border-white/10 rounded-3xl w-full max-w-xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]">
-				
+
 				{/* Modal Header */}
 				<div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-white/5">
 					<div className="flex items-center gap-2">
@@ -64,7 +133,7 @@ export default function ReportCommentModal() {
 
 				{/* Modal Content */}
 				<div className="p-6 overflow-y-auto space-y-6">
-					
+
 					{/* Reporter & Reported Info Box */}
 					<div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-xl border border-white/10 bg-slate-900/60 backdrop-blur-md">
 						<div>
@@ -83,7 +152,7 @@ export default function ReportCommentModal() {
 								</div>
 							</div>
 						</div>
-						
+
 						<div>
 							<h4 className="text-[10px] font-bold text-amber-400 uppercase tracking-wider mb-2">Reported User Details</h4>
 							<div className="flex items-center gap-2.5">
@@ -96,11 +165,13 @@ export default function ReportCommentModal() {
 								)}
 								<div>
 									<p className="text-xs font-bold text-white">{selectedComment.user?.name}</p>
-									<p className="text-[10px] text-slate-400 capitalize">{reportedUserObj?.role || selectedComment.user?.role || 'User'}</p>
+									<p className="text-[10px] text-slate-400 capitalize truncate max-w-[155px]">
+										{dbCommentAuthor?.designation || dbCommentAuthor?.bio || reportedUserObj?.role || selectedComment.user?.role || 'User'}
+									</p>
 								</div>
 							</div>
 						</div>
-						
+
 						<div className="md:col-span-2 pt-2 border-t border-white/5">
 							<p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Reason for Report</p>
 							<p className="text-xs text-rose-300 font-medium bg-rose-500/10 border border-rose-500/20 px-3 py-1.5 rounded-lg">
@@ -110,13 +181,62 @@ export default function ReportCommentModal() {
 					</div>
 
 					{/* Parent Post Context */}
-					{selectedComment.targetPost && (
-						<div className="p-4 rounded-xl border border-white/5 bg-[#030712]/30 space-y-2">
+					{(dbPost || selectedComment.targetPost) && (
+						<div className="space-y-2">
 							<h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Parent Post</h4>
-							<p className="text-xs font-bold text-slate-200">Post Author: {selectedComment.targetPost.user?.name || 'Aurevia User'}</p>
-							<p className="text-[11px] text-slate-400 truncate italic">
-								"{selectedComment.targetPost.content}"
-							</p>
+							<div className="rounded-2xl border border-white/10 bg-slate-900/40 backdrop-blur-md overflow-hidden relative shadow-lg">
+								{/* Post Header */}
+								<div className="flex items-start justify-between px-5 pt-5 pb-3">
+									<div className="flex items-center gap-3 min-w-0">
+										{(dbPost?.user?.avatar || selectedComment.targetPost?.user?.avatar || selectedComment.targetPost?.user?.profileImage) ? (
+											<img
+												src={dbPost?.user?.avatar || selectedComment.targetPost?.user?.avatar || selectedComment.targetPost?.user?.profileImage}
+												alt={dbPost?.user?.name || selectedComment.targetPost?.user?.name}
+												className="w-11 h-11 rounded-full object-cover ring-2 ring-white/5"
+											/>
+										) : (
+											<div className="w-11 h-11 rounded-full bg-linear-to-tr from-violet-400 to-indigo-600 flex items-center justify-center text-white font-semibold text-sm ring-2 ring-white/5 shrink-0">
+												{dbPost?.user?.name ? getInitials(dbPost.user.name) : (selectedComment.targetPost?.user?.name ? getInitials(selectedComment.targetPost.user.name) : 'U')}
+											</div>
+										)}
+
+										<div className="min-w-0">
+											<h3 className="text-sm font-semibold text-white truncate">
+												{dbPost?.user?.name || selectedComment.targetPost?.user?.name}
+											</h3>
+											{(dbPost?.user?.designation || dbPost?.user?.bio || selectedComment.targetPost?.user?.designation || selectedComment.targetPost?.user?.bio) && (
+												<p className="text-xs text-slate-400 truncate">
+													{dbPost?.user?.designation || dbPost?.user?.bio || selectedComment.targetPost?.user?.designation || selectedComment.targetPost?.user?.bio}
+												</p>
+											)}
+											<p className="text-[11px] text-slate-500 mt-0.5">
+												{formatPostTime(dbPost ? dbPost.createdAt : selectedComment.targetPost?.createdAt)}
+											</p>
+										</div>
+									</div>
+								</div>
+
+								{/* Post Content */}
+								<div className="px-5 pb-3">
+									<p className="text-sm text-slate-200 leading-relaxed whitespace-pre-wrap font-normal">
+										{dbPost ? dbPost.content : selectedComment.targetPost?.content}
+									</p>
+
+									{/* Unified Media Slider */}
+									<PostMediaSlider
+										images={dbPost ? (dbPost.images && dbPost.images.length > 0 ? dbPost.images : (dbPost.image ? [dbPost.image] : [])) : (selectedComment.targetPost?.images && selectedComment.targetPost?.images.length > 0 ? selectedComment.targetPost?.images : (selectedComment.targetPost?.image ? [selectedComment.targetPost?.image] : []))}
+										video={dbPost ? dbPost.video : selectedComment.targetPost?.video}
+									/>
+								</div>
+
+								{/* Post Stats */}
+								<div className="flex items-center justify-between px-5 py-2 text-xs text-slate-500 border-t border-white/5">
+									<span>
+										{dbPost ? (typeof dbPost.likes === 'number' ? dbPost.likes : (dbPost.likes?.length || 0)) : (selectedComment.targetPost?.likes || 0)} {((dbPost ? (typeof dbPost.likes === 'number' ? dbPost.likes : (dbPost.likes?.length || 0)) : (selectedComment.targetPost?.likes || 0)) === 1) ? "like" : "likes"}
+									</span>
+									<span>{dbPost ? (typeof dbPost.comments === 'number' ? dbPost.comments : (dbPost.commentsCount || dbPost.comments || 0)) : (selectedComment.targetPost?.commentsCount || selectedComment.targetPost?.comments || 0)} comments</span>
+								</div>
+							</div>
 						</div>
 					)}
 
@@ -159,7 +279,7 @@ export default function ReportCommentModal() {
 										{/* Inline Actions */}
 										<div className="flex items-center gap-4 mt-1 px-1">
 											<span className="text-[10px] text-slate-500">
-												{selectedComment.createdAt || '3 days ago'}
+												{formatPostTime(selectedComment.createdAt)}
 											</span>
 											<span className="text-[10px] font-semibold text-slate-400 flex items-center gap-1">
 												<Heart className="size-3 text-slate-500" />

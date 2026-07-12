@@ -19,7 +19,17 @@ export default function Dashboard() {
 	const navigate = useNavigate();
 	const { toasts, addToast, removeToast } = useToast();
 
-	const [currentUser] = useState(() => getCurrentUser());
+	const [currentUser, setCurrentUser] = useState(() => getCurrentUser());
+
+	useEffect(() => {
+		const handleUserUpdate = () => {
+			setCurrentUser(getCurrentUser());
+		};
+		window.addEventListener('aurevia_user_updated', handleUserUpdate);
+		return () => {
+			window.removeEventListener('aurevia_user_updated', handleUserUpdate);
+		};
+	}, []);
 
 	// Redirect if not authenticated
 	useEffect(() => {

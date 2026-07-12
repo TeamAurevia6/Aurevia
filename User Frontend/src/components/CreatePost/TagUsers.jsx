@@ -1,70 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { UserPlus, X, Search } from 'lucide-react';
-
-const MOCK_FOLLOWERS = [
-  {
-    id: "f1",
-    name: "Dr. Sarah Mitchell",
-    avatar:
-      "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=60&h=60&fit=crop&crop=face",
-    role: "Alumni",
-  },
-  {
-    id: "f2",
-    name: "James Rivera",
-    avatar:
-      "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=60&h=60&fit=crop&crop=face",
-    role: "Student",
-  },
-  {
-    id: "f3",
-    name: "Priya Sharma",
-    avatar:
-      "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=60&h=60&fit=crop&crop=face",
-    role: "Alumni",
-  },
-  {
-    id: "f4",
-    name: "Emily Chen",
-    avatar:
-      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=60&h=60&fit=crop&crop=face",
-    role: "Alumni",
-  },
-  {
-    id: "f5",
-    name: "Marcus Johnson",
-    avatar:
-      "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=60&h=60&fit=crop&crop=face",
-    role: "Student",
-  },
-  {
-    id: "f6",
-    name: "Lisa Tanaka",
-    avatar:
-      "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=60&h=60&fit=crop&crop=face",
-    role: "Alumni",
-  },
-  {
-    id: "f7",
-    name: "David Okafor",
-    avatar:
-      "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=60&h=60&fit=crop&crop=face",
-    role: "Student",
-  },
-  {
-    id: "f8",
-    name: "Aisha Patel",
-    avatar:
-      "https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=60&h=60&fit=crop&crop=face",
-    role: "Alumni",
-  },
-  {
-    id: "u_alumni_1",
-    role: "alumni",
-    name: "Dr. Sarah Chen",
-    avatar: "https://i.pravatar.cc/150?u=sarah",
-  },
-];
+import api from '../../services/api';
 
 export default function TagUsers({
 	taggedUsers,
@@ -72,8 +8,25 @@ export default function TagUsers({
 }) {
 	const [open, setOpen] = useState(false);
 	const [search, setSearch] = useState('');
+	const [followers, setFollowers] = useState([]);
+	const [loading, setLoading] = useState(false);
 
 	const containerRef = useRef(null);
+
+	useEffect(() => {
+		const fetchFollowers = async () => {
+			try {
+				setLoading(true);
+				const res = await api.get('/api/connections/synced');
+				setFollowers(res.data || []);
+			} catch (e) {
+				console.error("Failed to fetch synced followers for tagging:", e);
+			} finally {
+				setLoading(false);
+			}
+		};
+		fetchFollowers();
+	}, []);
 
 	useEffect(() => {
 		function handleClickOutside(e) {
@@ -99,7 +52,7 @@ export default function TagUsers({
 			);
 	}, [open]);
 
-	const filtered = MOCK_FOLLOWERS.filter(
+	const filtered = followers.filter(
 		(f) =>
 			!taggedUsers.some((t) => t.id === f.id) &&
 			f.name
@@ -150,11 +103,24 @@ export default function TagUsers({
 								key={user.id}
 								className="inline-flex items-center gap-2 rounded-xl border border-cyan-100 bg-cyan-50 px-3 py-1.5 text-lg font-medium"
 							>
-								<img
-									src={user.avatar}
-									alt={user.name}
-									className="h-5 w-5 rounded-full object-cover"
-								/>
+								{user.avatar ? (
+									<img
+										src={user.avatar}
+										alt={user.name}
+										className="h-5 w-5 rounded-full object-cover shrink-0"
+									/>
+								) : (
+									<div className="h-5 w-5 rounded-full bg-linear-to-br from-violet-400 to-indigo-600 flex items-center justify-center text-white font-semibold text-[8px] shrink-0">
+										{user.name
+											? user.name
+													.split(' ')
+													.map((w) => w[0])
+													.join('')
+													.slice(0, 2)
+													.toUpperCase()
+											: '?'}
+									</div>
+								)}
 
 								{user.name}
 
@@ -209,11 +175,24 @@ export default function TagUsers({
 									}
 									className="flex w-full items-center gap-3 px-4 py-3 transition-all hover:bg-cyan-50"
 								>
-									<img
-										src={user.avatar}
-										alt={user.name}
-										className="h-9 w-9 rounded-full object-cover ring-2 ring-cyan-600"
-									/>
+									{user.avatar ? (
+										<img
+											src={user.avatar}
+											alt={user.name}
+											className="h-9 w-9 rounded-full object-cover ring-2 ring-cyan-600 shrink-0"
+										/>
+									) : (
+										<div className="h-9 w-9 rounded-full bg-linear-to-br from-violet-400 to-indigo-600 flex items-center justify-center text-white font-semibold text-xs ring-2 ring-cyan-600 shrink-0 animate-pulse">
+											{user.name
+												? user.name
+														.split(' ')
+														.map((w) => w[0])
+														.join('')
+														.slice(0, 2)
+														.toUpperCase()
+												: '?'}
+										</div>
+									)}
 
 									<div className="text-left">
 										<p className="text-lg font-medium">

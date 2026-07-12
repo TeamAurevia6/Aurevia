@@ -1,4 +1,5 @@
 import { Heart, MessageCircle, Share2, Globe, Lock, SquarePen } from 'lucide-react';
+import PostMediaSlider from '../shared/PostMediaSlider';
 
 export default function PreviewPanel({
 	content,
@@ -32,14 +33,24 @@ export default function PreviewPanel({
 					<div className="rounded-2xl border border-cyan-100 bg-white p-4 shadow-sm">
 						{/* User Header */}
 						<div className="flex items-center gap-3">
-							<img
-								src={
-									user?.avatar ||
-									'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=80&h=80&fit=crop&crop=face'
-								}
-								alt={user?.name}
-								className="h-10 w-10 rounded-full object-cover ring-2 ring-cyan-100"
-							/>
+							{user && (user.avatar || user.profileImage) ? (
+								<img
+									src={user.avatar || user.profileImage}
+									alt={user.name}
+									className="h-10 w-10 rounded-full object-cover ring-2 ring-cyan-100 shrink-0"
+								/>
+							) : (
+								<div className="h-10 w-10 rounded-full bg-linear-to-br from-violet-400 to-indigo-600 flex items-center justify-center text-white font-semibold text-xs ring-2 ring-cyan-100 shrink-0">
+									{user?.name
+										? user.name
+											.split(' ')
+											.map((w) => w[0])
+											.join('')
+											.slice(0, 2)
+											.toUpperCase()
+										: '?'}
+								</div>
+							)}
 
 							<div className="min-w-0 flex-1">
 								<p className="text-lg font-semibold">
@@ -90,53 +101,9 @@ export default function PreviewPanel({
 						)}
 
 
-						{/* Images */}
-						{images.length > 0 && (
-							<div
-								className={`mt-4 gap-1.5 overflow-hidden rounded-xl ${images.length === 1
-									? 'grid grid-cols-1'
-									: images.length === 2
-										? 'grid grid-cols-2'
-										: 'grid grid-cols-2'
-									}`}
-							>
-								{images.slice(0, 4).map((img, i) => (
-									<div
-										key={img.id}
-										className={`relative overflow-hidden rounded-lg ${images.length === 1
-											? 'aspect-video'
-											: images.length === 3 && i === 0
-												? 'row-span-2 aspect-square'
-												: 'aspect-square'
-											}`}
-									>
-										<img
-											src={img.preview}
-											alt={`Preview ${i + 1}`}
-											className="h-full w-full object-cover"
-										/>
-
-										{i === 3 && images.length > 4 && (
-											<div className="absolute inset-0 flex items-center justify-center bg-[#5B2D91]/70">
-												<span className="text-xl font-bold text-white">
-													+{images.length - 3}
-												</span>
-											</div>
-										)}
-									</div>
-								))}
-							</div>
-						)}
-
-						{/* Video */}
-						{video && (
-							<div className="mt-4 overflow-hidden rounded-xl">
-								<video
-									src={video.preview}
-									className="max-h-48 w-full rounded-xl object-cover"
-									controls
-								/>
-							</div>
+						{/* Media Slider */}
+						{(images.length > 0 || video) && (
+							<PostMediaSlider images={images} video={video} />
 						)}
 
 						{/* Engagement Stats */}

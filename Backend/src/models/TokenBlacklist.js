@@ -23,7 +23,7 @@ const tokenBlacklistSchema = new mongoose.Schema(
 	},
 	{
 		timestamps: true,
-	}
+	},
 );
 
 // TTL index to automatically delete expired tokens

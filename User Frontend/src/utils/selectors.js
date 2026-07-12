@@ -1,8 +1,8 @@
-import { users } from '../data/users';
-import { posts } from '../data/posts';
-import { events } from '../data/events';
-import { notifications } from '../data/notifications';
-import { comments } from '../data/comments';
+const users = [];
+const posts = [];
+const events = [];
+const notifications = [];
+const comments = [];
 import { isEventEnded } from '../lib/eventHelpers';
 
 const getCookie = (name) => {
@@ -39,80 +39,13 @@ const getDeletedCommentIdsSync = () => {
 	}
 };
 
-export const demoStudentUser = {
-	id: 'u_demo_student',
-	uniqueId: 'STU-DEMO-001',
-	role: 'student',
-	name: 'Demo Student',
-	email: 'demo.student@aurevia.com',
-	profileImage: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&h=150&fit=crop',
-	coverImage: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&fit=crop',
-	bio: 'Demo CSE Student | Aurevia Spectator',
-	designation: 'Demo Student Account',
-	department: 'Computer Science and Engineering',
-	batch: '2023-2027',
-	company: 'SKFGI',
-	location: 'Kolkata, India',
-	skills: ['React', 'Node.js', 'Problem Solving'],
-	followers: 0,
-	following: 0,
-	posts: [],
-	savedPosts: [],
-	blockedUsers: [],
-	experiences: [
-		{
-			role: 'Demo Student Account',
-			company: 'SKFGI',
-			duration: '2023 - Present',
-			description: 'Demo session spectator account.'
-		}
-	],
-	features: [],
-	isOnline: true,
-	syncStatus: 'connected',
-	createdAt: new Date().toISOString()
-};
-
-export const demoAlumniUser = {
-	id: 'u_demo_alumni',
-	uniqueId: 'ALU-DEMO-001',
-	role: 'alumni',
-	name: 'Demo Alumni',
-	email: 'demo.alumni@aurevia.com',
-	profileImage: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&h=150&fit=crop',
-	coverImage: 'https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=800&fit=crop',
-	bio: 'Demo Tech Lead | SKFGI Alumni Spectator',
-	designation: 'Demo Alumni Account',
-	department: 'Computer Science and Engineering',
-	batch: '2015-2019',
-	company: 'Google',
-	location: 'California, USA',
-	skills: ['React', 'System Design', 'Mentorship'],
-	followers: 0,
-	following: 0,
-	posts: [],
-	savedPosts: [],
-	blockedUsers: [],
-	experiences: [
-		{
-			role: 'Demo Alumni Account',
-			company: 'Google',
-			duration: '2019 - Present',
-			description: 'Demo session spectator account.'
-		}
-	],
-	features: [],
-	isOnline: true,
-	syncStatus: 'connected',
-	createdAt: new Date().toISOString()
-};
 
 const getUsersFromStorage = () => {
-	let stored = localStorage.getItem('aurevia_profiles_v2');
+	let stored = sessionStorage.getItem('aurevia_profiles_v2');
 	let baseUsers = [];
 	if (!stored) {
 		if (!sessionStorage.getItem('demoMode')) {
-			localStorage.setItem('aurevia_profiles_v2', JSON.stringify(users));
+			sessionStorage.setItem('aurevia_profiles_v2', JSON.stringify(users));
 		}
 		baseUsers = [...users];
 	} else {
@@ -132,7 +65,7 @@ const getUsersFromStorage = () => {
 				if (!baseUsers.some((bu) => bu.id.toString() === uu.id.toString() || bu.email.toLowerCase() === uu.email.toLowerCase())) {
 					baseUsers.push({
 						...uu,
-						profileImage: uu.avatar || `https://i.pravatar.cc/150?u=${encodeURIComponent(uu.email)}`,
+						profileImage: uu.avatar || null,
 						bio: `${uu.role === 'student' ? 'Student' : 'Alumni'} | Department of ${uu.department}`,
 						designation: `${uu.role === 'student' ? 'Student' : 'Alumni'} at SKFGI`,
 						location: 'Kolkata, India',
@@ -162,14 +95,6 @@ const getUsersFromStorage = () => {
 		console.error("Failed to parse uploaded users sync in selectors:", e);
 	}
 
-	if (sessionStorage.getItem('demoMode')) {
-		if (!baseUsers.some((bu) => bu.id.toString() === 'u_demo_student')) {
-			baseUsers.unshift(demoStudentUser);
-		}
-		if (!baseUsers.some((bu) => bu.id.toString() === 'u_demo_alumni')) {
-			baseUsers.unshift(demoAlumniUser);
-		}
-	}
 
 	return baseUsers;
 };
@@ -190,14 +115,14 @@ export const getUserById = (id) => {
 
 	if (mergedUser.isDeleted) return null;
 
-	// Dynamically resolve connection status from localStorage blocks if applicable
-	const storedBlocked = JSON.parse(localStorage.getItem('aurevia_blocked_user_ids') || '[]');
-	const userStr = localStorage.getItem('user') || sessionStorage.getItem('user');
+	// Dynamically resolve connection status from sessionStorage blocks if applicable
+	const storedBlocked = JSON.parse(sessionStorage.getItem('aurevia_blocked_user_ids') || '[]');
+	const userStr = sessionStorage.getItem('user') || sessionStorage.getItem('user');
 	const myId = userStr ? JSON.parse(userStr).id : '';
 
 	let syncStatus = mergedUser.syncStatus;
 	if (myId) {
-		const storedConn = localStorage.getItem(`aurevia_conn_${myId}_${mergedUser.id}`);
+		const storedConn = sessionStorage.getItem(`aurevia_conn_${myId}_${mergedUser.id}`);
 		if (storedConn) {
 			syncStatus = storedConn;
 		}
@@ -208,7 +133,7 @@ export const getUserById = (id) => {
 
 	return {
 		...mergedUser,
-		avatar: mergedUser.profileImage || `https://i.pravatar.cc/150?u=${encodeURIComponent(mergedUser.email || mergedUser.name)}`,
+		avatar: mergedUser.profileImage || null,
 		fullName: mergedUser.name,
 		online: mergedUser.isOnline,
 		blocked: storedBlocked.includes(mergedUser.id.toString()),
@@ -249,61 +174,23 @@ export const getFollowing = (userId) => {
 export const getPostById = (id) => {
 	if (!id) return null;
 	
+
 	
-	// Dynamic reconstruction for in-memory fallback posts
-	if (id.toString().startsWith('p-fb-1-') || id.toString().startsWith('p-fb-2-')) {
-		const isFirst = id.toString().startsWith('p-fb-1-');
-		const userId = id.toString().substring(7);
-		const author = getUserById(userId);
-		if (author) {
-			const postComments = getCommentsByPost(id);
-			const basePost = {
-				id: id.toString(),
-				authorId: userId,
-				userId: userId,
-				content: isFirst 
-					? "Excited to be a part of the Aurevia professional networking platform! Looking forward to connecting with fellow students and alumni. 🚀🎓"
-					: "Networking isn't just about connecting people. It's about connecting people with people, people with ideas, and people with opportunities. Let's keep building! 🙌✨",
-				likes: isFirst ? 24 : 42,
-				comments: isFirst ? 3 : 8,
-				createdAt: isFirst ? "2d ago" : "4d ago",
-				visibility: 'public'
-			};
-			return {
-				...basePost,
-				user: {
-					_id: author.id,
-					id: author.id,
-					name: author.name,
-					fullName: author.name,
-					bio: author.bio || author.designation,
-					designation: author.designation,
-					avatar: author.avatar,
-					isFollowed: author.connectionStatus === 'synced',
-				},
-				image: null,
-				likes: basePost.likes,
-				likesList: [],
-				comments: Math.max(basePost.comments, postComments.reduce((acc, c) => acc + 1 + (c.replies ? c.replies.length : 0), 0))
-			};
-		}
-	}
-	
-	const deletedIds = JSON.parse(localStorage.getItem('aurevia_deleted_posts') || '[]');
+	const deletedIds = JSON.parse(sessionStorage.getItem('aurevia_deleted_posts') || '[]');
 	const syncDeletedIds = getDeletedPostIdsSync();
 	const allDeletedIds = [...new Set([...deletedIds, ...syncDeletedIds])].map(x => x.toString());
 	if (allDeletedIds.includes(id.toString())) return null;
 
-	const userStr = localStorage.getItem('user') || sessionStorage.getItem('user');
+	const userStr = sessionStorage.getItem('user') || sessionStorage.getItem('user');
 	const currentUser = userStr ? JSON.parse(userStr) : null;
 	const myId = currentUser ? currentUser.id.toString() : '';
 	if (myId) {
-		const reportedIds = JSON.parse(localStorage.getItem(`aurevia_reported_posts_${myId}`) || '[]');
+		const reportedIds = JSON.parse(sessionStorage.getItem(`aurevia_reported_posts_${myId}`) || '[]');
 		if (reportedIds.map(x => x.toString()).includes(id.toString())) return null;
 	}
 
-	// 1. Check custom posts in localStorage first
-	const customPosts = JSON.parse(localStorage.getItem('aurevia_posts') || '[]');
+	// 1. Check custom posts in sessionStorage first
+	const customPosts = JSON.parse(sessionStorage.getItem('aurevia_posts') || '[]');
 	let post = customPosts.find((p) => p.id.toString() === id.toString());
 	
 	if (!post) {
@@ -317,10 +204,10 @@ export const getPostById = (id) => {
 		const authorId = post.authorId || post.userId;
 		if (authorId && authorId.toString() !== myId) {
 			// Check if they are synced
-			const blockedIds = JSON.parse(localStorage.getItem('aurevia_blocked_user_ids') || '[]');
+			const blockedIds = JSON.parse(sessionStorage.getItem('aurevia_blocked_user_ids') || '[]');
 			let synced = false;
 			if (myId) {
-				const storedConn = localStorage.getItem(`aurevia_conn_${myId}_${authorId}`);
+				const storedConn = sessionStorage.getItem(`aurevia_conn_${myId}_${authorId}`);
 				if (storedConn === 'connected' || storedConn === 'synced') {
 					synced = true;
 				} else if (!storedConn) {
@@ -371,8 +258,8 @@ export const getPostAuthor = (postId) => {
 
 export const getAllPosts = () => {
 	// Pull posts from localstorage and default posts db
-	const customPosts = JSON.parse(localStorage.getItem('aurevia_posts') || '[]');
-	const deletedIds = JSON.parse(localStorage.getItem('aurevia_deleted_posts') || '[]');
+	const customPosts = JSON.parse(sessionStorage.getItem('aurevia_posts') || '[]');
+	const deletedIds = JSON.parse(sessionStorage.getItem('aurevia_deleted_posts') || '[]');
 	const syncDeletedIds = getDeletedPostIdsSync();
 	const allDeletedIds = [...new Set([...deletedIds, ...syncDeletedIds])].map(x => x.toString());
 	
@@ -385,7 +272,7 @@ export const getAllPosts = () => {
 };
 
 export const getSavedPosts = (userId) => {
-	const savedIds = JSON.parse(localStorage.getItem('aurevia_saved_posts') || '[]');
+	const savedIds = JSON.parse(sessionStorage.getItem('aurevia_saved_posts') || '[]');
 	return savedIds.map((id) => getPostById(id)).filter(Boolean);
 };
 
@@ -397,7 +284,7 @@ export const getCommentsByPost = (postId) => {
 	// Read custom comments from storage
 	let customComments = [];
 	try {
-		customComments = JSON.parse(localStorage.getItem('aurevia_comments') || '[]');
+		customComments = JSON.parse(sessionStorage.getItem('aurevia_comments') || '[]');
 	} catch (e) {}
 
 	const deletedCommentIds = getDeletedCommentIdsSync().map(x => x.toString());
@@ -448,7 +335,7 @@ export const getCommentsByPost = (postId) => {
 
 export const getEventById = (id) => {
 	if (!id) return null;
-	const customEvents = JSON.parse(localStorage.getItem('aurevia_events') || '[]');
+	const customEvents = JSON.parse(sessionStorage.getItem('aurevia_events') || '[]');
 	let event = customEvents.find((e) => e.id.toString() === id.toString() || e._id?.toString() === id.toString());
 	
 	if (!event) {
@@ -474,7 +361,7 @@ export const getEventById = (id) => {
 };
 
 export const getAllEvents = () => {
-	const customEvents = JSON.parse(localStorage.getItem('aurevia_events') || '[]');
+	const customEvents = JSON.parse(sessionStorage.getItem('aurevia_events') || '[]');
 	const combined = [...customEvents];
 	
 	// Add default events not already customized
@@ -503,7 +390,7 @@ export const getLiveEvents = () => {
 // ── NOTIFICATION SELECTORS ──────────────────────────────────────────
 
 export const getNotifications = (userId) => {
-	const stored = localStorage.getItem('aurevia_notifications_v2');
+	const stored = sessionStorage.getItem('aurevia_notifications_v2');
 	let notifs = stored ? JSON.parse(stored) : notifications;
 	
 	// Map to UI-friendly structure
@@ -512,13 +399,14 @@ export const getNotifications = (userId) => {
 		return {
 			...n,
 			_id: n.id,
-			type: n.type === 'syncRequest' ? 'sync_request' : 
-			      n.type === 'postLike' ? 'post_like' : 
-			      n.type === 'postComment' ? 'comment' : 
-			      n.type === 'tagged' ? 'mention' : 
-			      n.type === 'eventApproved' ? 'event_alert' : 
-			      n.type === 'eventRejected' ? 'event_alert' : 
-			      n.type === 'eventReminder' ? 'event_reminder' : n.type,
+			type: n.type === 'syncRequest' ? 'sync_request' :
+				n.type === 'postLike' ? 'post_like' : 
+				n.type === 'commentLike' ? 'comment_like' : 
+				n.type === 'postComment' ? 'comment' : 
+				n.type === 'tagged' ? 'mention' : 
+				n.type === 'eventApproved' ? 'event_alert' : 
+				n.type === 'eventRejected' ? 'event_alert' : 
+				n.type === 'eventReminder' ? 'event_reminder' : n.type,
 			sender: sender ? {
 				id: sender.id,
 				name: sender.name,

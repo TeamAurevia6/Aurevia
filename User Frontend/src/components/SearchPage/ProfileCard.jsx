@@ -10,61 +10,96 @@ const ProfileCard = ({ profile }) => {
   const [status, setStatus] = useState("none");
   const currentUser = getCurrentUser();
 
-  const getStatusKey = () => currentUser ? `aurevia_conn_${currentUser.id}_${profile.id}` : null;
+  useEffect(() => {
+    const initialStatus = profile.connectionStatus;
+    const mapped =
+      initialStatus === "synced" || initialStatus === "connected"
+        ? "synced"
+        : initialStatus === "incoming"
+          ? "incoming"
+          : initialStatus === "pending" || initialStatus === "requested"
+            ? "pending"
+            : "none";
+    setStatus(mapped);
+  }, [profile.id, profile.connectionStatus]);
 
   useEffect(() => {
-    const updateStatus = () => {
-      const key = getStatusKey();
-      if (key) {
-        const stored = localStorage.getItem(key);
-        if (stored) {
-          if (stored === 'connected') setStatus('synced');
-          else if (stored === 'requested') setStatus('pending');
-          else setStatus(stored);
-          return;
+    if (!profile.id) return;
+
+    const updateStatus = async () => {
+      try {
+        const res = await api.get(`/api/profile/${profile.id}`);
+        if (res.data) {
+          const foundStatus = res.data.connectionStatus;
+          const mapped =
+            foundStatus === "synced" || foundStatus === "connected"
+              ? "synced"
+              : foundStatus === "incoming"
+                ? "incoming"
+                : foundStatus === "pending" || foundStatus === "requested"
+                  ? "pending"
+                  : "none";
+          setStatus(mapped);
         }
+      } catch (e) {
+        console.error("Failed to update ProfileCard status from DB:", e);
       }
-      setStatus(profile.connectionStatus || "none");
     };
 
-    updateStatus();
-
-    window.addEventListener('aurevia_connection_change', updateStatus);
+    window.addEventListener("aurevia_connection_change", updateStatus);
     return () => {
-      window.removeEventListener('aurevia_connection_change', updateStatus);
+      window.removeEventListener("aurevia_connection_change", updateStatus);
     };
-  }, [profile.id, currentUser]);
-
-  // const handleUnsync = async (e) => {
-  //   if (e && e.stopPropagation) e.stopPropagation();
-  //   if (window.confirm(`Are you sure you want to unsync with ${profile.name}?`)) {
-  //     try {
-  //       await unsyncUser(profile.id);
-  //       setStatus('none');
-  //       showSuccess(`Unsynced with ${profile.name}`);
-  //     } catch (err) {
-  //       console.error(err);
-  //     }
-  //   }
-  // };
+  }, [profile.id]);
 
   const handleSyncRequest = async (e) => {
     if (e && e.stopPropagation) e.stopPropagation();
     const currentUser = getCurrentUser();
-    if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
-      toast.error('Your account is suspended. Action disabled.');
+    if (
+      currentUser &&
+      currentUser.suspendedUntil &&
+      new Date(currentUser.suspendedUntil) > new Date()
+    ) {
+      toast.error("Your account is suspended. Action disabled.");
       return;
     }
     try {
-      await api.post('/api/connections/request', { receiverId: profile.id });
-      const key = getStatusKey();
-      if (key) {
-        localStorage.setItem(key, 'requested');
-      }
-      setStatus('pending');
-      window.dispatchEvent(new Event('aurevia_connection_change'));
+      await api.post("/api/connections/request", { receiverId: profile.id });
+      setStatus("pending");
+      window.dispatchEvent(new Event("aurevia_connection_change"));
     } catch (err) {
-      console.error('Error sending sync request:', err);
+      console.error("Error sending sync request:", err);
+      const errMsg = err.response?.data?.message || "";
+      if (errMsg.includes("already sent you a sync request")) {
+        toast.info(errMsg);
+      } else {
+        toast.error("Failed to send request");
+      }
+    }
+  };
+
+  const handleAcceptSyncRequest = async (e) => {
+    if (e && e.stopPropagation) e.stopPropagation();
+    const currentUser = getCurrentUser();
+    if (
+      currentUser &&
+      currentUser.suspendedUntil &&
+      new Date(currentUser.suspendedUntil) > new Date()
+    ) {
+      toast.error("Your account is suspended. Action disabled.");
+      return;
+    }
+    try {
+      await api.post("/api/connections/respond", {
+        senderId: profile.id,
+        action: "accept",
+      });
+      setStatus("synced");
+      toast.success("Sync request accepted!");
+      window.dispatchEvent(new Event("aurevia_connection_change"));
+    } catch (err) {
+      console.error("Error accepting sync request:", err);
+      toast.error("Failed to accept sync request");
     }
   };
 
@@ -88,12 +123,25 @@ const ProfileCard = ({ profile }) => {
         </div>
 
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-cyan-500/20 group-hover:border-cyan-500 shrink-0 transition-colors duration-300">
-            <img
-              src={profile.avatar}
-              alt={profile.name}
-              className="w-full h-full object-cover"
-            />
+          <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-cyan-500/20 group-hover:border-cyan-500 shrink-0 transition-colors duration-300 flex items-center justify-center bg-linear-to-br from-violet-400 to-indigo-600 text-white font-semibold text-sm">
+            {profile.avatar || profile.profileImage ? (
+              <img
+                src={profile.avatar || profile.profileImage}
+                alt={profile.name}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <span>
+                {profile.name
+                  ? profile.name
+                      .split(" ")
+                      .map((w) => w[0])
+                      .join("")
+                      .slice(0, 2)
+                      .toUpperCase()
+                  : "?"}
+              </span>
+            )}
           </div>
           <div className="min-w-0 flex-1 pr-16">
             <h3 className="text-lg font-bold text-slate-800 truncate group-hover:text-cyan-600 transition-colors duration-300">
@@ -133,6 +181,16 @@ const ProfileCard = ({ profile }) => {
               >
                 <UserPlus size={15} />
                 Sync
+              </button>
+            )}
+
+            {status === "incoming" && (
+              <button
+                onClick={handleAcceptSyncRequest}
+                className="w-full flex items-center justify-center gap-1.5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs font-bold transition-all duration-300 shadow-sm cursor-pointer"
+              >
+                <Check size={15} />
+                Accept
               </button>
             )}
 

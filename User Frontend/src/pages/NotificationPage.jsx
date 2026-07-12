@@ -47,18 +47,10 @@ export default function NotificationPage() {
 			const data = res.data || [];
 
 			// Filter out notifications from blocked users
-			const blockedIds = JSON.parse(localStorage.getItem('aurevia_blocked_user_ids') || '[]');
-			const userStr = localStorage.getItem('user') || sessionStorage.getItem('user');
+			const userStr = sessionStorage.getItem('user');
 			const myId = userStr ? JSON.parse(userStr).id : '';
 			
-			const filteredData = data.filter((n) => {
-				const senderId = n.senderId || n.sender?.id || n.sender?._id;
-				if (senderId) {
-					if (blockedIds.includes(senderId.toString())) return false;
-					if (localStorage.getItem(`aurevia_conn_${myId}_${senderId}`) === 'blocked') return false;
-				}
-				return true;
-			});
+			const filteredData = data;
 
 			// Sort by newest first
 			filteredData.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
@@ -144,16 +136,16 @@ export default function NotificationPage() {
 
 	// ── Accept sync request ────────────────────────────────────────
 	const handleAcceptSync = useCallback(
-		async (requestId) => {
+		async (requestId, notificationId) => {
 			const currentUser = getCurrentUser();
 			if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
 				addToast('Your account is suspended. Action disabled.', 'error');
 				return;
 			}
-			// Optimistic update: mark the notification as handled
+			// Optimistic update: mark the specific notification as handled
 			setNotifications((prev) =>
 				prev.map((n) =>
-					n.requestId === requestId
+					n._id === notificationId
 						? { ...n, isRead: true, _handled: true, _handledAction: 'accept' }
 						: n
 				)
@@ -170,7 +162,7 @@ export default function NotificationPage() {
 				// Revert
 				setNotifications((prev) =>
 					prev.map((n) =>
-						n.requestId === requestId
+						n._id === notificationId
 							? { ...n, _handled: false, _handledAction: null }
 							: n
 					)
@@ -183,7 +175,7 @@ export default function NotificationPage() {
 
 	// ── Reject sync request ────────────────────────────────────────
 	const handleRejectSync = useCallback(
-		async (requestId) => {
+		async (requestId, notificationId) => {
 			const currentUser = getCurrentUser();
 			if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
 				addToast('Your account is suspended. Action disabled.', 'error');
@@ -192,7 +184,7 @@ export default function NotificationPage() {
 			// Optimistic update
 			setNotifications((prev) =>
 				prev.map((n) =>
-					n.requestId === requestId
+					n._id === notificationId
 						? { ...n, isRead: true, _handled: true, _handledAction: 'reject' }
 						: n
 				)
@@ -208,7 +200,7 @@ export default function NotificationPage() {
 			} catch {
 				setNotifications((prev) =>
 					prev.map((n) =>
-						n.requestId === requestId
+						n._id === notificationId
 							? { ...n, _handled: false, _handledAction: null }
 							: n
 					)

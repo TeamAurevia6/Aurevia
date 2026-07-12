@@ -28,6 +28,7 @@ export default function EditPostModal({ isOpen, onClose, post, onSave, addToast 
 			});
 			if (res.data) {
 				onSave(res.data);
+				window.dispatchEvent(new Event('aurevia_posts_change'));
 				addToast?.('Post updated successfully', 'success');
 				onClose();
 			}

@@ -11,7 +11,7 @@ export const HelpdeskProvider = ({ children }) => {
     const storageKey = userId ? `ac_helpdesk_state_${userId}` : 'ac_helpdesk_state_guest';
 
     const [state, setState] = useState(() => {
-        const saved = localStorage.getItem(storageKey);
+        const saved = sessionStorage.getItem(storageKey);
         if (saved) {
             try {
                 const parsed = JSON.parse(saved);
@@ -36,7 +36,7 @@ export const HelpdeskProvider = ({ children }) => {
     });
 
     useEffect(() => {
-        localStorage.setItem(storageKey, JSON.stringify(state));
+        sessionStorage.setItem(storageKey, JSON.stringify(state));
     }, [state, storageKey]);
 
     const toggleOpen = () => setState(prev => ({ ...prev, isOpen: !prev.isOpen }));
@@ -72,6 +72,14 @@ export const HelpdeskProvider = ({ children }) => {
         (q.role === 'common' || q.role === role) &&
         !state.usedQuestionIds.includes(q.id)
     );
+
+    const totalPages = Math.ceil(availableQuestions.length / 3);
+
+    useEffect(() => {
+        if (totalPages > 0 && state.currentPage > totalPages) {
+            setState(prev => ({ ...prev, currentPage: totalPages }));
+        }
+    }, [availableQuestions.length, state.currentPage, totalPages]);
 
     return (
         <HelpdeskContext.Provider value={{

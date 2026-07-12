@@ -17,9 +17,17 @@ export default function BlockedAccountsModal({ isOpen, onClose, addToast }) {
   useEffect(() => {
     if (isOpen) {
       setLoading(true);
-      const list = getBlockedUsers();
-      setBlockedUsers(list);
-      setLoading(false);
+      const fetchList = async () => {
+        try {
+          const list = await getBlockedUsers();
+          setBlockedUsers(list);
+        } catch (e) {
+          console.error(e);
+        } finally {
+          setLoading(false);
+        }
+      };
+      fetchList();
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = '';
@@ -32,10 +40,14 @@ export default function BlockedAccountsModal({ isOpen, onClose, addToast }) {
 
   if (!isOpen) return null;
 
-  const handleUnblock = (userId, name) => {
-    unblockUser(userId);
-    setBlockedUsers(prev => prev.filter(u => u.id.toString() !== userId.toString()));
-    addToast(`${name} unblocked successfully`, 'success');
+  const handleUnblock = async (userId, name) => {
+    try {
+      await unblockUser(userId);
+      setBlockedUsers(prev => prev.filter(u => u.id.toString() !== userId.toString()));
+      addToast?.(`${name} unblocked successfully`, 'success');
+    } catch (e) {
+      addToast?.(`Failed to unblock ${name}`, 'error');
+    }
   };
 
   return (

@@ -4,6 +4,7 @@ import ReplyItem from './ReplyItem';
 import CommentOptionsMenu from './CommentOptionsMenu';
 import api from '../../../services/api';
 import ReportReasonModal from '../../shared/ReportReasonModal';
+import { formatTimeAgo } from '../../../utils/formatTimeAgo';
 
 /**
  * CommentItem — single comment with replies, inline edit, and options menu.
@@ -28,7 +29,7 @@ export default function CommentItem({
 	onEdit,
 	addToast,
 }) {
-	const [liked, setLiked] = useState(false);
+	const [liked, setLiked] = useState(comment.isLiked || false);
 	const [likeCount, setLikeCount] = useState(comment.likes || 0);
 	const [editing, setEditing] = useState(false);
 	const [editContent, setEditContent] = useState(comment.content);
@@ -95,6 +96,7 @@ export default function CommentItem({
 				.map((w) => w[0])
 				.join('')
 				.slice(0, 2)
+				.toUpperCase()
 		: '?';
 
 	return (
@@ -111,8 +113,16 @@ export default function CommentItem({
 
 			<div className={`flex gap-2.5 ${comment.isPinned ? 'bg-cyan-50/40 -mx-2 px-2 py-2 rounded-xl' : ''}`}>
 				{/* Avatar */}
-				<div className="w-9 h-9 rounded-full bg-gradient-to-br from-violet-400 to-indigo-600 flex items-center justify-center text-white font-semibold text-xs shrink-0">
-					{initials}
+				<div className="w-9 h-9 rounded-full bg-gradient-to-br from-violet-400 to-indigo-600 flex items-center justify-center text-white font-semibold text-xs shrink-0 overflow-hidden">
+					{comment.user?.avatar || comment.user?.profileImage ? (
+						<img
+							src={comment.user.avatar || comment.user.profileImage}
+							alt={comment.user.name}
+							className="w-full h-full object-cover"
+						/>
+					) : (
+						<span>{initials}</span>
+					)}
 				</div>
 
 				{/* Content */}
@@ -172,7 +182,7 @@ export default function CommentItem({
 					{!editing && (
 						<div className="flex items-center gap-4 mt-1 px-1">
 							<span className="text-[10px] text-gray-400">
-								{comment.createdAt}
+								{formatTimeAgo(comment.createdAt)}
 							</span>
 							<button
 								onClick={handleLike}
@@ -204,7 +214,9 @@ export default function CommentItem({
 								<ReplyItem
 									key={reply._id}
 									reply={reply}
-									onLike={() => {}}
+									onLike={async (replyId) => {
+										await api.post(`/api/comments/${replyId}/like`);
+									}}
 									addToast={addToast}
 								/>
 							))}

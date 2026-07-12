@@ -4,7 +4,7 @@ const experienceSchema = new mongoose.Schema({
 	role: { type: String, required: true },
 	company: { type: String, required: true },
 	duration: { type: String, default: '' },
-	description: { type: String, default: '' }
+	description: { type: String, default: '' },
 });
 
 const featuredItemSchema = new mongoose.Schema({
@@ -16,7 +16,7 @@ const featuredItemSchema = new mongoose.Schema({
 	url: { type: String, default: '' },
 	attachmentName: { type: String, default: '' },
 	attachmentData: { type: String, default: '' },
-	linkText: { type: String, default: '' }
+	linkText: { type: String, default: '' },
 });
 
 const userSchema = new mongoose.Schema(
@@ -114,7 +114,14 @@ const userSchema = new mongoose.Schema(
 		},
 		status: {
 			type: String,
-			enum: ['active', 'warning', 'suspended', 'blocked', 'banned', 'deleted'],
+			enum: [
+				'active',
+				'warning',
+				'suspended',
+				'blocked',
+				'banned',
+				'deleted',
+			],
 			default: 'active',
 		},
 		warningCount: {
@@ -140,7 +147,7 @@ const userSchema = new mongoose.Schema(
 	},
 	{
 		timestamps: true,
-	}
+	},
 );
 
 const User = mongoose.model('User', userSchema);

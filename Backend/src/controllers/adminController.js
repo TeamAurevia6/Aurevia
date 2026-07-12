@@ -9,6 +9,7 @@ import Activity from '../models/Activity.js';
 import Event from '../models/Event.js';
 import { blacklistToken } from '../services/tokenService.js';
 import { sendRealtimeNotification } from '../socket/notification.socket.js';
+import { onlineUsers } from '../socket/presence.socket.js';
 
 export const registerAdmin = async (req, res) => {
 	try {
@@ -247,6 +248,7 @@ export const getActiveUsers = async (req, res) => {
 				uniqueId: u.uniqueId,
 				name: u.name,
 				email: u.email,
+				avatar: u.profileImage,
 				role: u.role,
 				batch: u.batch,
 				department: u.department,
@@ -347,13 +349,27 @@ export const suspendUser = async (req, res) => {
 		await user.save();
 
 		// Notify user
-		await Notification.create({
+		const notif = await Notification.create({
 			userId,
 			senderId: 'admin',
 			type: 'suspend',
 			title: 'Account Suspended',
 			message: `Your account has been suspended until ${suspensionDate.toLocaleDateString()}. You are now in Spectator Mode.`,
 		});
+
+		// Send real-time updates
+		const io = req.app.get('socketio');
+		if (io) {
+			await sendRealtimeNotification(io, userId, notif);
+			const userSockets = onlineUsers.get(userId.toString());
+			if (userSockets) {
+				userSockets.forEach((socketId) => {
+					io.to(socketId).emit('user_suspended', {
+						suspendedUntil: suspensionDate,
+					});
+				});
+			}
+		}
 
 		res.status(200).json({ success: true });
 	} catch (error) {
@@ -389,6 +405,20 @@ export const blockUser = async (req, res) => {
 			message: `Your account has been temporarily blocked from logging in until ${blockDate.toLocaleDateString()}.`,
 		});
 
+		// Send real-time updates / forced logout
+		const io = req.app.get('socketio');
+		if (io) {
+			const userSockets = onlineUsers.get(userId.toString());
+			if (userSockets) {
+				userSockets.forEach((socketId) => {
+					io.to(socketId).emit('user_blocked', {
+						blockedUntil: blockDate,
+						reason: `Your account has been temporarily blocked from Aurevia until ${blockDate.toLocaleDateString()}.`,
+					});
+				});
+			}
+		}
+
 		res.status(200).json({ success: true });
 	} catch (error) {
 		console.error('Error blocking user:', error.message);
@@ -405,6 +435,19 @@ export const banUser = async (req, res) => {
 
 		user.status = 'banned';
 		await user.save();
+
+		// Send real-time updates / forced logout
+		const io = req.app.get('socketio');
+		if (io) {
+			const userSockets = onlineUsers.get(userId.toString());
+			if (userSockets) {
+				userSockets.forEach((socketId) => {
+					io.to(socketId).emit('user_blocked', {
+						reason: 'Your account has been permanently banned from Aurevia.',
+					});
+				});
+			}
+		}
 
 		res.status(200).json({ success: true });
 	} catch (error) {
@@ -426,6 +469,17 @@ export const unbanUser = async (req, res) => {
 		user.warningCount = 0;
 		await user.save();
 
+		// Send real-time updates
+		const io = req.app.get('socketio');
+		if (io) {
+			const userSockets = onlineUsers.get(userId.toString());
+			if (userSockets) {
+				userSockets.forEach((socketId) => {
+					io.to(socketId).emit('user_unsuspended');
+				});
+			}
+		}
+
 		res.status(200).json({ success: true });
 	} catch (error) {
 		console.error('Error unbanning user:', error.message);
@@ -442,6 +496,19 @@ export const deleteUser = async (req, res) => {
 
 		user.status = 'deleted';
 		await user.save();
+
+		// Send real-time updates / forced logout
+		const io = req.app.get('socketio');
+		if (io) {
+			const userSockets = onlineUsers.get(userId.toString());
+			if (userSockets) {
+				userSockets.forEach((socketId) => {
+					io.to(socketId).emit('user_blocked', {
+						reason: 'Your account has been deleted by the Administrator.',
+					});
+				});
+			}
+		}
 
 		res.status(200).json({
 			success: true,
@@ -827,7 +894,7 @@ export const approveEvent = async (req, res) => {
 		}
 
 		event.status = 'approved';
-		event.isPosted = true; // Auto post on approval
+		event.isPosted = false; // Let creator post manually
 		await event.save();
 
 		// Notify Creator

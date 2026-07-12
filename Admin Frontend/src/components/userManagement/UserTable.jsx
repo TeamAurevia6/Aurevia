@@ -3,6 +3,13 @@ import UserActionDropdown from './UserActionDropdown';
 import { GraduationCap, Award, AlertTriangle, User, Search } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 
+const getInitials = (name) => {
+	if (!name) return 'A';
+	const parts = name.trim().split(/\s+/);
+	if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+	return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+};
+
 export default function UserTable({ highlightedUserId }) {
 	const { filteredUsers, loading } = useModeration();
 	const rowRefs = useRef({});
@@ -115,7 +122,7 @@ export default function UserTable({ highlightedUserId }) {
 												/>
 											) : (
 												<div className="size-9 rounded-full bg-linear-to-tr from-purple-500/30 to-indigo-500/30 flex items-center justify-center font-bold text-white text-xs border border-white/10">
-													{user.name.split(' ').map(n => n[0]).join('')}
+													{getInitials(user.name)}
 												</div>
 											)}
 											<div>
@@ -194,7 +201,7 @@ export default function UserTable({ highlightedUserId }) {
 										/>
 									) : (
 										<div className="size-10 rounded-full bg-linear-to-tr from-purple-500/30 to-indigo-500/30 flex items-center justify-center font-bold text-white text-sm border border-white/10">
-											{user.name.split(' ').map(n => n[0]).join('')}
+											{getInitials(user.name)}
 										</div>
 									)}
 									<div>

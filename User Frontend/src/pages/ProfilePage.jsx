@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { getCurrentUser, isAuthenticated } from '../services/authService';
+import { getCurrentUser, isAuthenticated, updateCurrentUser } from '../services/authService';
 import api from '../services/api';
 import useToast from '../hooks/useToast';
 import Toast from '../components/shared/Toast';
@@ -50,9 +50,8 @@ export default function ProfilePage() {
 	const isOwner = currentUser?.id?.toString() === id?.toString();
 	const isPostsView = location.pathname.endsWith('/posts');
 
-	// Redirect if not authenticated
 	useEffect(() => {
-		const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+		const token = sessionStorage.getItem('token');
 		if (!token || !isAuthenticated() || !currentUser) {
 			navigate('/login');
 		}
@@ -95,59 +94,7 @@ export default function ProfilePage() {
 							p.user?.id?.toString() === id.toString()
 					);
 					
-					// Seed posts if empty or pad if only 1 post
-					if (filtered.length === 0 && profile) {
-						setAllUserPosts([
-							{
-								id: `p-fb-1-${id}`,
-								userId: id,
-								user: {
-									_id: id,
-									name: profile.name,
-									bio: profile.bio || "Aurevia Network Member",
-									avatar: profile.avatar,
-								},
-								content: "Excited to be a part of the Aurevia professional networking platform! Looking forward to connecting with fellow students and alumni. 🚀🎓",
-								likes: 24,
-								comments: 3,
-								createdAt: "2d ago",
-							},
-							{
-								id: `p-fb-2-${id}`,
-								userId: id,
-								user: {
-									_id: id,
-									name: profile.name,
-									bio: profile.bio || "Aurevia Network Member",
-									avatar: profile.avatar,
-								},
-								content: "Networking isn't just about connecting people. It's about connecting people with people, people with ideas, and people with opportunities. Let's keep building! 🙌✨",
-								likes: 42,
-								comments: 8,
-								createdAt: "4d ago",
-							}
-						]);
-					} else if (filtered.length === 1 && profile) {
-						setAllUserPosts([
-							filtered[0],
-							{
-								id: `p-fb-2-${id}`,
-								userId: id,
-								user: {
-									_id: id,
-									name: profile.name,
-									bio: profile.bio || "Aurevia Network Member",
-									avatar: profile.avatar,
-								},
-								content: "Networking isn't just about connecting people. It's about connecting people with people, people with ideas, and people with opportunities. Let's keep building! 🙌✨",
-								likes: 42,
-								comments: 8,
-								createdAt: "4d ago",
-							}
-						]);
-					} else {
-						setAllUserPosts(filtered);
-					}
+					setAllUserPosts(filtered);
 				} catch (err) {
 					console.error('Error fetching all user posts:', err);
 				}
@@ -251,11 +198,11 @@ export default function ProfilePage() {
                   currentUser={currentUser}
                   addToast={addToast}
                   onFollowersClick={() => {
-                    setUserListType("followers");
+                    setUserListType("connections");
                     setUserListModalOpen(true);
                   }}
                   onFollowingClick={() => {
-                    setUserListType("following");
+                    setUserListType("connections");
                     setUserListModalOpen(true);
                   }}
                 />
@@ -333,7 +280,19 @@ export default function ProfilePage() {
         onClose={() => setIsModalOpen(false)}
         mode={modalType}
         profile={profile}
-        onSave={(updatedProfile) => setProfile(updatedProfile)}
+        onSave={(updatedProfile) => {
+          setProfile(updatedProfile);
+          if (isOwner) {
+            updateCurrentUser({
+              name: updatedProfile.name,
+              profileImage: updatedProfile.profileImage || updatedProfile.avatar,
+              avatar: updatedProfile.avatar || updatedProfile.profileImage,
+              bio: updatedProfile.bio,
+              designation: updatedProfile.designation
+            });
+            window.dispatchEvent(new Event('aurevia_user_updated'));
+          }
+        }}
         addToast={addToast}
       />
 

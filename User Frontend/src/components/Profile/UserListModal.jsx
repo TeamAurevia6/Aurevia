@@ -41,7 +41,7 @@ export default function UserListModal({ isOpen, onClose, userId, type = 'followe
 				{/* Header */}
 				<div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50 shrink-0">
 					<h3 className="text-base font-bold text-gray-900 capitalize">
-						{type === 'followers' ? 'Followers' : 'Following'}
+						{type === 'connections' ? 'Connections' : type === 'followers' ? 'Followers' : 'Following'}
 					</h3>
 					<button
 						onClick={onClose}

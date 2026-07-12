@@ -23,14 +23,9 @@ export default function SuggestionModal({
 						: '/api/suggestions/profiles';
 
 				const res = await api.get(url);
-				const userStr = localStorage.getItem('user') || sessionStorage.getItem('user');
+				const userStr = sessionStorage.getItem('user');
 				const myId = userStr ? JSON.parse(userStr).id : '';
-				const blockedIds = JSON.parse(localStorage.getItem('aurevia_blocked_user_ids') || '[]');
-				const filtered = (res.data || []).filter(p => {
-					const conn = localStorage.getItem(`aurevia_conn_${myId}_${p.id}`) || p.syncStatus || p.connectionStatus;
-					const isClean = !conn || conn === 'none';
-					return !blockedIds.includes(p.id.toString()) && isClean;
-				});
+				const filtered = res.data || [];
 				setSuggestions(filtered);
 			} catch (error) {
 				console.error('Failed to fetch suggestions:', error);
@@ -60,12 +55,8 @@ export default function SuggestionModal({
 
 	if (!isOpen) return null;
 
-	const handleSync = async (userId) => {
-		try {
-			await api.post('/api/connections/request', { userId });
-		} catch {
-			addToast?.('Failed to send sync request', 'error');
-		}
+	const handleSync = (userId) => {
+		// Handled by SuggestionCard
 	};
 
 	return (

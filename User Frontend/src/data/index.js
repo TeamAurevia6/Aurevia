@@ -1,10 +1,2 @@
-export { users } from './users';
-export { posts } from './posts';
-export { events } from './events';
-export { chats, chatMessages } from './chats';
-export { notifications } from './notifications';
-export { comments, commentsByPost } from './comments';
-export { helpdeskQuestions } from './helpdesk';
-export { skills } from './skills';
-export { settings } from './settings';
-export { activities } from './activities';
+export { helpdeskQuestions } from "./helpdesk";
+export { skills } from "./skills";

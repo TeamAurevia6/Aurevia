@@ -24,9 +24,9 @@ export default function WelcomeCard({ currentUser }) {
 
 			<div className="relative flex items-center gap-4">
 				{/* Avatar */}
-				{currentUser.avatar ? (
+				{(currentUser.avatar || currentUser.profileImage) ? (
 					<img
-						src={currentUser.avatar}
+						src={currentUser.avatar || currentUser.profileImage}
 						alt={currentUser.name}
 						className="w-14 h-14 rounded-full object-cover ring-2 ring-cyan-600 shadow-md"
 					/>
