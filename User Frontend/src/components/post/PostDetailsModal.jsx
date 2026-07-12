@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
-import { getPostById } from '../../utils/selectors';
+import api from '../../services/api';
 import PostCard from '../Dashboard/Feed/PostCard';
 import CommentModal from '../Dashboard/Comments/CommentModal';
 import { getCurrentUser } from '../../services/authService';
@@ -15,8 +15,15 @@ export default function PostDetailsModal({ postId, onClose }) {
 
 	useEffect(() => {
 		if (postId) {
-			const fetchedPost = getPostById(postId);
-			setPost(fetchedPost);
+			const fetchPost = async () => {
+				try {
+					const res = await api.get(`/api/posts/${postId}`);
+					setPost(res.data);
+				} catch (err) {
+					console.error("Failed to fetch post details:", err);
+				}
+			};
+			fetchPost();
 		}
 	}, [postId]);
 

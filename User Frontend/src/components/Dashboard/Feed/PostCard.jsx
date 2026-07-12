@@ -20,7 +20,6 @@ import { copyPostLink } from "../../../utils/copyPostLink";
 import { sharePost } from "../../../utils/sharePost";
 import { formatTimeAgo } from "../../../utils/formatTimeAgo";
 import TaggedUsersList from "./TaggedUsersList";
-import ImageModal from "../../shared/ImageModal";
 import PostMediaSlider from "../../shared/PostMediaSlider";
 
 /**
@@ -45,9 +44,6 @@ export default function PostCard({
   const [likeCount, setLikeCount] = useState(post.likes || 0);
   const [showMenu, setShowMenu] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
-  const [isImageModalOpen, setIsImageModalOpen] = useState(false);
-  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
-
   const handleReportSubmit = async (reason) => {
     try {
       await api.post(`/api/posts/${post.id}/report`, { reason });

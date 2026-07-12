@@ -2,6 +2,13 @@ import React from 'react';
 import { useModeration } from '../../context/ModerationContext';
 import { X, AlertTriangle, ShieldAlert } from 'lucide-react';
 
+const getInitials = (name) => {
+	if (!name) return 'A';
+	const parts = name.trim().split(/\s+/);
+	if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+	return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+};
+
 /**
  * WarningModal — Modern Glassmorphic Warning Confirmation Modal
  */
@@ -53,7 +60,7 @@ export default function WarningModal() {
 							/>
 						) : (
 							<div className="w-10 h-10 rounded-full bg-linear-to-tr from-amber-500/20 to-orange-500/20 flex items-center justify-center text-white font-bold text-sm border border-white/10">
-								{selectedUser.name.split(' ').map(n => n[0]).join('')}
+								{getInitials(selectedUser.name)}
 							</div>
 						)}
 						<div>
