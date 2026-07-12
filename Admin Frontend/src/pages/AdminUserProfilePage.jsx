@@ -363,7 +363,7 @@ export default function AdminUserProfilePage() {
 										{user.aboutMe || user.bio || user.about}
 									</p>
 								) : (
-									<div className='text-center py-8 border border-dashed border-white/10 rounded-xl bg-white/[0.02]'>
+									<div className='text-center py-8 border border-dashed border-white/10 rounded-xl bg-white/2'>
 										<p className='text-xs text-slate-500'>
 											No bio or summary added yet.
 										</p>
@@ -389,7 +389,7 @@ export default function AdminUserProfilePage() {
 										))}
 									</div>
 								) : (
-									<div className='text-center py-8 border border-dashed border-white/10 rounded-xl bg-white/[0.02]'>
+									<div className='text-center py-8 border border-dashed border-white/10 rounded-xl bg-white/2'>
 										<p className='text-xs text-slate-500'>
 											No skills listed yet.
 										</p>
@@ -433,7 +433,7 @@ export default function AdminUserProfilePage() {
 										))}
 									</div>
 								) : (
-									<div className='text-center py-10 border border-dashed border-white/10 rounded-xl bg-white/[0.02]'>
+									<div className='text-center py-10 border border-dashed border-white/10 rounded-xl bg-white/2'>
 										<Briefcase className='size-6 text-slate-600 mx-auto mb-2' />
 										<p className='text-xs text-slate-500'>
 											No work history or experiences

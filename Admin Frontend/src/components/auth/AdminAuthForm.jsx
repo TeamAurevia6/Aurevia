@@ -67,7 +67,7 @@ export default function AdminAuthForm() {
 
 			{/* Branding Header */}
 			<div className="flex flex-col items-center mb-8">
-				<div className="flex items-center justify-center size-14 rounded-2xl bg-gradient-to-tr from-purple-500 to-indigo-500 shadow-[0_0_30px_rgba(168,85,247,0.4)] text-white mb-4">
+				<div className="flex items-center justify-center size-14 rounded-2xl bg-linear-to-tr from-purple-500 to-indigo-500 shadow-[0_0_30px_rgba(168,85,247,0.4)] text-white mb-4">
 					<ShieldCheck className="size-8 animate-pulse" />
 				</div>
 				<h1 className="text-2xl font-bold tracking-tight text-white text-center">Aurevia Admin Panel</h1>
