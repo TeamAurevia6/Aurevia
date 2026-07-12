@@ -1,10 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Heart, MessageCircle, Share2, MoreHorizontal, Bookmark, BookmarkX, ArrowRight, FolderHeart } from 'lucide-react';
+import { Heart, MessageCircle, Share2, MoreHorizontal, BookmarkX, ArrowRight, FolderHeart } from 'lucide-react';
 import api from '../../services/api';
 import { sharePost } from '../../utils/sharePost';
+import { formatTimeAgo } from '../../utils/formatTimeAgo';
 import CommentModal from '../Dashboard/Comments/CommentModal';
 import TaggedUsersList from '../Dashboard/Feed/TaggedUsersList';
+import PostMediaSlider from '../shared/PostMediaSlider';
 
 
 export default function SavedPostsSection({ currentUser, addToast }) {
@@ -13,44 +15,30 @@ export default function SavedPostsSection({ currentUser, addToast }) {
 	const [loading, setLoading] = useState(true);
 	const [showMenu, setShowMenu] = useState(false);
 	const menuRef = useRef(null);
-
 	const post = savedPosts[0]; // Initially show 1 post
-
 	const [liked, setLiked] = useState(false);
 	const [likeCount, setLikeCount] = useState(0);
 	const [commentPost, setCommentPost] = useState(null);
 
 	useEffect(() => {
 		if (post) {
-			try {
-				const likedPosts = JSON.parse(localStorage.getItem('aurevia_likes') || '[]');
-				setLiked(likedPosts.some(lp => lp.id?.toString() === post.id?.toString()));
-			} catch (e) {
-				setLiked(false);
-			}
+			setLiked(!!post.isLiked);
 			setLikeCount(post.likes || 0);
 		}
 	}, [post?.id]);
 
-	const handleLike = () => {
+	const handleLike = async () => {
 		if (!post) return;
 		const willLike = !liked;
 		setLiked(willLike);
 		setLikeCount(prev => willLike ? prev + 1 : Math.max(0, prev - 1));
 		try {
-			const key = 'aurevia_likes';
-			let existing = JSON.parse(localStorage.getItem(key) || '[]');
-			if (willLike) {
-				if (!existing.some(p => p.id?.toString() === post.id?.toString())) {
-					existing.unshift(post);
-				}
-			} else {
-				existing = existing.filter(p => p.id?.toString() !== post.id?.toString());
-			}
-			localStorage.setItem(key, JSON.stringify(existing));
+			await api.post(`/api/posts/${post.id}/like`);
 			window.dispatchEvent(new Event('aurevia_activities_change'));
 		} catch (e) {
-			console.error('Failed to update likes activity', e);
+			console.error('Failed to update likes in database:', e);
+			setLiked(!willLike);
+			setLikeCount(prev => !willLike ? prev + 1 : Math.max(0, prev - 1));
 		}
 	};
 
@@ -138,10 +126,10 @@ export default function SavedPostsSection({ currentUser, addToast }) {
 								{post.user?.name}
 							</h3>
 							<p className="text-xs text-gray-500 truncate">
-								{post.user?.bio || post.user?.designation}
+								{post.user?.designation || post.user?.bio}
 							</p>
 							<p className="text-[10px] text-gray-400 mt-0.5">
-								{post.createdAt}
+								{formatTimeAgo(post.createdAt)}
 							</p>
 						</div>
 					</div>
@@ -174,11 +162,11 @@ export default function SavedPostsSection({ currentUser, addToast }) {
 				</div>
 				<TaggedUsersList post={post} />
 
-				{post.image && (
-					<img
-						src={post.image}
-						alt="Saved visual content"
-						className="rounded-2xl w-full max-h-96 object-cover border border-gray-100"
+				{/* Unified Media Slider */}
+				{((post.images && post.images.length > 0) || post.image || post.video) && (
+					<PostMediaSlider
+						images={post.images && post.images.length > 0 ? post.images : (post.image ? [post.image] : [])}
+						video={post.video}
 					/>
 				)}
 
@@ -216,7 +204,6 @@ export default function SavedPostsSection({ currentUser, addToast }) {
 						<span>Share</span>
 					</button>
 				</div>
-
 			</article>
 
 			{/* Show More Link */}

@@ -19,8 +19,9 @@ import {
 	Sparkles,
 } from "lucide-react";
 import { useEvents } from '../../context/EventContext';
-import { isJoinButtonEnabled } from "../../lib/eventHelpers";
+import { isJoinButtonEnabled, isEventEnded } from "../../lib/eventHelpers";
 import { getCurrentUser } from "../../services/authService";
+import { toast } from 'sonner';
 import EventForm from "./EventForm";
 
 /* ==========================================
@@ -39,7 +40,7 @@ function CapacityBadge({ registered, capacity }) {
 		colorClass = "text-amber-700";
 		progressColor = "bg-amber-500";
 	}
-	
+
 	return (
 		<div className="flex flex-col gap-1.5 w-full">
 			<div className={`inline-flex items-center justify-between px-3 py-1 rounded-lg text-xs font-bold ${colorClass}`}>
@@ -148,7 +149,9 @@ export default function EventDetails({ event }) {
 		goLiveEvent,
 	} = useEvents();
 
-	const isRegistered = event ? registeredEvents.some((e) => e.id === event.id) : false;
+	const isEnded = event ? isEventEnded(event) : false;
+	const isDemoMode = !!sessionStorage.getItem('demoMode');
+	const isRegistered = event ? (registeredEvents.some((e) => e.id === event.id) || (isDemoMode && event.isPosted && !isEnded)) : false;
 	const isFull = event ? event.registeredCount >= event.maxCapacity : false;
 
 	const [isClosed, setIsClosed] = useState(false);
@@ -190,7 +193,71 @@ export default function EventDetails({ event }) {
 		}
 	};
 
+	const handleDelete = async () => {
+		if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
+			addToast?.('Your account is suspended. Action disabled.', 'error');
+			return;
+		}
+		if (
+			window.confirm(
+				`Are you sure you want to delete "${event.title}"?`,
+			)
+		) {
+			const res = await deleteEvent(event.id);
+			if (res.success) {
+				navigate("/events");
+			}
+		}
+	};
+
 	const renderCreatorOptions = () => {
+		const isDemoMode = !!sessionStorage.getItem('demoMode');
+		if (isDemoMode && event.isPosted && !isEnded) {
+			return (
+				<div className="space-y-3">
+					<button
+						onClick={() => setIsEditOpen(true)}
+						className="w-full py-3 rounded-2xl border border-slate-400 hover:bg-slate-50 text-slate-700 font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+					>
+						<Edit size={15} className="text-cyan-600" />
+						Edit Event
+					</button>
+					<button
+						onClick={handleShare}
+						className="w-full py-3 rounded-2xl border border-slate-400 hover:bg-slate-50 text-slate-700 font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+					>
+						<Share2 size={15} className="text-cyan-600" />
+						Share Event
+					</button>
+					<button
+						disabled
+						className="w-full py-3.5 rounded-2xl bg-slate-100 border border-slate-300 text-slate-400 font-black text-sm cursor-not-allowed select-none flex items-center justify-center gap-1.5"
+					>
+						<Radio size={16} />
+						Live Event
+					</button>
+				</div>
+			);
+		}
+
+		if (isEnded) {
+			return (
+				<div className="space-y-3">
+					<div className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-slate-100 border border-slate-300 text-slate-500 text-sm font-black select-none">
+						<CalendarClock size={16} />
+						Event is Ended
+					</div>
+					<button
+						onClick={handleDelete}
+						className="w-full py-3 rounded-2xl border border-red-400 hover:bg-red-50 text-red-600 font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+					>
+						<Trash2 size={15} className="text-red-600" />
+						Delete Event
+					</button>
+				</div>
+			);
+		}
+
 		const isPending = event.status === "pending";
 		const isRejected = event.status === "rejected";
 		const isApproved = event.status === "approved" && !event.isPosted;
@@ -238,22 +305,7 @@ export default function EventDetails({ event }) {
 			}
 		};
 
-		const handleDelete = async () => {
-			if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
-				addToast?.('Your account is suspended. Action disabled.', 'error');
-				return;
-			}
-			if (
-				window.confirm(
-					`Are you sure you want to delete "${event.title}"?`,
-				)
-			) {
-				const res = await deleteEvent(event.id);
-				if (res.success) {
-					navigate("/events");
-				}
-			}
-		};
+
 
 		if (isPending) {
 			return (
@@ -303,7 +355,7 @@ export default function EventDetails({ event }) {
 						onClick={handleDelete}
 						className="w-full py-3 rounded-2xl border border-red-400 hover:bg-red-50 text-red-600 font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5"
 					>
-						<Trash2 size={15} className="text-red-650 text-red-600" />
+						<Trash2 size={15} className="text-red-600" />
 						Delete Event
 					</button>
 				</div>
@@ -322,7 +374,7 @@ export default function EventDetails({ event }) {
 					</button>
 					<button
 						onClick={handleDelete}
-						className="w-full py-3 rounded-2xl border border-red-400 hover:bg-red-50 text-red-650 hover:text-red-600 font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+						className="w-full py-3 rounded-2xl border border-red-400 hover:bg-red-100 text-red-600 hover:text-red-600 font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5"
 					>
 						<Trash2 size={15} className="text-red-600" />
 						Delete Event
@@ -464,6 +516,12 @@ export default function EventDetails({ event }) {
 	};
 
 	const handleShare = () => {
+		if (sessionStorage.getItem('demoMode')) {
+			toast.error('You are in Demo Mode. Changes are disabled.', {
+				id: 'demo-mode-action-warning'
+			});
+			return;
+		}
 		if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
 			addToast?.('Your account is suspended. Action disabled.', 'error');
 			return;
@@ -516,7 +574,7 @@ export default function EventDetails({ event }) {
 						)}
 
 						<div className="absolute top-4 left-4 z-10 flex gap-2">
-							{event.isLive && (
+							{!isEnded && event.isLive && (
 								<span className="inline-flex items-center gap-1 bg-red-600 text-white text-xs font-black uppercase tracking-widest px-3 py-1 rounded-full animate-pulse shadow-md">
 									<span className="h-1.5 w-1.5 bg-white rounded-full animate-ping" />
 									LIVE
@@ -635,7 +693,12 @@ export default function EventDetails({ event }) {
 								renderCreatorOptions()
 							) : (
 								<>
-									{isRegistered ? (
+									{isEnded ? (
+										<div className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-slate-100 border border-slate-300 text-slate-500 text-sm font-black select-none">
+											<CalendarClock size={16} />
+											Event is Ended
+										</div>
+									) : isRegistered ? (
 										<>
 											<div className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-emerald-300 border border-emerald-200/60 text-black text-sm font-black select-none">
 												<CheckCircle2 size={16} />

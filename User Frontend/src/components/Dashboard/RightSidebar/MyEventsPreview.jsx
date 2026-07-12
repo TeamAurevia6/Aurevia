@@ -45,7 +45,36 @@ export default function MyEventsPreview() {
 		);
 	}
 
-	if (!events.length) return null;
+	if (!events.length) {
+		return (
+			<div className="bg-white/70 backdrop-blur-xl rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+				{/* Header */}
+				<div className="px-5 py-4 border-b border-gray-50">
+					<div className="flex items-center gap-2">
+						<Calendar className="size-4 text-indigo-500" />
+						<h3 className="text-sm font-bold text-gray-900">My Events</h3>
+					</div>
+				</div>
+
+				{/* Empty State */}
+				<div className="p-8 text-center flex flex-col items-center justify-center">
+					<div className="w-12 h-12 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-500 mb-3">
+						<Calendar className="size-5" />
+					</div>
+					<h4 className="text-xs font-semibold text-gray-700">No Events Created</h4>
+					<p className="text-[10px] text-gray-400 mt-1 max-w-[180px] mx-auto leading-relaxed mb-4">
+						You haven't created any events yet. Organize one today!
+					</p>
+					<button
+						onClick={() => navigate('/create-event')}
+						className="w-full py-2 text-xs font-semibold text-white bg-linear-to-r from-indigo-500 to-purple-600 rounded-lg hover:shadow-md hover:scale-[1.02] transition-all duration-200 cursor-pointer"
+					>
+						Create Event
+					</button>
+				</div>
+			</div>
+		);
+	}
 
 	return (
 		<div className="bg-white/70 backdrop-blur-xl rounded-2xl shadow-sm border border-gray-100 overflow-hidden">

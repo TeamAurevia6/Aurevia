@@ -4,8 +4,10 @@ import TokenBlacklist from '../models/TokenBlacklist.js';
 export const blacklistToken = async (token, expiresAt, reason = 'logout') => {
 	try {
 		// Clean "Bearer " prefix if present
-		const cleanedToken = token.startsWith('Bearer ') ? token.split(' ')[1] : token;
-		
+		const cleanedToken = token.startsWith('Bearer ')
+			? token.split(' ')[1]
+			: token;
+
 		// If expiresAt is not provided, try to decode token and get exp, or default to 24h
 		let expDate = expiresAt;
 		if (!expDate) {
@@ -18,7 +20,7 @@ export const blacklistToken = async (token, expiresAt, reason = 'logout') => {
 				// ignore decode error
 			}
 		}
-		
+
 		if (!expDate) {
 			expDate = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24h fallback
 		}
@@ -46,15 +48,21 @@ export const blacklistToken = async (token, expiresAt, reason = 'logout') => {
 
 export const isTokenBlacklisted = async (token) => {
 	try {
-		const cleanedToken = token.startsWith('Bearer ') ? token.split(' ')[1] : token;
-		const blacklistRecord = await TokenBlacklist.findOne({ token: cleanedToken });
+		const cleanedToken = token.startsWith('Bearer ')
+			? token.split(' ')[1]
+			: token;
+		const blacklistRecord = await TokenBlacklist.findOne({
+			token: cleanedToken,
+		});
 		if (blacklistRecord) return true;
 
 		// Also check by token identifier (jti) if decodeable
 		try {
 			const decoded = jwt.decode(cleanedToken);
 			if (decoded && decoded.jti) {
-				const jtiRecord = await TokenBlacklist.findOne({ jti: decoded.jti });
+				const jtiRecord = await TokenBlacklist.findOne({
+					jti: decoded.jti,
+				});
 				if (jtiRecord) return true;
 			}
 		} catch (err) {}

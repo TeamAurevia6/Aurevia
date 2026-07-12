@@ -1,6 +1,7 @@
-import { useRef } from 'react';
-import { ImagePlus, Video, X, AlertCircle } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { ImagePlus, Video, X, AlertCircle, Edit } from 'lucide-react';
 import { toast } from 'sonner';
+import ImageEditorModal from './ImageEditorModal';
 
 const MAX_IMAGES = 10;
 
@@ -14,6 +15,7 @@ export default function MediaUpload({
 }) {
 	const imageInputRef = useRef(null);
 	const videoInputRef = useRef(null);
+	const [editingImage, setEditingImage] = useState(null);
 
 	const handleImageSelect = (e) => {
 		const files = Array.from(e.target.files || []);
@@ -49,11 +51,24 @@ export default function MediaUpload({
 			return;
 		}
 
-		const newImages = validFiles.map((file) => ({
-			file,
-			preview: URL.createObjectURL(file),
-			id: crypto.randomUUID(),
-		}));
+		const newImages = validFiles.map((file) => {
+			const previewUrl = URL.createObjectURL(file);
+			return {
+				id: crypto.randomUUID(),
+				file,
+				preview: previewUrl,
+				originalFile: file,
+				originalPreview: previewUrl,
+				editorSettings: {
+					cropRatio: 'original',
+					cropPercent: { x: 0, y: 0, width: 100, height: 100 },
+					brightness: 100,
+					contrast: 100,
+					rotation: 0,
+					filter: 'none',
+				}
+			};
+		});
 
 		onImagesChange([...images, ...newImages]);
 		onError('');
@@ -94,11 +109,35 @@ export default function MediaUpload({
 		const img = images.find((i) => i.id === id);
 
 		if (img) {
-			URL.revokeObjectURL(img.preview);
+			if (img.preview && img.preview.startsWith('blob:')) {
+				URL.revokeObjectURL(img.preview);
+			}
+			if (img.originalPreview && img.originalPreview.startsWith('blob:') && img.originalPreview !== img.preview) {
+				URL.revokeObjectURL(img.originalPreview);
+			}
 		}
 
 		onImagesChange(
 			images.filter((i) => i.id !== id)
+		);
+	};
+
+	const handleSaveEditedImage = (newFile, newPreview, editorSettings) => {
+		onImagesChange(
+			images.map((img) => {
+				if (img.id === editingImage.id) {
+					if (img.preview && img.preview.startsWith('blob:') && img.preview !== img.originalPreview) {
+						URL.revokeObjectURL(img.preview);
+					}
+					return {
+						...img,
+						file: newFile,
+						preview: newPreview,
+						editorSettings,
+					};
+				}
+				return img;
+			})
 		);
 	};
 
@@ -200,10 +239,24 @@ export default function MediaUpload({
 								className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
 							/>
 
+							{/* Edit Button on the left */}
+							<button
+								type="button"
+								onClick={() => setEditingImage(img)}
+								className="absolute left-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-[#5B2D91] text-white opacity-0 shadow-sm transition-all duration-300 group-hover:opacity-100 hover:bg-cyan-500 cursor-pointer"
+								title="Edit Image"
+							>
+								<Edit
+									className="h-3.5 w-3.5"
+									strokeWidth={2.5}
+								/>
+							</button>
+
 							<button
 								type="button"
 								onClick={() => removeImage(img.id)}
-								className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-[#5B2D91] text-white opacity-0 shadow-sm transition-all duration-300 group-hover:opacity-100 hover:bg-red-500"
+								className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-[#5B2D91] text-white opacity-0 shadow-sm transition-all duration-300 group-hover:opacity-100 hover:bg-red-500 cursor-pointer"
+								title="Remove Image"
 							>
 								<X
 									className="h-3.5 w-3.5"
@@ -238,6 +291,12 @@ export default function MediaUpload({
 					</button>
 				</div>
 			)}
+			<ImageEditorModal
+				isOpen={!!editingImage}
+				onClose={() => setEditingImage(null)}
+				image={editingImage}
+				onSave={handleSaveEditedImage}
+			/>
 		</div>
 	);
 }

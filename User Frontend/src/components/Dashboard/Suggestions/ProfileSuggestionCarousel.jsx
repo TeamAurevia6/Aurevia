@@ -23,14 +23,7 @@ export default function ProfileSuggestionCarousel({ addToast }) {
 		const fetchSuggestions = async () => {
 			try {
 				const res = await api.get('/api/suggestions/profiles');
-				const userStr = localStorage.getItem('user') || sessionStorage.getItem('user');
-				const myId = userStr ? JSON.parse(userStr).id : '';
-				const blockedIds = JSON.parse(localStorage.getItem('aurevia_blocked_user_ids') || '[]');
-				const filtered = (res.data || []).filter(p => {
-					const conn = localStorage.getItem(`aurevia_conn_${myId}_${p.id}`) || p.syncStatus || p.connectionStatus;
-					const isClean = !conn || conn === 'none';
-					return !blockedIds.includes(p.id.toString()) && isClean;
-				});
+				const filtered = res.data || [];
 				setSuggestions(filtered);
 			} catch (error) {
 				console.error('Failed to fetch profile suggestions:', error);
@@ -47,12 +40,8 @@ export default function ProfileSuggestionCarousel({ addToast }) {
 		};
 	}, []);
 
-	const handleSync = async (userId) => {
-		try {
-			await api.post('/api/connections/request', { userId });
-		} catch {
-			addToast?.('Failed to send sync request', 'error');
-		}
+	const handleSync = (userId) => {
+		// Handled by SuggestionCard
 	};
 
 	if (loading) {
@@ -79,7 +68,7 @@ export default function ProfileSuggestionCarousel({ addToast }) {
 
 	return (
 		<>
-			<div className="bg-white/70 backdrop-blur-xl rounded-3xl shadow-sm border border-gray-100 p-6 overflow-hidden">
+			<div className="bg-white/70 backdrop-blur-xl rounded-3xl shadow-sm border border-gray-100 p-4 overflow-hidden">
 				{/* Header */}
 				<div className="flex items-center justify-between mb-6">
 					<div className="flex items-center gap-2">
@@ -125,7 +114,7 @@ export default function ProfileSuggestionCarousel({ addToast }) {
 						prevEl: '.profile-swiper-prev',
 						nextEl: '.profile-swiper-next',
 					}}
-					className="px-6" 
+					className="px-6"
 				>
 					{suggestions.map((profile) => (
 						<SwiperSlide

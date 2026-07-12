@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Calendar, MapPin, Clock, ExternalLink } from 'lucide-react';
+import { useNavigate } from "react-router-dom";
+
 import api from '../../../services/api';
 
 /**
@@ -9,6 +11,7 @@ import api from '../../../services/api';
 export default function UpcomingEventsCard() {
 	const [events, setEvents] = useState([]);
 	const [loading, setLoading] = useState(true);
+	const navigate = useNavigate();
 
 	useEffect(() => {
 		const fetch = async () => {
@@ -38,7 +41,32 @@ export default function UpcomingEventsCard() {
 		);
 	}
 
-	if (!events.length) return null;
+	if (!events.length) {
+		return (
+			<div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+				{/* Header */}
+				<div className="px-5 py-4 border-b border-gray-50">
+					<div className="flex items-center gap-2">
+						<Calendar className="size-4 text-cyan-500" />
+						<h3 className="text-sm font-bold text-gray-900">
+							Upcoming Events
+						</h3>
+					</div>
+				</div>
+
+				{/* Empty State */}
+				<div className="p-8 text-center flex flex-col items-center justify-center">
+					<div className="w-12 h-12 rounded-full bg-cyan-50 flex items-center justify-center text-cyan-500 mb-3">
+						<Calendar className="size-5" />
+					</div>
+					<h4 className="text-xs font-semibold text-gray-700">No Upcoming Events</h4>
+					<p className="text-[10px] text-gray-400 mt-1 max-w-[180px] mx-auto leading-relaxed">
+						There are no scheduled events at the moment. Stay tuned!
+					</p>
+				</div>
+			</div>
+		);
+	}
 
 	return (
 		<div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
@@ -57,18 +85,22 @@ export default function UpcomingEventsCard() {
 				{events.map((event) => (
 					<div
 						key={event.id}
-						className="group rounded-xl border border-gray-100 overflow-hidden hover:shadow-sm hover:border-cyan-100 transition-all duration-300"
+						className="group rounded-xl border bg-gray-100 border-gray-200 overflow-hidden hover:shadow-sm hover:border-cyan-100 transition-all duration-300"
 					>
 						{/* Banner placeholder */}
-						{event.poster ? (
+						{event.bannerImage ? (
 							<img
-								src={event.poster}
+								src={event.bannerImage}
 								alt={event.name}
 								className="w-full h-20 object-cover"
 							/>
 						) : (
 							<div className="w-full h-20 bg-gradient-to-br from-cyan-50 via-blue-50 to-indigo-50 flex items-center justify-center">
-								<Calendar className="size-6 text-cyan-300" />
+								<img
+									src='/Aurevia.png'
+									alt='Aurevia Logo'
+									className='h-auto w-30 pt-0.5 float-left mr-2 mb-1'
+								/>
 							</div>
 						)}
 
@@ -98,7 +130,7 @@ export default function UpcomingEventsCard() {
 								</div>
 							</div>
 
-							<button className="mt-2.5 w-full flex items-center justify-center gap-1.5 py-1.5 text-[10px] font-semibold text-white bg-linear-to-r from-cyan-500 to-blue-600 rounded-lg hover:shadow-md hover:scale-[1.02] transition-all duration-200 cursor-pointer">
+							<button onClick={() => navigate(`/events/${event.id}`)} className="mt-2.5 w-full flex items-center justify-center gap-1.5 py-1.5 text-[10px] font-semibold text-white bg-linear-to-r from-cyan-500 to-blue-600 rounded-lg hover:shadow-md hover:scale-[1.02] transition-all duration-200 cursor-pointer">
 								<ExternalLink className="size-3" />
 								Join Now
 							</button>

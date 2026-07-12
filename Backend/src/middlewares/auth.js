@@ -16,7 +16,9 @@ const auth = async (req, res, next) => {
 		// Check if token is blacklisted
 		const blacklisted = await isTokenBlacklisted(token);
 		if (blacklisted) {
-			return res.status(401).json({ message: 'Token has been revoked or invalidated' });
+			return res
+				.status(401)
+				.json({ message: 'Token has been revoked or invalidated' });
 		}
 
 		let userId = null;
@@ -28,7 +30,11 @@ const auth = async (req, res, next) => {
 			userId = parts[parts.length - 1];
 			// E.g. mock-jwt-student-u_student_1 -> u_student_1
 			// Determine role from parts
-			userRole = parts.includes('student') ? 'student' : (parts.includes('alumni') ? 'alumni' : 'admin');
+			userRole = parts.includes('student')
+				? 'student'
+				: parts.includes('alumni')
+					? 'alumni'
+					: 'admin';
 		} else {
 			// Real JWT verification
 			const decoded = jwt.verify(token, process.env.JWT_SECRET);
@@ -53,12 +59,17 @@ const auth = async (req, res, next) => {
 		}
 
 		// ── Maintenance Mode Check ──────────────────────────────────────
-		const maintenanceSetting = await SystemSetting.findOne({ key: 'maintenanceMode' });
-		const isMaintenance = maintenanceSetting ? maintenanceSetting.value === true : false;
-		
+		const maintenanceSetting = await SystemSetting.findOne({
+			key: 'maintenanceMode',
+		});
+		const isMaintenance = maintenanceSetting
+			? maintenanceSetting.value === true
+			: false;
+
 		if (isMaintenance && userRole !== 'admin') {
 			return res.status(503).json({
-				message: 'Platform is currently under maintenance. Please try again later.'
+				message:
+					'Platform is currently under maintenance. Please try again later.',
 			});
 		}
 
@@ -68,18 +79,28 @@ const auth = async (req, res, next) => {
 		if (userRole !== 'admin') {
 			// ── Account Moderation Check ────────────────────────────────────
 			if (user.status === 'deleted') {
-				return res.status(403).json({ message: 'Your account no longer exists. Please contact support.' });
+				return res.status(403).json({
+					message:
+						'Your account no longer exists. Please contact support.',
+				});
 			}
 
 			if (user.status === 'banned') {
-				return res.status(403).json({ message: 'You are permanently banned from Aurevia.' });
+				return res.status(403).json({
+					message: 'You are permanently banned from Aurevia.',
+				});
 			}
 
 			if (user.status === 'blocked') {
-				if (user.blockedUntil && new Date(user.blockedUntil) > new Date()) {
-					const dateStr = new Date(user.blockedUntil).toLocaleDateString();
+				if (
+					user.blockedUntil &&
+					new Date(user.blockedUntil) > new Date()
+				) {
+					const dateStr = new Date(
+						user.blockedUntil,
+					).toLocaleDateString();
 					return res.status(403).json({
-						message: `You are temporarily blocked. You can access your account after ${dateStr}.`
+						message: `You are temporarily blocked. You can access your account after ${dateStr}.`,
 					});
 				} else {
 					// Block has expired, auto-restore user status to active
@@ -91,7 +112,10 @@ const auth = async (req, res, next) => {
 
 			// Suspend check -> Spectator Mode
 			if (user.status === 'suspended') {
-				if (user.suspendedUntil && new Date(user.suspendedUntil) > new Date()) {
+				if (
+					user.suspendedUntil &&
+					new Date(user.suspendedUntil) > new Date()
+				) {
 					isSuspended = true;
 				} else {
 					// Suspension expired, auto-restore

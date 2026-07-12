@@ -4,19 +4,19 @@ const hostSchema = new mongoose.Schema({
 	id: { type: String, required: true },
 	name: { type: String, required: true },
 	role: { type: String, default: '' },
-	avatar: { type: String, default: null }
+	avatar: { type: String, default: null },
 });
 
 const speakerSchema = new mongoose.Schema({
 	id: { type: String, required: true },
 	name: { type: String, required: true },
 	role: { type: String, default: '' },
-	avatar: { type: String, default: null }
+	avatar: { type: String, default: null },
 });
 
 const agendaItemSchema = new mongoose.Schema({
 	time: { type: String, required: true },
-	description: { type: String, required: true }
+	description: { type: String, required: true },
 });
 
 const eventSchema = new mongoose.Schema(
@@ -58,6 +58,10 @@ const eventSchema = new mongoose.Schema(
 		location: {
 			type: String,
 			default: '',
+		},
+		meetingLink: {
+			type: String,
+			default: null,
 		},
 		capacity: {
 			type: Number,
@@ -106,7 +110,7 @@ const eventSchema = new mongoose.Schema(
 	},
 	{
 		timestamps: true,
-	}
+	},
 );
 
 const Event = mongoose.model('Event', eventSchema);

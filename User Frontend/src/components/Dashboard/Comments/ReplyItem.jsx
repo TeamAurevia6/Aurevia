@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Heart, Reply } from 'lucide-react';
+import { formatTimeAgo } from '../../../utils/formatTimeAgo';
 
 /**
  * ReplyItem — indented reply under a comment.
@@ -10,14 +11,22 @@ import { Heart, Reply } from 'lucide-react';
  *   addToast  – toast helper
  */
 export default function ReplyItem({ reply, onLike, addToast }) {
-	const [liked, setLiked] = useState(false);
+	const [liked, setLiked] = useState(reply.isLiked || false);
 	const [likeCount, setLikeCount] = useState(reply.likes || 0);
 
-	const handleLike = () => {
+	const handleLike = async () => {
 		const willLike = !liked;
 		setLiked(willLike);
 		setLikeCount((prev) => (willLike ? prev + 1 : Math.max(0, prev - 1)));
-		onLike?.(reply._id);
+		try {
+			if (onLike) {
+				await onLike(reply._id);
+			}
+		} catch (err) {
+			console.error("Failed to like reply:", err);
+			setLiked(!willLike);
+			setLikeCount((prev) => (!willLike ? prev + 1 : Math.max(0, prev - 1)));
+		}
 	};
 
 	const initials = reply.user?.name
@@ -26,13 +35,22 @@ export default function ReplyItem({ reply, onLike, addToast }) {
 				.map((w) => w[0])
 				.join('')
 				.slice(0, 2)
+				.toUpperCase()
 		: '?';
 
 	return (
 		<div className="flex gap-2.5 ml-10 mt-2 group">
 			{/* Avatar */}
-			<div className="w-7 h-7 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white font-semibold text-[10px] shrink-0">
-				{initials}
+			<div className="w-7 h-7 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white font-semibold text-[10px] shrink-0 overflow-hidden">
+				{reply.user?.avatar || reply.user?.profileImage ? (
+					<img
+						src={reply.user.avatar || reply.user.profileImage}
+						alt={reply.user.name}
+						className="w-full h-full object-cover"
+					/>
+				) : (
+					<span>{initials}</span>
+				)}
 			</div>
 
 			{/* Content */}
@@ -49,7 +67,7 @@ export default function ReplyItem({ reply, onLike, addToast }) {
 				{/* Actions */}
 				<div className="flex items-center gap-4 mt-1 px-1">
 					<span className="text-[10px] text-gray-400">
-						{reply.createdAt}
+						{formatTimeAgo(reply.createdAt)}
 					</span>
 					<button
 						onClick={handleLike}
