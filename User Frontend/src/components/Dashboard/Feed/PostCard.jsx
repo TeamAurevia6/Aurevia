@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { toast } from 'sonner';
+import { toast } from "sonner";
 import {
   Heart,
   MessageCircle,
@@ -73,7 +73,13 @@ export default function PostCard({
     setIsSaved(!!post.isSaved);
     setLiked(!!post.isLiked);
     setLikeCount(post.likes || 0);
-    setConnStatus(post.user?.connectionStatus === "blocked" ? "blocked" : post.user?.isConnected ? "connected" : "none");
+    setConnStatus(
+      post.user?.connectionStatus === "blocked"
+        ? "blocked"
+        : post.user?.isConnected
+          ? "connected"
+          : "none",
+    );
   }, [post]);
 
   // Close menu on outside click
@@ -94,13 +100,15 @@ export default function PostCard({
         try {
           const res = await api.get(`/api/profile/${authorId}`);
           if (res.data) {
-            const mapped = res.data.connectionStatus === "synced"
-              ? "connected"
-              : res.data.connectionStatus === "pending" || res.data.connectionStatus === "requested"
-                ? "requested"
-                : res.data.connectionStatus === "blocked"
-                  ? "blocked"
-                  : "none";
+            const mapped =
+              res.data.connectionStatus === "synced"
+                ? "connected"
+                : res.data.connectionStatus === "pending" ||
+                    res.data.connectionStatus === "requested"
+                  ? "requested"
+                  : res.data.connectionStatus === "blocked"
+                    ? "blocked"
+                    : "none";
             setConnStatus(mapped);
           }
         } catch (e) {
@@ -126,8 +134,8 @@ export default function PostCard({
       addToast?.("Your account is suspended. Action disabled.", "error");
       return;
     }
-    if (sessionStorage.getItem('demoMode')) {
-      toast.error('You are in Demo Mode. Changes are disabled.');
+    if (sessionStorage.getItem("demoMode")) {
+      toast.error("You are in Demo Mode. Changes are disabled.");
     }
     const willLike = !liked;
     setLiked(willLike);
@@ -161,8 +169,8 @@ export default function PostCard({
       onSync?.(authorId);
     } catch (err) {
       console.error("Error sending sync request:", err);
-      const errMsg = err.response?.data?.message || '';
-      if (errMsg.includes('already sent you a sync request')) {
+      const errMsg = err.response?.data?.message || "";
+      if (errMsg.includes("already sent you a sync request")) {
         addToast?.(errMsg, "info");
       } else {
         addToast?.("Failed to send request", "error");
@@ -206,7 +214,10 @@ export default function PostCard({
         break;
       case "block":
         try {
-          await api.post("/api/connections/respond", { senderId: authorId, action: "block" });
+          await api.post("/api/connections/respond", {
+            senderId: authorId,
+            action: "block",
+          });
           setConnStatus("blocked");
           addToast?.("User blocked", "info");
           window.dispatchEvent(new Event("aurevia_connection_change"));
@@ -278,7 +289,9 @@ export default function PostCard({
             <p className="text-xs text-gray-500 truncate">
               {post.user?.designation || post.user?.bio}
             </p>
-            <p className="text-[11px] text-gray-400 mt-0.5">{formatTimeAgo(post.createdAt)}</p>
+            <p className="text-[11px] text-gray-400 mt-0.5">
+              {formatTimeAgo(post.createdAt)}
+            </p>
           </div>
         </div>
 
@@ -377,7 +390,8 @@ export default function PostCard({
                             key={item.action}
                             onClick={() => handleMenuAction(item.action)}
                             className={`w-full flex items-center gap-3 px-4 py-2 text-sm hover:bg-gray-50 transition-colors cursor-pointer text-left font-medium ${
-                              item.action === "block" || item.action === "report"
+                              item.action === "block" ||
+                              item.action === "report"
                                 ? "text-red-500 hover:bg-red-50"
                                 : "text-gray-700"
                             }`}
@@ -402,9 +416,17 @@ export default function PostCard({
         </p>
         <TaggedUsersList post={post} />
         {/* Unified Media Slider */}
-        {((post.images && post.images.length > 0) || post.image || post.video) && (
+        {((post.images && post.images.length > 0) ||
+          post.image ||
+          post.video) && (
           <PostMediaSlider
-            images={post.images && post.images.length > 0 ? post.images : (post.image ? [post.image] : [])}
+            images={
+              post.images && post.images.length > 0
+                ? post.images
+                : post.image
+                  ? [post.image]
+                  : []
+            }
             video={post.video}
           />
         )}
@@ -476,17 +498,11 @@ export default function PostCard({
           <span>Share</span>
         </button>
       </div>
-      <ReportReasonModal 
+      <ReportReasonModal
         isOpen={isReportModalOpen}
         onClose={() => setIsReportModalOpen(false)}
         onSubmit={handleReportSubmit}
         title="Report Post"
-      />
-      <ImageModal
-        isOpen={isImageModalOpen}
-        onClose={() => setIsImageModalOpen(false)}
-        images={post.images && post.images.length > 0 ? post.images : (post.image ? [post.image] : [])}
-        initialIndex={selectedImageIndex}
       />
     </article>
   );
