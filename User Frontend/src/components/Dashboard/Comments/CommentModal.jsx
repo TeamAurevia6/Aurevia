@@ -185,7 +185,7 @@ export default function CommentModal({ post, currentUser, onClose, addToast }) {
 								{post.user?.name}
 							</p>
 							<p className="text-xs text-gray-500 truncate">
-								{post.user?.bio || post.user?.designation}
+								{post.user?.designation || post.user?.bio}
 							</p>
 						</div>
 					</div>

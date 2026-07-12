@@ -20,6 +20,8 @@ import { copyPostLink } from "../../../utils/copyPostLink";
 import { sharePost } from "../../../utils/sharePost";
 import { formatTimeAgo } from "../../../utils/formatTimeAgo";
 import TaggedUsersList from "./TaggedUsersList";
+import ImageModal from "../../shared/ImageModal";
+import PostMediaSlider from "../../shared/PostMediaSlider";
 
 /**
  * PostCard — renders a single post in the feed.
@@ -43,6 +45,8 @@ export default function PostCard({
   const [likeCount, setLikeCount] = useState(post.likes || 0);
   const [showMenu, setShowMenu] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
+  const [isImageModalOpen, setIsImageModalOpen] = useState(false);
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
 
   const handleReportSubmit = async (reason) => {
     try {
@@ -276,7 +280,7 @@ export default function PostCard({
               {post.user?.name}
             </h3>
             <p className="text-xs text-gray-500 truncate">
-              {post.user?.bio || post.user?.designation}
+              {post.user?.designation || post.user?.bio}
             </p>
             <p className="text-[11px] text-gray-400 mt-0.5">{formatTimeAgo(post.createdAt)}</p>
           </div>
@@ -284,112 +288,114 @@ export default function PostCard({
 
         {/* Top right action */}
         <div className="relative shrink-0 ml-2" ref={menuRef}>
-          {isOwnPost ? (
-            <>
-              <button
-                onClick={() => setShowMenu(!showMenu)}
-                className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
-                aria-label="Post options"
-              >
-                <MoreHorizontal className="size-5 text-gray-400" />
-              </button>
-
-              {showMenu && (
-                <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-1.5 z-20 animate-in fade-in slide-in-from-top-2 duration-200">
+          <div className="flex items-center gap-2">
+            {/* Sync state buttons if not own post */}
+            {!isOwnPost && (
+              <>
+                {connStatus === "requested" && (
                   <button
-                    onClick={() => {
-                      copyPostLink(post.id, addToast);
-                      setShowMenu(false);
-                    }}
-                    className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer text-left font-medium"
+                    disabled
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-400 bg-gray-50 border border-gray-200 rounded-lg cursor-not-allowed"
                   >
-                    <span>Copy Post Link</span>
+                    <Clock className="size-3.5" />
+                    Requested
                   </button>
-                </div>
-              )}
-            </>
-          ) : connStatus === "connected" ? (
-            <>
-              <button
-                onClick={() => setShowMenu(!showMenu)}
-                className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
-                aria-label="Post options"
-              >
-                <MoreHorizontal className="size-5 text-gray-400" />
-              </button>
+                )}
+                {connStatus === "blocked" && (
+                  <button
+                    disabled
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-400 bg-gray-50 border border-gray-200 rounded-lg cursor-not-allowed"
+                  >
+                    <Ban className="size-3.5 text-red-400" />
+                    Blocked
+                  </button>
+                )}
+                {connStatus === "none" && (
+                  <button
+                    onClick={handleSync}
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-cyan-600 bg-cyan-50 hover:bg-cyan-100 rounded-lg transition-colors cursor-pointer"
+                  >
+                    <UserPlus className="size-3.5" />
+                    Sync
+                  </button>
+                )}
+              </>
+            )}
 
-              {showMenu && (
-                <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-1.5 z-20 animate-in fade-in slide-in-from-top-2 duration-200">
-                  {[
-                    isSaved
-                      ? {
-                          action: "unsave",
-                          icon: BookmarkX,
-                          label: "Unsave",
-                        }
-                      : {
-                          action: "save",
-                          icon: Bookmark,
-                          label: "Save",
+            {/* Options menu (3-dot) */}
+            {(isOwnPost || connStatus !== "blocked") && (
+              <div className="relative">
+                <button
+                  onClick={() => setShowMenu(!showMenu)}
+                  className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
+                  aria-label="Post options"
+                >
+                  <MoreHorizontal className="size-5 text-gray-400" />
+                </button>
+
+                {showMenu && (
+                  <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-1.5 z-20 animate-in fade-in slide-in-from-top-2 duration-200">
+                    {isOwnPost ? (
+                      <button
+                        onClick={() => {
+                          copyPostLink(post.id, addToast);
+                          setShowMenu(false);
+                        }}
+                        className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer text-left font-medium"
+                      >
+                        <span>Copy Post Link</span>
+                      </button>
+                    ) : (
+                      [
+                        isSaved
+                          ? {
+                              action: "unsave",
+                              icon: BookmarkX,
+                              label: "Unsave",
+                            }
+                          : {
+                              action: "save",
+                              icon: Bookmark,
+                              label: "Save",
+                            },
+
+                        {
+                          action: "report",
+                          icon: Flag,
+                          label: "Report",
                         },
-
-                    {
-                      action: "report",
-                      icon: Flag,
-                      label: "Report",
-                    },
-                    {
-                      action: "block",
-                      icon: Ban,
-                      label: "Block",
-                    },
-                    {
-                      action: "unsync",
-                      icon: UserMinus,
-                      label: "Unsync",
-                    },
-                  ].map((item) => (
-                    <button
-                      key={item.action}
-                      onClick={() => handleMenuAction(item.action)}
-                      className={`w-full flex items-center gap-3 px-4 py-2 text-sm hover:bg-gray-50 transition-colors cursor-pointer ${
-                        item.action === "block" || item.action === "report"
-                          ? "text-red-500 hover:bg-red-50"
-                          : "text-gray-700"
-                      }`}
-                    >
-                      <item.icon className="size-4" />
-                      <span>{item.label}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </>
-          ) : connStatus === "requested" ? (
-            <button
-              disabled
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-400 bg-gray-50 border border-gray-200 rounded-lg cursor-not-allowed"
-            >
-              <Clock className="size-3.5" />
-              Requested
-            </button>
-          ) : connStatus === "blocked" ? (
-            <button
-              disabled
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-400 bg-gray-50 border border-gray-200 rounded-lg cursor-not-allowed"
-            >
-              <Ban className="size-3.5 text-red-400" />
-              Blocked
-            </button>
-          ) : (
-            <button
-              onClick={handleSync}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-cyan-600 bg-cyan-50 hover:bg-cyan-100 rounded-lg transition-colors cursor-pointer"
-            >
-              <UserPlus className="size-3.5" />
-              Sync
-            </button>
-          )}
+                        {
+                          action: "block",
+                          icon: Ban,
+                          label: "Block",
+                        },
+                        connStatus === "connected" && {
+                          action: "unsync",
+                          icon: UserMinus,
+                          label: "Unsync",
+                        },
+                      ]
+                        .filter(Boolean)
+                        .map((item) => (
+                          <button
+                            key={item.action}
+                            onClick={() => handleMenuAction(item.action)}
+                            className={`w-full flex items-center gap-3 px-4 py-2 text-sm hover:bg-gray-50 transition-colors cursor-pointer text-left font-medium ${
+                              item.action === "block" || item.action === "report"
+                                ? "text-red-500 hover:bg-red-50"
+                                : "text-gray-700"
+                            }`}
+                          >
+                            <item.icon className="size-4" />
+                            <span>{item.label}</span>
+                          </button>
+                        ))
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -399,11 +405,11 @@ export default function PostCard({
           {post.content}
         </p>
         <TaggedUsersList post={post} />
-        {post.image && (
-          <img
-            src={post.image}
-            alt="Post"
-            className="mt-3 rounded-xl w-full max-h-96 object-cover"
+        {/* Unified Media Slider */}
+        {((post.images && post.images.length > 0) || post.image || post.video) && (
+          <PostMediaSlider
+            images={post.images && post.images.length > 0 ? post.images : (post.image ? [post.image] : [])}
+            video={post.video}
           />
         )}
       </div>
@@ -479,6 +485,12 @@ export default function PostCard({
         onClose={() => setIsReportModalOpen(false)}
         onSubmit={handleReportSubmit}
         title="Report Post"
+      />
+      <ImageModal
+        isOpen={isImageModalOpen}
+        onClose={() => setIsImageModalOpen(false)}
+        images={post.images && post.images.length > 0 ? post.images : (post.image ? [post.image] : [])}
+        initialIndex={selectedImageIndex}
       />
     </article>
   );

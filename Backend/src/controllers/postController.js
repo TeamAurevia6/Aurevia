@@ -63,8 +63,8 @@ export const getPosts = async (req, res) => {
 		const populatedPosts = await Promise.all(
 			postsList.map(async (post) => {
 				const author = await User.findOne({ userId: post.userId }).lean();
-				if (!author || author.status === 'deleted' || author.status === 'banned') {
-					return null; // Skip deleted user posts
+				if (!author || (req.userRole !== 'admin' && (author.status === 'deleted' || author.status === 'banned'))) {
+					return null; // Skip deleted user posts unless requested by admin
 				}
 				
 				const isLiked = post.likes.includes(myId);
@@ -134,7 +134,9 @@ export const getPosts = async (req, res) => {
 export const getSavedPosts = async (req, res) => {
 	try {
 		const myId = req.userId;
-		const bookmarks = await SavedPost.find({ userId: myId }).lean();
+		const { profileId } = req.query;
+		const targetUserId = (req.userRole === 'admin' && profileId) ? profileId : myId;
+		const bookmarks = await SavedPost.find({ userId: targetUserId }).lean();
 		const postIds = bookmarks.map(b => b.postId);
 
 		const postsList = await Post.find({ _id: { $in: postIds } }).lean();
@@ -147,7 +149,10 @@ export const getSavedPosts = async (req, res) => {
 		const populatedPosts = await Promise.all(
 			postsList.map(async (post) => {
 				const author = await User.findOne({ userId: post.userId }).lean();
-				if (!author || author.status === 'deleted' || author.status === 'banned' || allExcludedUserIds.includes(post.userId)) return null;
+				if (!author) return null;
+				if (req.userRole !== 'admin') {
+					if (author.status === 'deleted' || author.status === 'banned' || allExcludedUserIds.includes(post.userId)) return null;
+				}
 
 				const isLiked = post.likes.includes(myId);
 
@@ -212,14 +217,20 @@ export const getPostById = async (req, res) => {
 		}
 
 		const author = await User.findOne({ userId: post.userId }).lean();
-		if (!author || author.status === 'deleted' || author.status === 'banned') {
-			return res.status(404).json({ message: 'Author account inactive' });
+		if (!author) {
+			return res.status(404).json({ message: 'Author account not found' });
 		}
 
-		const myRecord = await User.findOne({ userId: myId }).lean();
-		const blockedUsers = myRecord?.blockedUsers || [];
-		if (blockedUsers.includes(post.userId) || author.blockedUsers?.includes(myId)) {
-			return res.status(404).json({ message: 'Post not found' });
+		if (req.userRole !== 'admin') {
+			if (author.status === 'deleted' || author.status === 'banned') {
+				return res.status(404).json({ message: 'Author account inactive' });
+			}
+
+			const myRecord = await User.findOne({ userId: myId }).lean();
+			const blockedUsers = myRecord?.blockedUsers || [];
+			if (blockedUsers.includes(post.userId) || author.blockedUsers?.includes(myId)) {
+				return res.status(404).json({ message: 'Post not found' });
+			}
 		}
 
 		const isLiked = post.likes.includes(myId);

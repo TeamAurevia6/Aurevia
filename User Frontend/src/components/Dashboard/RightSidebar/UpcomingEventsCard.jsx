@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Calendar, MapPin, Clock, ExternalLink } from 'lucide-react';
+import { useNavigate } from "react-router-dom";
+
 import api from '../../../services/api';
 
 /**
@@ -9,6 +11,7 @@ import api from '../../../services/api';
 export default function UpcomingEventsCard() {
 	const [events, setEvents] = useState([]);
 	const [loading, setLoading] = useState(true);
+	const navigate = useNavigate();
 
 	useEffect(() => {
 		const fetch = async () => {
@@ -82,18 +85,22 @@ export default function UpcomingEventsCard() {
 				{events.map((event) => (
 					<div
 						key={event.id}
-						className="group rounded-xl border border-gray-100 overflow-hidden hover:shadow-sm hover:border-cyan-100 transition-all duration-300"
+						className="group rounded-xl border bg-gray-100 border-gray-200 overflow-hidden hover:shadow-sm hover:border-cyan-100 transition-all duration-300"
 					>
 						{/* Banner placeholder */}
-						{event.poster ? (
+						{event.bannerImage ? (
 							<img
-								src={event.poster}
+								src={event.bannerImage}
 								alt={event.name}
 								className="w-full h-20 object-cover"
 							/>
 						) : (
 							<div className="w-full h-20 bg-gradient-to-br from-cyan-50 via-blue-50 to-indigo-50 flex items-center justify-center">
-								<Calendar className="size-6 text-cyan-300" />
+								<img
+									src='/Aurevia.png'
+									alt='Aurevia Logo'
+									className='h-auto w-30 pt-0.5 float-left mr-2 mb-1'
+								/>
 							</div>
 						)}
 
@@ -123,7 +130,7 @@ export default function UpcomingEventsCard() {
 								</div>
 							</div>
 
-							<button className="mt-2.5 w-full flex items-center justify-center gap-1.5 py-1.5 text-[10px] font-semibold text-white bg-linear-to-r from-cyan-500 to-blue-600 rounded-lg hover:shadow-md hover:scale-[1.02] transition-all duration-200 cursor-pointer">
+							<button onClick={() => navigate(`/events/${event.id}`)} className="mt-2.5 w-full flex items-center justify-center gap-1.5 py-1.5 text-[10px] font-semibold text-white bg-linear-to-r from-cyan-500 to-blue-600 rounded-lg hover:shadow-md hover:scale-[1.02] transition-all duration-200 cursor-pointer">
 								<ExternalLink className="size-3" />
 								Join Now
 							</button>
