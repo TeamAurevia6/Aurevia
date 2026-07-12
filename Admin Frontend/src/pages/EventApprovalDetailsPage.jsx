@@ -15,6 +15,13 @@ import {
 	UserCheck
 } from 'lucide-react';
 
+const getInitials = (name) => {
+	if (!name) return 'A';
+	const parts = name.trim().split(/\s+/);
+	if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+	return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+};
+
 /* ==========================================
    Local CapacityBadge Component
    ========================================== */
@@ -120,7 +127,7 @@ export default function EventApprovalDetailsPage() {
 	const { id } = useParams();
 	const navigate = useNavigate();
 	const { selectedEvent, loadEventById, approveEvent, rejectEvent, loading } = useEvents();
-	
+
 	const [rejectModalOpen, setRejectModalOpen] = useState(false);
 	const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -238,11 +245,10 @@ export default function EventApprovalDetailsPage() {
 							{/* Mode Badge overlay */}
 							<div className="absolute top-4 left-4 z-10 flex gap-2">
 								<span
-									className={`inline-flex items-center gap-1 text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full shadow-md backdrop-blur-md border ${
-										selectedEvent.mode === "Online"
+									className={`inline-flex items-center gap-1 text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full shadow-md backdrop-blur-md border ${selectedEvent.mode === "Online"
 											? "bg-blue-500/10 text-blue-400 border-blue-500/25"
 											: "bg-indigo-500/10 text-indigo-400 border-indigo-500/25"
-									}`}
+										}`}
 								>
 									{selectedEvent.mode === "Online" ? <Video size={10} /> : <MapPin size={10} />}
 									{selectedEvent.mode}
@@ -262,7 +268,7 @@ export default function EventApprovalDetailsPage() {
 									{selectedEvent.creator?.avatar ? (
 										<img src={selectedEvent.creator.avatar} alt={selectedEvent.creatorName} className="size-full rounded-full object-cover" />
 									) : (
-										(selectedEvent.creatorName || selectedEvent.creator?.name || 'A').charAt(0)
+										getInitials(selectedEvent.creatorName || selectedEvent.creator?.name)
 									)}
 								</div>
 								<div>
