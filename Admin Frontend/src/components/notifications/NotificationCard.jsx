@@ -4,6 +4,13 @@ import { MoreVertical, Calendar, User, FileText, MessageSquare } from 'lucide-re
 import { useAdminNotifications, formatNotificationTime } from '../../context/AdminNotificationContext';
 import NotificationDropdown from './NotificationDropdown';
 
+const getInitials = (name) => {
+	if (!name) return 'A';
+	const parts = name.trim().split(/\s+/);
+	if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+	return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+};
+
 export default function NotificationCard({ notification }) {
 	const navigate = useNavigate();
 	const { markRead, setSelectedPost, setSelectedComment } = useAdminNotifications();
@@ -128,7 +135,7 @@ export default function NotificationCard({ notification }) {
 					/>
 				) : (
 					<div className="size-11 rounded-full bg-linear-to-tr from-purple-500/30 to-indigo-500/30 flex items-center justify-center font-bold text-white text-sm border border-white/10">
-						{sender ? sender.name.split(' ').map(n => n[0]).join('') : 'A'}
+						{getInitials(sender?.name)}
 					</div>
 				)}
 				<div className={`absolute -bottom-1 -right-1 p-1 rounded-full bg-slate-900 border border-white/10 text-slate-300 ${config.color.split(' ')[1]}`}>
