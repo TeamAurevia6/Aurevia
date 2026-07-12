@@ -19,6 +19,7 @@ import {
 import { useEvents } from "../../context/EventContext";
 import { isJoinButtonEnabled, isEventEnded } from "../../lib/eventHelpers";
 import { getCurrentUser } from "../../services/authService";
+import { toast } from 'sonner';
 
 /* ==========================================
    CapacityBadge Component
@@ -193,6 +194,12 @@ function EventCard({ event }) {
 								onClick={(e) => {
 									e.preventDefault();
 									e.stopPropagation();
+									if (sessionStorage.getItem('demoMode')) {
+										toast.error('You are in Demo Mode. Changes are disabled.', {
+											id: 'demo-mode-action-warning'
+										});
+										return;
+									}
 									const shareUrl = `${window.location.origin}/events/${event.id}`;
 									navigator.clipboard.writeText(shareUrl);
 									addToast(
@@ -280,6 +287,12 @@ function MyEventCard({ event }) {
 
 	const handleShare = (e) => {
 		e.stopPropagation();
+		if (sessionStorage.getItem('demoMode')) {
+			toast.error('You are in Demo Mode. Changes are disabled.', {
+				id: 'demo-mode-action-warning'
+			});
+			return;
+		}
 		const shareUrl = `${window.location.origin}/events/${event.id}`;
 		navigator.clipboard.writeText(shareUrl);
 		addToast("Event link copied to clipboard!", "success");

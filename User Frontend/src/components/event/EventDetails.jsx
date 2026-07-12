@@ -21,6 +21,7 @@ import {
 import { useEvents } from '../../context/EventContext';
 import { isJoinButtonEnabled, isEventEnded } from "../../lib/eventHelpers";
 import { getCurrentUser } from "../../services/authService";
+import { toast } from 'sonner';
 import EventForm from "./EventForm";
 
 /* ==========================================
@@ -39,7 +40,7 @@ function CapacityBadge({ registered, capacity }) {
 		colorClass = "text-amber-700";
 		progressColor = "bg-amber-500";
 	}
-	
+
 	return (
 		<div className="flex flex-col gap-1.5 w-full">
 			<div className={`inline-flex items-center justify-between px-3 py-1 rounded-lg text-xs font-bold ${colorClass}`}>
@@ -148,9 +149,10 @@ export default function EventDetails({ event }) {
 		goLiveEvent,
 	} = useEvents();
 
-	const isRegistered = event ? registeredEvents.some((e) => e.id === event.id) : false;
-	const isFull = event ? event.registeredCount >= event.maxCapacity : false;
 	const isEnded = event ? isEventEnded(event) : false;
+	const isDemoMode = !!sessionStorage.getItem('demoMode');
+	const isRegistered = event ? (registeredEvents.some((e) => e.id === event.id) || (isDemoMode && event.isPosted && !isEnded)) : false;
+	const isFull = event ? event.registeredCount >= event.maxCapacity : false;
 
 	const [isClosed, setIsClosed] = useState(false);
 	const [isEditOpen, setIsEditOpen] = useState(false);
@@ -209,6 +211,35 @@ export default function EventDetails({ event }) {
 	};
 
 	const renderCreatorOptions = () => {
+		const isDemoMode = !!sessionStorage.getItem('demoMode');
+		if (isDemoMode && event.isPosted && !isEnded) {
+			return (
+				<div className="space-y-3">
+					<button
+						onClick={() => setIsEditOpen(true)}
+						className="w-full py-3 rounded-2xl border border-slate-400 hover:bg-slate-50 text-slate-700 font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+					>
+						<Edit size={15} className="text-cyan-600" />
+						Edit Event
+					</button>
+					<button
+						onClick={handleShare}
+						className="w-full py-3 rounded-2xl border border-slate-400 hover:bg-slate-50 text-slate-700 font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+					>
+						<Share2 size={15} className="text-cyan-600" />
+						Share Event
+					</button>
+					<button
+						disabled
+						className="w-full py-3.5 rounded-2xl bg-slate-100 border border-slate-300 text-slate-400 font-black text-sm cursor-not-allowed select-none flex items-center justify-center gap-1.5"
+					>
+						<Radio size={16} />
+						Live Event
+					</button>
+				</div>
+			);
+		}
+
 		if (isEnded) {
 			return (
 				<div className="space-y-3">
@@ -485,6 +516,12 @@ export default function EventDetails({ event }) {
 	};
 
 	const handleShare = () => {
+		if (sessionStorage.getItem('demoMode')) {
+			toast.error('You are in Demo Mode. Changes are disabled.', {
+				id: 'demo-mode-action-warning'
+			});
+			return;
+		}
 		if (currentUser && currentUser.suspendedUntil && new Date(currentUser.suspendedUntil) > new Date()) {
 			addToast?.('Your account is suspended. Action disabled.', 'error');
 			return;

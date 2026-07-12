@@ -111,7 +111,7 @@ export default function ActiveUserTable() {
 				{/* Search & Filters */}
 				<div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
 					{/* Search Field */}
-					<div className="relative flex-1 min-w-[200px] sm:flex-none">
+					<div className="relative flex-1 min-w-50 sm:flex-none">
 						<Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-slate-400" />
 						<input
 							type="text"
@@ -181,7 +181,7 @@ export default function ActiveUserTable() {
 													className="size-9 rounded-full object-cover border border-white/10"
 												/>
 											) : (
-												<div className="size-9 rounded-full bg-gradient-to-tr from-purple-500/30 to-indigo-500/30 flex items-center justify-center font-bold text-white text-xs border border-white/10">
+												<div className="size-9 rounded-full bg-linear-to-tr from-purple-500/30 to-indigo-500/30 flex items-center justify-center font-bold text-white text-xs border border-white/10">
 													{getInitials(user.name)}
 												</div>
 											)}

@@ -116,3 +116,14 @@ export const logoutUser = async (req, res) => {
 		res.status(500).json({ message: 'Server error' });
 	}
 };
+
+export const getMaintenanceStatus = async (req, res) => {
+	try {
+		const maintenanceSetting = await SystemSetting.findOne({ key: 'maintenanceMode' });
+		const isMaintenance = maintenanceSetting ? maintenanceSetting.value === true : false;
+		res.status(200).json({ maintenanceMode: isMaintenance });
+	} catch (error) {
+		console.error('Error fetching maintenance status:', error.message);
+		res.status(500).json({ message: 'Server error' });
+	}
+};
