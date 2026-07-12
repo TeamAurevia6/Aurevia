@@ -14,27 +14,25 @@ import { initSocket } from "./src/socket/index.js";
 import { onlineUsers } from "./src/socket/presence.socket.js";
 import { startScheduler } from "./src/services/scheduler.js";
 
-const PORT = process.env.PORT || 8000;
-const CLIENT_URL = process.env.CLIENT_URL || "http://localhost:5173";
+const PORT = process.env.PORT;
+const allowedOrigins = [
+	process.env.USER_CLIENT_URL,
+	process.env.ADMIN_CLIENT_URL,
+];
 
 const server = http.createServer(app);
 
 const io = new Server(server, {
-  cors: {
-    origin: [
-      CLIENT_URL,
-      "http://localhost:5173",
-      "http://localhost:5174",
-      "http://localhost:5175",
-      "http://localhost:3000",
-    ],
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
-    credentials: true,
-  },
-  maxHttpBufferSize: 100 * 1024 * 1024,
+	cors: {
+		origin: allowedOrigins,
+		methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+		credentials: true,
+	},
+	maxHttpBufferSize: 100 * 1024 * 1024,
 });
 
 // Store references in app context
+app.set('allowedOrigins', allowedOrigins);
 app.set("socketio", io);
 app.set("onlineUsers", onlineUsers);
 app.set("socketUsers", onlineUsers);

@@ -1,7 +1,6 @@
 import { io } from "socket.io-client";
 
-// In development, fall back to localhost:5000 if VITE_SOCKET_URL is not defined
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || "http://localhost:8000";
+const SOCKET_URL = import.meta.env.VITE_SOCKET_URL;
 
 let socket = null;
 

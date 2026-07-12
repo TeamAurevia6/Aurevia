@@ -17,16 +17,27 @@ import { demoInterceptor } from "./middlewares/demoInterceptor.js";
 
 const app = express();
 
+app.use((req, res, next) => {
+	req.allowedOrigins = req.app.get('allowedOrigins');
+	next();
+});
+
 // Config Middleware
 app.use(
-  cors({
-    origin: [
-      "http://localhost:5173",
-      "http://localhost:5174",
-      "http://localhost:3000",
-    ],
-    credentials: true,
-  }),
+	cors({
+		origin(origin, callback) {
+			const allowedOrigins = app.get('allowedOrigins');
+
+			if (!origin) return callback(null, true);
+
+			if (allowedOrigins.includes(origin)) {
+				return callback(null, true);
+			}
+
+			callback(new Error('Origin not allowed by CORS'));
+		},
+		credentials: true,
+	}),
 );
 
 app.use(express.json({ limit: "150mb" }));
@@ -36,7 +47,7 @@ app.use(demoInterceptor);
 
 // Health Check API
 app.get("/health", (req, res) => {
-  res.status(200).json({ status: "ok", service: "Aurevia Unified Backend" });
+	res.status(200).json({ status: "ok", service: "Aurevia Unified Backend" });
 });
 
 // Routing mount points matching Frontend API calls
