@@ -62,7 +62,7 @@ export default function ChatPage() {
 				const res = await api.get('/api/connections/synced');
 				setChatUsers(res.data || []);
 			} catch (err) {
-				console.error('Failed to load synced chat users:', err);
+				console.error("Failed to load synced chat users:", err);
 			}
 		};
 
@@ -352,10 +352,10 @@ export default function ChatPage() {
 			text,
 			attachment: attachment
 				? {
-						name: attachment.name,
-						type: attachment.type,
-						data: attachment.data,
-					}
+					name: attachment.name,
+					type: attachment.type,
+					data: attachment.data,
+				}
 				: null,
 			createdAt: new Date().toISOString(),
 			isSeen: false,
@@ -468,9 +468,8 @@ export default function ChatPage() {
 					<div className='flex-1 grid grid-cols-1 md:grid-cols-12 gap-5 h-full overflow-hidden'>
 						{/* Conversations List Column */}
 						<div
-							className={`h-full overflow-hidden md:col-span-5 lg:col-span-4 ${
-								selectedChat ? 'hidden md:block' : 'block'
-							}`}
+							className={`h-full overflow-hidden md:col-span-5 lg:col-span-4 ${selectedChat ? 'hidden md:block' : 'block'
+								}`}
 						>
 							<ChatList
 								users={sortedUsers}
@@ -488,9 +487,8 @@ export default function ChatPage() {
 
 						{/* Active Conversation Column */}
 						<div
-							className={`h-full overflow-hidden md:col-span-7 lg:col-span-8 ${
-								selectedChat ? 'block' : 'hidden md:block'
-							}`}
+							className={`h-full overflow-hidden md:col-span-7 lg:col-span-8 ${selectedChat ? 'block' : 'hidden md:block'
+								}`}
 						>
 							<ChatWindow
 								selectedChat={selectedChat}

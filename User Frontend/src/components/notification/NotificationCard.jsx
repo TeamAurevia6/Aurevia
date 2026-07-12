@@ -4,6 +4,7 @@ import {
 	Tag,
 	Calendar,
 	Clock,
+	MessageSquare,
 } from 'lucide-react';
 
 /**
@@ -31,7 +32,10 @@ export default function NotificationCard({
 
 		switch (type) {
 			case 'post_like':
+			case 'comment_like':
+			case 'comment':
 			case 'post_tag':
+			case 'post_published':
 				if (relatedPostId) navigate(`/posts/${relatedPostId}`, { state: { background: location } });
 				break;
 			case 'event_alert':
@@ -62,6 +66,22 @@ export default function NotificationCard({
 					dotColor: 'from-rose-400 to-pink-500 shadow-rose-300/40',
 					actionText: 'liked your post',
 				};
+			case 'comment_like':
+				return {
+					icon: Heart,
+					iconColor: 'text-rose-500',
+					bgColor: 'from-rose-400 to-pink-500',
+					dotColor: 'from-rose-400 to-pink-500 shadow-rose-300/40',
+					actionText: message || 'liked your comment',
+				};
+			case 'comment':
+				return {
+					icon: MessageSquare,
+					iconColor: 'text-cyan-500',
+					bgColor: 'from-cyan-400 to-blue-500',
+					dotColor: 'from-cyan-400 to-blue-500 shadow-cyan-300/40',
+					actionText: message || 'replied to your comment',
+				};
 			case 'post_tag':
 				return {
 					icon: Tag,
@@ -85,6 +105,14 @@ export default function NotificationCard({
 					bgColor: 'from-blue-400 to-indigo-500',
 					dotColor: 'from-blue-400 to-indigo-500 shadow-blue-300/40',
 					actionText: message || 'Event reminder',
+				};
+			case 'post_published':
+				return {
+					icon: Clock,
+					iconColor: 'text-emerald-500',
+					bgColor: 'from-emerald-400 to-teal-500',
+					dotColor: 'from-emerald-400 to-teal-500 shadow-emerald-300/40',
+					actionText: message || 'Your scheduled post was published',
 				};
 			default:
 				return {

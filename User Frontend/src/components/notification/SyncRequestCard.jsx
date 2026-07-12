@@ -29,6 +29,14 @@ export default function SyncRequestCard({
 		if (sender?.id) navigate(`/profile/${sender.id}`);
 	};
 
+	const handleAccept = (reqId) => {
+		onAccept?.(reqId, _id);
+	};
+
+	const handleReject = (reqId) => {
+		onReject?.(reqId, _id);
+	};
+
 	const initials = sender?.name
 		? sender.name
 				.split(' ')
@@ -96,8 +104,8 @@ export default function SyncRequestCard({
 					<NotificationActionButtons
 						type="sync_request"
 						requestId={requestId}
-						onAccept={onAccept}
-						onReject={onReject}
+						onAccept={handleAccept}
+						onReject={handleReject}
 						isHandled={isHandled}
 						handledAction={handledAction}
 					/>
