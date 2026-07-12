@@ -25,7 +25,7 @@ export const registerAdmin = async (req, res) => {
 				.json({ message: 'Password must be at least 8 characters' });
 		}
 
-		const ADMIN_SECRET = process.env.ADMIN_SECRET_KEY || '123admin';
+		const ADMIN_SECRET = process.env.ADMIN_SECRET_KEY;
 		if (secretKey !== ADMIN_SECRET) {
 			return res
 				.status(403)
