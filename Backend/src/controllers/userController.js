@@ -75,18 +75,27 @@ export const getUserProfile = async (req, res) => {
 		const targetUserId = id === 'me' ? req.userId : id;
 		const targetUser = await User.findOne({ userId: targetUserId });
 
-		if (!targetUser || targetUser.status === 'deleted') {
+		if (!targetUser) {
 			return res.status(404).json({ message: 'Profile not found' });
 		}
 
-		// Exclude blocked users from profile view
-		const myId = req.userId;
-		if (myId && myId !== targetUser.userId) {
-			const myRecord = await User.findOne({ userId: myId }).lean();
-			if (myRecord?.blockedUsers?.includes(targetUserId) || targetUser.blockedUsers?.includes(myId)) {
+		// Exclude deleted status and block checks unless user is an admin
+		if (req.userRole !== 'admin') {
+			if (targetUser.status === 'deleted') {
 				return res.status(404).json({ message: 'Profile not found' });
 			}
+
+			// Exclude blocked users from profile view
+			const myId = req.userId;
+			if (myId && myId !== targetUser.userId) {
+				const myRecord = await User.findOne({ userId: myId }).lean();
+				if (myRecord?.blockedUsers?.includes(targetUserId) || targetUser.blockedUsers?.includes(myId)) {
+					return res.status(404).json({ message: 'Profile not found' });
+				}
+			}
 		}
+
+		const myId = req.userId;
 
 		// Resolve connection/sync status
 		let syncStatus = 'none';

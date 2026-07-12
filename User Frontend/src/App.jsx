@@ -1,4 +1,5 @@
 import { useState, useEffect, useLayoutEffect } from "react";
+import axios from 'axios';
 import { getToken, getUser, getCurrentUser, updateCurrentUser, logout } from './services/authService';
 import { initSocket, disconnectSocket } from './socket/socket';
 import { HelpdeskProvider } from './context/HelpdeskContext';
@@ -80,12 +81,15 @@ function ScrollToTopLayout() {
 
 	const [showDemoModal, setShowDemoModal] = useState(() => {
 		const isDemo = sessionStorage.getItem('demoMode');
-		const shown = sessionStorage.getItem('demo_modal_shown');
-		return !!isDemo && !shown;
+		const shownJustNow = sessionStorage.getItem('demo_modal_shown');
+		if (shownJustNow === 'true') {
+			sessionStorage.removeItem('demo_modal_shown');
+			return false;
+		}
+		return !!isDemo;
 	});
 
 	const dismissDemoModal = () => {
-		sessionStorage.setItem('demo_modal_shown', 'true');
 		setShowDemoModal(false);
 	};
 
@@ -145,14 +149,34 @@ function ScrollToTopLayout() {
 			navigate('/login', { replace: true });
 		};
 
+		const handleMaintenanceUpdated = async (data) => {
+			console.log("Real-time maintenance mode event received:", data);
+			if (data.enabled) {
+				toast.error('Platform is under maintenance. You have been logged out.', {
+					id: 'maintenance-force-logout',
+				});
+				const expires = new Date(Date.now() + 7 * 864e5).toUTCString();
+				document.cookie = `aurevia_maintenance_mode=true; expires=${expires}; path=/`;
+
+				disconnectSocket();
+				await logout();
+				setUser(null);
+				setShowSuspensionModal(false);
+				setMaintenance(true);
+				navigate('/login', { replace: true });
+			}
+		};
+
 		socketClient.on("user_suspended", handleUserSuspended);
 		socketClient.on("user_unsuspended", handleUserUnsuspended);
 		socketClient.on("user_blocked", handleUserBlocked);
+		socketClient.on("maintenance_updated", handleMaintenanceUpdated);
 		
 		return () => {
 			socketClient.off("user_suspended", handleUserSuspended);
 			socketClient.off("user_unsuspended", handleUserUnsuspended);
 			socketClient.off("user_blocked", handleUserBlocked);
+			socketClient.off("maintenance_updated", handleMaintenanceUpdated);
 		};
 	}, [user, navigate]);
 
@@ -193,24 +217,65 @@ function ScrollToTopLayout() {
 	}, []);
 
 	useEffect(() => {
-		const checkMaintenance = () => {
-			try {
-				const val = getCookie('aurevia_maintenance_mode');
-				const isM = val ? JSON.parse(val) : false;
-				if (isM !== maintenance) {
-					setMaintenance(isM);
-					if (isM) {
-						// Force logout when maintenance is activated
-						sessionStorage.removeItem('demoMode');
-						logout();
-					}
-				}
-			} catch (e) {}
+		const handleMaintenanceDetected = async () => {
+			console.log("Maintenance mode detected via API. Force logging out.");
+			toast.error('Platform is under maintenance. You have been logged out.', {
+				id: 'maintenance-force-logout',
+			});
+			disconnectSocket();
+			await logout();
+			setUser(null);
+			setShowSuspensionModal(false);
+			setMaintenance(true);
+			navigate('/login', { replace: true });
 		};
 
-		const interval = setInterval(checkMaintenance, 1000);
+		window.addEventListener('aurevia_maintenance_detected', handleMaintenanceDetected);
+		return () => {
+			window.removeEventListener('aurevia_maintenance_detected', handleMaintenanceDetected);
+		};
+	}, [navigate]);
+
+	useEffect(() => {
+		const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+		
+		const checkStatus = async () => {
+			try {
+				const res = await axios.get(`${API_URL}/api/auth/maintenance-status`);
+				const isM = res.data?.maintenanceMode === true;
+				
+				if (isM) {
+					// Set cookie locally
+					const expires = new Date(Date.now() + 7 * 864e5).toUTCString();
+					document.cookie = `aurevia_maintenance_mode=true; expires=${expires}; path=/`;
+					
+					if (!maintenance) {
+						setMaintenance(true);
+						sessionStorage.removeItem('demoMode');
+						await logout();
+						setUser(null);
+						setShowSuspensionModal(false);
+						navigate('/login', { replace: true });
+					}
+				} else {
+					// Clear cookie
+					document.cookie = "aurevia_maintenance_mode=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+					if (maintenance) {
+						setMaintenance(false);
+					}
+				}
+			} catch (e) {
+				console.error("Error checking maintenance status:", e);
+			}
+		};
+
+		// Run boot check
+		checkStatus();
+
+		// Set up polling interval (every 3 seconds)
+		const interval = setInterval(checkStatus, 3000);
 		return () => clearInterval(interval);
-	}, [maintenance]);
+	}, [maintenance, navigate]);
 
 	if (maintenance) {
 		return (

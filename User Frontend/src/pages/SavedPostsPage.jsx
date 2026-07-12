@@ -5,7 +5,6 @@ import { sharePost } from '../utils/sharePost';
 import { formatTimeAgo } from '../utils/formatTimeAgo';
 import CommentModal from '../components/Dashboard/Comments/CommentModal';
 import TaggedUsersList from '../components/Dashboard/Feed/TaggedUsersList';
-import ImageModal from '../components/shared/ImageModal';
 import PostMediaSlider from '../components/shared/PostMediaSlider';
 
 import {
@@ -167,8 +166,6 @@ function SavedPostItem({ post, onUnsave, onOpenComments, addToast }) {
 	const [liked, setLiked] = useState(() => !!post.isLiked);
 	const [likeCount, setLikeCount] = useState(post.likes || 0);
 	const [showMenu, setShowMenu] = useState(false);
-	const [isImageModalOpen, setIsImageModalOpen] = useState(false);
-	const [selectedImageIndex, setSelectedImageIndex] = useState(0);
 	const menuRef = useRef(null);
 
 	useEffect(() => {
@@ -314,13 +311,6 @@ function SavedPostItem({ post, onUnsave, onOpenComments, addToast }) {
 					<span>Share</span>
 				</button>
 			</div>
-
-			<ImageModal
-				isOpen={isImageModalOpen}
-				onClose={() => setIsImageModalOpen(false)}
-				images={post.images && post.images.length > 0 ? post.images : (post.image ? [post.image] : [])}
-				initialIndex={selectedImageIndex}
-			/>
 		</article>
 	);
 }

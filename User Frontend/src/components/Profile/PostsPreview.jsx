@@ -12,7 +12,6 @@ import CommentModal from '../Dashboard/Comments/CommentModal';
 import TaggedUsersList from '../Dashboard/Feed/TaggedUsersList';
 import api from '../../services/api';
 import { FileText, Heart, MessageCircle, Share2, Pin as PinIcon } from 'lucide-react';
-import ImageModal from '../shared/ImageModal';
 import PostMediaSlider from '../shared/PostMediaSlider';
 
 export default function PostsPreview({ profile, currentUser, addToast }) {
@@ -21,10 +20,6 @@ export default function PostsPreview({ profile, currentUser, addToast }) {
 	const [loading, setLoading] = useState(true);
 	const [editingPost, setEditingPost] = useState(null);
 	const [commentPost, setCommentPost] = useState(null);
-	const [isImageModalOpen, setIsImageModalOpen] = useState(false);
-	const [selectedImageIndex, setSelectedImageIndex] = useState(0);
-	const [modalImages, setModalImages] = useState([]);
-	const [activePostId, setActivePostId] = useState(null);
 
 	const isOwner = currentUser?.id?.toString() === profile?.id?.toString();
 
@@ -327,18 +322,6 @@ export default function PostsPreview({ profile, currentUser, addToast }) {
 										<span>Share</span>
 									</button>
 								</div>
-
-								{isImageModalOpen && activePostId === post.id && (
-									<ImageModal
-										isOpen={isImageModalOpen}
-										onClose={() => {
-											setIsImageModalOpen(false);
-											setActivePostId(null);
-										}}
-										images={modalImages}
-										initialIndex={selectedImageIndex}
-									/>
-								)}
 							</article>
 						);
 					}

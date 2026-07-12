@@ -18,7 +18,7 @@ export const mockAlumni = [
 		company: 'DeepMind',
 		location: 'London, UK',
 		skills: ['AI Ethics', 'Machine Learning', 'Research', 'Python'],
-		connections: ['2', '201', '202', '101'],
+		connections: ['u_student_1'],
 		blockedUsers: [],
 		experiences: [
 			{

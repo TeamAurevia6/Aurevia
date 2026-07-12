@@ -6,7 +6,6 @@ import { sharePost } from '../../utils/sharePost';
 import { formatTimeAgo } from '../../utils/formatTimeAgo';
 import CommentModal from '../Dashboard/Comments/CommentModal';
 import TaggedUsersList from '../Dashboard/Feed/TaggedUsersList';
-import ImageModal from '../shared/ImageModal';
 import PostMediaSlider from '../shared/PostMediaSlider';
 
 
@@ -15,12 +14,8 @@ export default function SavedPostsSection({ currentUser, addToast }) {
 	const [savedPosts, setSavedPosts] = useState([]);
 	const [loading, setLoading] = useState(true);
 	const [showMenu, setShowMenu] = useState(false);
-	const [isImageModalOpen, setIsImageModalOpen] = useState(false);
-	const [selectedImageIndex, setSelectedImageIndex] = useState(0);
 	const menuRef = useRef(null);
-
 	const post = savedPosts[0]; // Initially show 1 post
-
 	const [liked, setLiked] = useState(false);
 	const [likeCount, setLikeCount] = useState(0);
 	const [commentPost, setCommentPost] = useState(null);
@@ -209,13 +204,6 @@ export default function SavedPostsSection({ currentUser, addToast }) {
 						<span>Share</span>
 					</button>
 				</div>
-
-				<ImageModal
-					isOpen={isImageModalOpen}
-					onClose={() => setIsImageModalOpen(false)}
-					images={post?.images && post.images.length > 0 ? post.images : (post?.image ? [post.image] : [])}
-					initialIndex={selectedImageIndex}
-				/>
 			</article>
 
 			{/* Show More Link */}

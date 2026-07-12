@@ -16,7 +16,6 @@ import ScheduledPostCard from '../components/Profile/ScheduledPostCard';
 import PostCard from '../components/Dashboard/Feed/PostCard';
 import CommentModal from '../components/Dashboard/Comments/CommentModal';
 import TaggedUsersList from '../components/Dashboard/Feed/TaggedUsersList';
-import ImageModal from '../components/shared/ImageModal';
 import PostMediaSlider from '../components/shared/PostMediaSlider';
 
 export default function ProfilePostsPage() {
@@ -33,11 +32,6 @@ export default function ProfilePostsPage() {
 	const [editingPost, setEditingPost] = useState(null);
 	const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 	const [commentPost, setCommentPost] = useState(null);
-
-	const [isImageModalOpen, setIsImageModalOpen] = useState(false);
-	const [selectedImageIndex, setSelectedImageIndex] = useState(0);
-	const [modalImages, setModalImages] = useState([]);
-	const [activePostId, setActivePostId] = useState(null);
 
 	useEffect(() => {
 		const token = sessionStorage.getItem('token');
@@ -373,18 +367,6 @@ export default function ProfilePostsPage() {
 											<span>Share</span>
 										</button>
 									</div>
-
-									{isImageModalOpen && activePostId === post.id && (
-										<ImageModal
-											isOpen={isImageModalOpen}
-											onClose={() => {
-												setIsImageModalOpen(false);
-												setActivePostId(null);
-											}}
-											images={modalImages}
-											initialIndex={selectedImageIndex}
-										/>
-									)}
 								</article>
 							);
 						})

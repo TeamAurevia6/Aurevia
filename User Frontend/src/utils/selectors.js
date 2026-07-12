@@ -39,73 +39,6 @@ const getDeletedCommentIdsSync = () => {
 	}
 };
 
-export const demoStudentUser = {
-	id: 'u_demo_student',
-	uniqueId: 'STU-DEMO-001',
-	role: 'student',
-	name: 'Demo Student',
-	email: 'demo.student@aurevia.com',
-	profileImage: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&h=150&fit=crop',
-	coverImage: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&fit=crop',
-	bio: 'Demo CSE Student | Aurevia Spectator',
-	designation: 'Demo Student Account',
-	department: 'Computer Science and Engineering',
-	batch: '2023-2027',
-	company: 'SKFGI',
-	location: 'Kolkata, India',
-	skills: ['React', 'Node.js', 'Problem Solving'],
-	followers: 0,
-	following: 0,
-	posts: [],
-	savedPosts: [],
-	blockedUsers: [],
-	experiences: [
-		{
-			role: 'Demo Student Account',
-			company: 'SKFGI',
-			duration: '2023 - Present',
-			description: 'Demo session spectator account.'
-		}
-	],
-	features: [],
-	isOnline: true,
-	syncStatus: 'connected',
-	createdAt: new Date().toISOString()
-};
-
-export const demoAlumniUser = {
-	id: 'u_demo_alumni',
-	uniqueId: 'ALU-DEMO-001',
-	role: 'alumni',
-	name: 'Demo Alumni',
-	email: 'demo.alumni@aurevia.com',
-	profileImage: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&h=150&fit=crop',
-	coverImage: 'https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=800&fit=crop',
-	bio: 'Demo Tech Lead | SKFGI Alumni Spectator',
-	designation: 'Demo Alumni Account',
-	department: 'Computer Science and Engineering',
-	batch: '2015-2019',
-	company: 'Google',
-	location: 'California, USA',
-	skills: ['React', 'System Design', 'Mentorship'],
-	followers: 0,
-	following: 0,
-	posts: [],
-	savedPosts: [],
-	blockedUsers: [],
-	experiences: [
-		{
-			role: 'Demo Alumni Account',
-			company: 'Google',
-			duration: '2019 - Present',
-			description: 'Demo session spectator account.'
-		}
-	],
-	features: [],
-	isOnline: true,
-	syncStatus: 'connected',
-	createdAt: new Date().toISOString()
-};
 
 const getUsersFromStorage = () => {
 	let stored = sessionStorage.getItem('aurevia_profiles_v2');
@@ -162,14 +95,6 @@ const getUsersFromStorage = () => {
 		console.error("Failed to parse uploaded users sync in selectors:", e);
 	}
 
-	if (sessionStorage.getItem('demoMode')) {
-		if (!baseUsers.some((bu) => bu.id.toString() === 'u_demo_student')) {
-			baseUsers.unshift(demoStudentUser);
-		}
-		if (!baseUsers.some((bu) => bu.id.toString() === 'u_demo_alumni')) {
-			baseUsers.unshift(demoAlumniUser);
-		}
-	}
 
 	return baseUsers;
 };
@@ -474,14 +399,14 @@ export const getNotifications = (userId) => {
 		return {
 			...n,
 			_id: n.id,
-			type: n.type === 'syncRequest' ? 'sync_request' : 
-			      n.type === 'postLike' ? 'post_like' : 
-			      n.type === 'commentLike' ? 'comment_like' : 
-			      n.type === 'postComment' ? 'comment' : 
-			      n.type === 'tagged' ? 'mention' : 
-			      n.type === 'eventApproved' ? 'event_alert' : 
-			      n.type === 'eventRejected' ? 'event_alert' : 
-			      n.type === 'eventReminder' ? 'event_reminder' : n.type,
+			type: n.type === 'syncRequest' ? 'sync_request' :
+				n.type === 'postLike' ? 'post_like' : 
+				n.type === 'commentLike' ? 'comment_like' : 
+				n.type === 'postComment' ? 'comment' : 
+				n.type === 'tagged' ? 'mention' : 
+				n.type === 'eventApproved' ? 'event_alert' : 
+				n.type === 'eventRejected' ? 'event_alert' : 
+				n.type === 'eventReminder' ? 'event_reminder' : n.type,
 			sender: sender ? {
 				id: sender.id,
 				name: sender.name,

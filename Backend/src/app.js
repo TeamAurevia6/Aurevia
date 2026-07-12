@@ -13,6 +13,7 @@ import helpdeskRoutes from "./routes/helpdeskRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import chatRoutes from "./routes/chatRoutes.js";
+import { demoInterceptor } from "./middlewares/demoInterceptor.js";
 
 const app = express();
 
@@ -30,6 +31,8 @@ app.use(
 
 app.use(express.json({ limit: "150mb" }));
 app.use(express.urlencoded({ extended: true, limit: "150mb" }));
+
+app.use(demoInterceptor);
 
 // Health Check API
 app.get("/health", (req, res) => {

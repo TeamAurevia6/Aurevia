@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { toast } from 'sonner';
 import { getToken, updateCurrentUser } from './authService';
 import { skills as skillsDB } from '../data/skills';
 
@@ -17,7 +18,17 @@ realAxios.interceptors.request.use((config) => {
 });
 
 realAxios.interceptors.response.use(
-	(response) => response,
+	(response) => {
+		if (sessionStorage.getItem('demoMode')) {
+			const method = response.config?.method?.toLowerCase();
+			if (['post', 'put', 'delete', 'patch'].includes(method)) {
+				toast.error('You are in Demo Mode. Changes are disabled.', {
+					id: 'demo-mode-action-warning'
+				});
+			}
+		}
+		return response;
+	},
 	async (error) => {
 		if (error.response && error.response.status === 403) {
 			const msg = error.response.data?.message || '';
@@ -37,6 +48,11 @@ realAxios.interceptors.response.use(
 					console.error("Failed to fetch user status on 403:", e);
 				}
 			}
+		}
+		if (error.response && error.response.status === 503) {
+			const expires = new Date(Date.now() + 7 * 864e5).toUTCString();
+			document.cookie = `aurevia_maintenance_mode=true; expires=${expires}; path=/`;
+			window.dispatchEvent(new Event('aurevia_maintenance_detected'));
 		}
 		return Promise.reject(error);
 	}
