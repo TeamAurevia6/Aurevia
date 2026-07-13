@@ -21,6 +21,13 @@ export const isAuthenticated = () => !!getToken();
 export const logout = async () => {
 	const token = getToken();
 	const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+
+	// Clear session storage immediately so that client-side route guards and redirects
+	// recognize the user is logged out right away.
+	sessionStorage.removeItem('token');
+	sessionStorage.removeItem('user');
+	sessionStorage.removeItem('demoMode');
+
 	try {
 		if (token) {
 			await axios.post(`${API_URL}/api/auth/logout`, {}, {
@@ -30,9 +37,6 @@ export const logout = async () => {
 	} catch (e) {
 		console.error("Backend logout error:", e);
 	}
-	sessionStorage.removeItem('token');
-	sessionStorage.removeItem('user');
-	sessionStorage.removeItem('demoMode');
 };
 
 export const login = async (email, password) => {
