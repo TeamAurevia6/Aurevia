@@ -7,7 +7,13 @@ export default function ViewModeCard() {
 		const { protocol, hostname, port } = window.location;
 		let redirectUrl = '';
 
-		if (port) {
+		// Check if the User Frontend URL is explicitly configured via environment variables
+		const envUserUrl = import.meta.env.VITE_USER_FRONTEND_URL;
+
+		if (envUserUrl) {
+			const cleanBaseUrl = envUserUrl.replace(/\/$/, ''); // Remove trailing slash if any
+			redirectUrl = `${cleanBaseUrl}/demo/${role}`;
+		} else if (port) {
 			// Dev environment: determine target port (swap 5173/5174 if standard, or target the other)
 			const userPort = port === '5174' ? '5173' : (port === '5173' ? '5174' : '5173');
 			redirectUrl = `${protocol}//${hostname}:${userPort}/demo/${role}`;
@@ -16,6 +22,20 @@ export default function ViewModeCard() {
 			if (hostname.startsWith('admin.')) {
 				// E.g., admin.aurevia.com -> aurevia.com
 				const mainHostname = hostname.replace(/^admin\./, '');
+				redirectUrl = `${protocol}//${mainHostname}/demo/${role}`;
+			} else if (hostname.includes('admin')) {
+				// Render-specific subdomains fallback: e.g. aurevia-admin.onrender.com -> aurevia.onrender.com or aurevia-user.onrender.com
+				let mainHostname = hostname;
+				if (hostname.includes('-admin-frontend')) {
+					mainHostname = hostname.replace('-admin-frontend', '-user-frontend');
+				} else if (hostname.includes('-admin')) {
+					// Try replacing with '-user' or removing '-admin'
+					// E.g. if User is aurevia-user.onrender.com, use -user. Otherwise, if it is aurevia.onrender.com, remove it.
+					// We fallback to removing '-admin' or replacing with '-user'
+					mainHostname = hostname.replace('-admin', '-user');
+				} else {
+					mainHostname = hostname.replace('admin', 'user');
+				}
 				redirectUrl = `${protocol}//${mainHostname}/demo/${role}`;
 			} else {
 				// Same domain, path-based fallback
