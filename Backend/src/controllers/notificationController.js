@@ -26,82 +26,116 @@ export const getNotifications = async (req, res) => {
 		
 		const notifs = await Notification.find({ userId: myId })
 			.sort({ createdAt: -1 })
+			.limit(50) // limit to top 50 notifications for speed and performance
 			.lean();
 
-		const populated = await Promise.all(
-			notifs.map(async (n) => {
-				const sender = await User.findOne({ userId: n.senderId }).lean();
-				const uiType = mapNotificationType(n.type);
+		if (notifs.length === 0) {
+			return res.status(200).json([]);
+		}
 
-				let handled = n.handled || false;
-				let handledAction = n.handledAction || null;
-				let acceptedByPartner = false;
+		// 1. Batch fetch all unique senders
+		const senderIds = Array.from(new Set(notifs.map(n => n.senderId).filter(Boolean)));
+		const users = await User.find({ userId: { $in: senderIds } }).lean();
+		const userMap = new Map(users.map(u => [u.userId, u]));
 
-				if (n.type === 'syncRequest') {
-					if (!handled) {
-						const request = await SyncRequest.findOne({
-							senderId: n.senderId,
-							receiverId: myId
-						});
-						if (request && request.status === 'accepted') {
-							handled = true;
-							handledAction = 'accept';
-							await Notification.updateOne({ _id: n._id }, { $set: { handled: true, handledAction: 'accept' } });
-						} else if (request && request.status === 'rejected') {
-							handled = true;
-							handledAction = 'reject';
-							await Notification.updateOne({ _id: n._id }, { $set: { handled: true, handledAction: 'reject' } });
-						} else {
-							const recRequest = await SyncRequest.findOne({
-								senderId: myId,
-								receiverId: n.senderId
-							});
-							if (recRequest && recRequest.status === 'accepted') {
-								handled = true;
-								handledAction = 'accept';
-								await Notification.updateOne({ _id: n._id }, { $set: { handled: true, handledAction: 'accept' } });
+		// 2. Batch fetch all sync requests for current user to resolve handles in memory
+		const syncRequests = await SyncRequest.find({
+			$or: [{ senderId: myId }, { receiverId: myId }]
+		}).lean();
+
+		// Create lookup maps for sync requests
+		const acceptedSet = new Set();
+		const rejectedSet = new Set();
+
+		syncRequests.forEach(r => {
+			const otherId = r.senderId === myId ? r.receiverId : r.senderId;
+			if (r.status === 'accepted') {
+				acceptedSet.add(otherId);
+			} else if (r.status === 'rejected') {
+				rejectedSet.add(otherId);
+			}
+		});
+
+		// 3. Batch fetch syncAccepted notifications for current user to avoid N+1 findOne calls
+		const acceptedNotifications = await Notification.find({
+			userId: myId,
+			type: 'syncAccepted'
+		}).select('senderId').lean();
+		const acceptedSenderIds = new Set(acceptedNotifications.map(an => an.senderId));
+
+		// Collect database updates to run them in a single bulk operation at the end
+		const updates = [];
+
+		const populated = notifs.map((n) => {
+			const sender = userMap.get(n.senderId);
+			const uiType = mapNotificationType(n.type);
+
+			let handled = n.handled || false;
+			let handledAction = n.handledAction || null;
+			let acceptedByPartner = false;
+
+			if (n.type === 'syncRequest') {
+				if (!handled) {
+					if (acceptedSet.has(n.senderId)) {
+						handled = true;
+						handledAction = 'accept';
+						updates.push({
+							updateOne: {
+								filter: { _id: n._id },
+								update: { $set: { handled: true, handledAction: 'accept' } }
 							}
-						}
-					}
-
-					if (handled && handledAction === 'accept') {
-						const acceptedNotif = await Notification.findOne({
-							userId: myId,
-							senderId: n.senderId,
-							type: 'syncAccepted'
 						});
-						if (acceptedNotif) {
-							acceptedByPartner = true;
-						}
+					} else if (rejectedSet.has(n.senderId)) {
+						handled = true;
+						handledAction = 'reject';
+						updates.push({
+							updateOne: {
+								filter: { _id: n._id },
+								update: { $set: { handled: true, handledAction: 'reject' } }
+							}
+						});
 					}
 				}
 
-				return {
-					...n,
-					id: n._id,
-					_id: n._id,
-					type: uiType,
-					sender: sender ? {
-						id: sender.userId,
-						name: sender.name,
-						avatar: sender.profileImage || null,
-						designation: sender.designation || 'Aurevia Member',
-					} : (n.senderId === 'admin' || n.senderId === 'system' || n.type?.startsWith('eventApprove') || n.type?.startsWith('eventReject') ? {
-						id: 'admin',
-						name: 'System Admin',
-						avatar: null,
-						designation: 'Aurevia Administrator',
-					} : null),
-					requestId: n.type === 'syncRequest' ? n.relatedId : null,
-					_handled: handled,
-					_handledAction: handledAction,
-					acceptedByPartner,
-					relatedPostId: ['postLike', 'postComment', 'commentLike', 'tagged', 'postPublished'].includes(n.type) ? n.relatedId : null,
-					relatedCommentId: ['postComment', 'commentLike'].includes(n.type) ? n.relatedId : null,
-					relatedEventId: ['eventApproved', 'eventReminder'].includes(n.type) ? n.relatedId : null,
-				};
-			})
-		);
+				if (handled && handledAction === 'accept') {
+					if (acceptedSenderIds.has(n.senderId)) {
+						acceptedByPartner = true;
+					}
+				}
+			}
+
+			return {
+				...n,
+				id: n._id,
+				_id: n._id,
+				type: uiType,
+				sender: sender ? {
+					id: sender.userId,
+					name: sender.name,
+					avatar: sender.profileImage || null,
+					designation: sender.designation || 'Aurevia Member',
+				} : (n.senderId === 'admin' || n.senderId === 'system' || n.type?.startsWith('eventApprove') || n.type?.startsWith('eventReject') ? {
+					id: 'admin',
+					name: 'System Admin',
+					avatar: null,
+					designation: 'Aurevia Administrator',
+				} : null),
+				requestId: n.type === 'syncRequest' ? n.relatedId : null,
+				_handled: handled,
+				_handledAction: handledAction,
+				acceptedByPartner,
+				relatedPostId: ['postLike', 'postComment', 'commentLike', 'tagged', 'postPublished'].includes(n.type) ? n.relatedId : null,
+				relatedCommentId: ['postComment', 'commentLike'].includes(n.type) ? n.relatedId : null,
+				relatedEventId: ['eventApproved', 'eventReminder'].includes(n.type) ? n.relatedId : null,
+			};
+		});
+
+		// Run all updates in background
+		if (updates.length > 0) {
+			Notification.bulkWrite(updates).catch(err => {
+				console.error("Error bulk writing notifications handled status:", err);
+			});
+		}
 
 		res.status(200).json(populated);
 	} catch (error) {

@@ -57,62 +57,88 @@ export const getPosts = async (req, res) => {
 		// Retrieve posts
 		const postsList = await Post.find(filter)
 			.sort({ createdAt: -1 })
+			.limit(100) // safety limit for feed size
 			.lean();
 
-		// Populate author information manually for compatibility
-		const populatedPosts = await Promise.all(
-			postsList.map(async (post) => {
-				const author = await User.findOne({ userId: post.userId }).lean();
-				if (!author || (req.userRole !== 'admin' && (author.status === 'deleted' || author.status === 'banned'))) {
-					return null; // Skip deleted user posts unless requested by admin
+		const postIds = postsList.map(p => p._id);
+
+		// 1. Batch fetch all unique authors and tagged users
+		const allUserIds = new Set();
+		postsList.forEach(post => {
+			if (post.userId) allUserIds.add(post.userId);
+			if (post.taggedUsers) {
+				post.taggedUsers.forEach(tId => allUserIds.add(tId));
+			}
+		});
+
+		const usersList = await User.find({ userId: { $in: Array.from(allUserIds) } }).lean();
+		const userMap = new Map(usersList.map(u => [u.userId, u]));
+
+		// 2. Batch fetch saved status
+		const savedPostsList = await SavedPost.find({ userId: myId, postId: { $in: postIds } }).lean();
+		const savedPostIdsSet = new Set(savedPostsList.map(sp => sp.postId.toString()));
+
+		// 3. Batch fetch all comments for these posts
+		const commentsList = await Comment.find({ postId: { $in: postIds } }).lean();
+		// Group comments by postId
+		const commentsMap = new Map(); // postId -> array of comments
+		commentsList.forEach(comment => {
+			const pId = comment.postId.toString();
+			if (!commentsMap.has(pId)) {
+				commentsMap.set(pId, []);
+			}
+			commentsMap.get(pId).push(comment);
+		});
+
+		const populatedPosts = postsList.map((post) => {
+			const author = userMap.get(post.userId);
+			if (!author || (req.userRole !== 'admin' && (author.status === 'deleted' || author.status === 'banned'))) {
+				return null; // Skip deleted user posts unless requested by admin
+			}
+			
+			const isLiked = post.likes.includes(myId);
+			const isSaved = savedPostIdsSet.has(post._id.toString());
+
+			const taggedPopulated = (post.taggedUsers || []).map((tId) => {
+				const u = userMap.get(tId);
+				return u ? { id: u.userId, name: u.name } : null;
+			}).filter(Boolean);
+
+			const postComments = commentsMap.get(post._id.toString()) || [];
+			const commentsCount = postComments.reduce((acc, c) => acc + 1 + (c.replies ? c.replies.length : 0), 0);
+
+			return {
+				id: post._id,
+				_id: post._id,
+				authorId: post.userId,
+				userId: post.userId,
+				content: post.content,
+				image: post.image,
+				images: post.images || [],
+				video: post.video,
+				likes: post.likes.length,
+				likesList: post.likes,
+				comments: commentsCount,
+				visibility: post.visibility,
+				isPinned: post.isPinned,
+				isScheduled: post.isScheduled,
+				scheduledAt: post.scheduledAt,
+				createdAt: post.createdAt,
+				isLiked,
+				isSaved,
+				taggedUsers: taggedPopulated,
+				user: {
+					_id: author.userId,
+					id: author.userId,
+					name: author.name,
+					fullName: author.name,
+					bio: author.bio || author.designation,
+					designation: author.designation || 'Aurevia Member',
+					avatar: author.profileImage || null,
+					isConnected: author.connections?.includes(myId),
 				}
-				
-				const isLiked = post.likes.includes(myId);
-				const isSaved = await SavedPost.exists({ userId: myId, postId: post._id });
-
-				const taggedPopulated = await Promise.all(
-					(post.taggedUsers || []).map(async (tId) => {
-						const u = await User.findOne({ userId: tId }).lean();
-						return u ? { id: u.userId, name: u.name } : null;
-					})
-				);
-
-				const commentsList = await Comment.find({ postId: post._id }).lean();
-				const commentsCount = commentsList.reduce((acc, c) => acc + 1 + (c.replies ? c.replies.length : 0), 0);
-
-				return {
-					id: post._id,
-					_id: post._id,
-					authorId: post.userId,
-					userId: post.userId,
-					content: post.content,
-					image: post.image,
-					images: post.images || [],
-					video: post.video,
-					likes: post.likes.length,
-					likesList: post.likes,
-					comments: commentsCount,
-					visibility: post.visibility,
-					isPinned: post.isPinned,
-					isScheduled: post.isScheduled,
-					scheduledAt: post.scheduledAt,
-					createdAt: post.createdAt,
-					isLiked,
-					isSaved: !!isSaved,
-					taggedUsers: taggedPopulated.filter(Boolean),
-					user: {
-						_id: author.userId,
-						id: author.userId,
-						name: author.name,
-						fullName: author.name,
-						bio: author.bio || author.designation,
-						designation: author.designation || 'Aurevia Member',
-						avatar: author.profileImage || null,
-						isConnected: author.connections.includes(myId),
-					}
-				};
-			})
-		);
+			};
+		});
 
 		const finalPosts = populatedPosts.filter(Boolean);
 
@@ -146,59 +172,78 @@ export const getSavedPosts = async (req, res) => {
 		const usersWhoBlockedMe = await User.find({ blockedUsers: myId }).distinct('userId');
 		const allExcludedUserIds = [...new Set([...blockedUsers, ...usersWhoBlockedMe])];
 
-		const populatedPosts = await Promise.all(
-			postsList.map(async (post) => {
-				const author = await User.findOne({ userId: post.userId }).lean();
-				if (!author) return null;
-				if (req.userRole !== 'admin') {
-					if (author.status === 'deleted' || author.status === 'banned' || allExcludedUserIds.includes(post.userId)) return null;
-				}
+		// Batch fetch authors and tagged users
+		const allUserIds = new Set();
+		postsList.forEach(post => {
+			if (post.userId) allUserIds.add(post.userId);
+			if (post.taggedUsers) {
+				post.taggedUsers.forEach(tId => allUserIds.add(tId));
+			}
+		});
 
-				const isLiked = post.likes.includes(myId);
+		const usersList = await User.find({ userId: { $in: Array.from(allUserIds) } }).lean();
+		const userMap = new Map(usersList.map(u => [u.userId, u]));
 
-				const taggedPopulated = await Promise.all(
-					(post.taggedUsers || []).map(async (tId) => {
-						const u = await User.findOne({ userId: tId }).lean();
-						return u ? { id: u.userId, name: u.name } : null;
-					})
-				);
+		// Batch fetch comments count
+		const commentsList = await Comment.find({ postId: { $in: postIds } }).lean();
+		const commentsMap = new Map();
+		commentsList.forEach(comment => {
+			const pId = comment.postId.toString();
+			if (!commentsMap.has(pId)) {
+				commentsMap.set(pId, []);
+			}
+			commentsMap.get(pId).push(comment);
+		});
 
-				const commentsList = await Comment.find({ postId: post._id }).lean();
-				const commentsCount = commentsList.reduce((acc, c) => acc + 1 + (c.replies ? c.replies.length : 0), 0);
+		const populatedPosts = postsList.map((post) => {
+			const author = userMap.get(post.userId);
+			if (!author) return null;
+			if (req.userRole !== 'admin') {
+				if (author.status === 'deleted' || author.status === 'banned' || allExcludedUserIds.includes(post.userId)) return null;
+			}
 
-				return {
-					id: post._id,
-					_id: post._id,
-					authorId: post.userId,
-					userId: post.userId,
-					content: post.content,
-					image: post.image,
-					images: post.images || [],
-					video: post.video,
-					likes: post.likes.length,
-					likesList: post.likes,
-					comments: commentsCount,
-					visibility: post.visibility,
-					isPinned: post.isPinned,
-					createdAt: post.createdAt,
-					isLiked,
-					isSaved: true,
-					taggedUsers: taggedPopulated.filter(Boolean),
-					user: {
-						_id: author.userId,
-						id: author.userId,
-						name: author.name,
-						fullName: author.name,
-						bio: author.bio || author.designation,
-						designation: author.designation,
-						avatar: author.profileImage || null,
-						isConnected: author.connections.includes(myId),
-					},
-				};
-			})
-		);
+			const isLiked = post.likes.includes(myId);
 
-		res.status(200).json(populatedPosts.filter(Boolean));
+			const taggedPopulated = (post.taggedUsers || []).map((tId) => {
+				const u = userMap.get(tId);
+				return u ? { id: u.userId, name: u.name } : null;
+			}).filter(Boolean);
+
+			const postComments = commentsMap.get(post._id.toString()) || [];
+			const commentsCount = postComments.reduce((acc, c) => acc + 1 + (c.replies ? c.replies.length : 0), 0);
+
+			return {
+				id: post._id,
+				_id: post._id,
+				authorId: post.userId,
+				userId: post.userId,
+				content: post.content,
+				image: post.image,
+				images: post.images || [],
+				video: post.video,
+				likes: post.likes.length,
+				likesList: post.likes,
+				comments: commentsCount,
+				visibility: post.visibility,
+				isPinned: post.isPinned,
+				createdAt: post.createdAt,
+				isLiked,
+				isSaved: true,
+				taggedUsers: taggedPopulated,
+				user: {
+					_id: author.userId,
+					id: author.userId,
+					name: author.name,
+					fullName: author.name,
+					bio: author.bio || author.designation,
+					designation: author.designation,
+					avatar: author.profileImage || null,
+					isConnected: author.connections?.includes(myId),
+				},
+			};
+		}).filter(Boolean);
+
+		res.status(200).json(populatedPosts);
 	} catch (error) {
 		console.error('Error fetching saved posts:', error.message);
 		res.status(500).json({ message: 'Server error' });
