@@ -523,64 +523,62 @@ export const searchUsers = async (req, res) => {
 			];
 		}
 
-		const results = await User.find(filter).limit(100).lean();
+		const results = await User.find(filter).lean();
 
-		// Batch fetch all sync requests for the current user to determine sync status in memory
-		const mySyncRequests = myId
-			? await SyncRequest.find({
-					$or: [{ senderId: myId }, { receiverId: myId }],
-				}).lean()
-			: [];
-
-		// Build a map of otherUserId -> syncStatus
-		const syncMap = new Map();
-		mySyncRequests.forEach((req) => {
-			if (req.status === 'accepted') {
-				const otherId = req.senderId === myId ? req.receiverId : req.senderId;
-				syncMap.set(otherId, 'connected');
-			} else if (req.status === 'pending') {
-				if (req.senderId === myId) {
-					syncMap.set(req.receiverId, 'requested');
-				} else {
-					syncMap.set(req.senderId, 'pending');
+		const populated = await Promise.all(
+			results.map(async (u) => {
+				let syncStatus = 'none';
+				if (myId) {
+					const req1 = await SyncRequest.findOne({
+						senderId: myId,
+						receiverId: u.userId,
+					});
+					const req2 = await SyncRequest.findOne({
+						senderId: u.userId,
+						receiverId: myId,
+					});
+					if (req1 && req1.status === 'accepted')
+						syncStatus = 'connected';
+					else if (req2 && req2.status === 'accepted')
+						syncStatus = 'connected';
+					else if (req1 && req1.status === 'pending')
+						syncStatus = 'requested';
+					else if (req2 && req2.status === 'pending')
+						syncStatus = 'pending';
 				}
-			}
-		});
 
-		const populated = results.map((u) => {
-			const syncStatus = syncMap.get(u.userId) || 'none';
-
-			return {
-				id: u.userId,
-				userId: u.userId,
-				name: u.name,
-				role: u.role,
-				profileImage: u.profileImage || null,
-				avatar: u.profileImage || null,
-				coverImage: u.coverImage,
-				bio: u.bio,
-				designation:
-					u.designation ||
-					u.bio ||
-					(u.role === 'alumni'
-						? 'Alumni Member'
-						: 'Student Member'),
-				department: u.department,
-				batch: u.batch,
-				company: u.company,
-				location: u.location,
-				skills: u.skills || [],
-				syncStatus,
-				connectionStatus:
-					syncStatus === 'connected'
-						? 'synced'
-						: syncStatus === 'requested'
-							? 'requested'
-							: syncStatus === 'pending'
-								? 'incoming'
-								: 'none',
-			};
-		});
+				return {
+					id: u.userId,
+					userId: u.userId,
+					name: u.name,
+					role: u.role,
+					profileImage: u.profileImage || null,
+					avatar: u.profileImage || null,
+					coverImage: u.coverImage,
+					bio: u.bio,
+					designation:
+						u.designation ||
+						u.bio ||
+						(u.role === 'alumni'
+							? 'Alumni Member'
+							: 'Student Member'),
+					department: u.department,
+					batch: u.batch,
+					company: u.company,
+					location: u.location,
+					skills: u.skills || [],
+					syncStatus,
+					connectionStatus:
+						syncStatus === 'connected'
+							? 'synced'
+							: syncStatus === 'requested'
+								? 'requested'
+								: syncStatus === 'pending'
+									? 'incoming'
+									: 'none',
+				};
+			}),
+		);
 
 		res.status(200).json(populated);
 	} catch (error) {

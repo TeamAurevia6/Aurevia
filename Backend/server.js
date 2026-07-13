@@ -2,7 +2,7 @@ import dns from "dns";
 import dotenv from "dotenv";
 dotenv.config();
 
-if (process.env.CUSTOM_DNS === "true") {
+if (process.env.CUSTOM_DNS === "true" && !process.env.RENDER) {
   dns.setServers(["1.1.1.1", "1.0.0.1"]);
 }
 

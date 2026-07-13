@@ -22,74 +22,60 @@ export const getCommentsByPost = async (req, res) => {
 			.sort({ isPinned: -1, createdAt: 1 })
 			.lean();
 
-		if (commentsList.length === 0) {
-			return res.status(200).json([]);
-		}
-
-		// Gather all unique commentator/replier userIds
-		const userIds = new Set();
-		commentsList.forEach(comment => {
-			if (comment.userId) userIds.add(comment.userId);
-			if (comment.replies) {
-				comment.replies.forEach(reply => {
-					if (reply.userId) userIds.add(reply.userId);
-				});
-			}
-		});
-
-		const users = await User.find({ userId: { $in: Array.from(userIds) } }).lean();
-		const userMap = new Map(users.map(u => [u.userId, u]));
-
-		const populatedComments = commentsList.map((comment) => {
-			const commentator = userMap.get(comment.userId);
-			if (!commentator || commentator.status === 'deleted' || commentator.status === 'banned' || allExcludedUserIds.includes(comment.userId)) {
-				return null;
-			}
-
-			// Populate replies' author information
-			const populatedReplies = (comment.replies || []).map((reply) => {
-				const replier = userMap.get(reply.userId);
-				if (!replier || replier.status === 'deleted' || replier.status === 'banned' || allExcludedUserIds.includes(reply.userId)) {
+		const populatedComments = await Promise.all(
+			commentsList.map(async (comment) => {
+				const commentator = await User.findOne({ userId: comment.userId }).lean();
+				if (!commentator || commentator.status === 'deleted' || commentator.status === 'banned' || allExcludedUserIds.includes(comment.userId)) {
 					return null;
 				}
+
+				// Populate replies' author information
+				const populatedReplies = await Promise.all(
+					(comment.replies || []).map(async (reply) => {
+						const replier = await User.findOne({ userId: reply.userId }).lean();
+						if (!replier || replier.status === 'deleted' || replier.status === 'banned' || allExcludedUserIds.includes(reply.userId)) {
+							return null;
+						}
+						return {
+							_id: reply._id,
+							id: reply._id,
+							userId: reply.userId,
+							content: reply.content,
+							likes: reply.likes.length,
+							likesList: reply.likes,
+							isLiked: reply.likes.includes(myId),
+							createdAt: reply.createdAt,
+							user: {
+								id: replier.userId,
+								name: replier.name,
+								avatar: replier.profileImage || null,
+							}
+						};
+					})
+				);
+
 				return {
-					_id: reply._id,
-					id: reply._id,
-					userId: reply.userId,
-					content: reply.content,
-					likes: reply.likes.length,
-					likesList: reply.likes,
-					isLiked: reply.likes.includes(myId),
-					createdAt: reply.createdAt,
+					_id: comment._id,
+					id: comment._id,
+					postId: comment.postId,
+					userId: comment.userId,
+					content: comment.content,
+					likes: comment.likes.length,
+					likesList: comment.likes,
+					isLiked: comment.likes.includes(myId),
+					isPinned: comment.isPinned,
+					createdAt: comment.createdAt,
+					replies: populatedReplies.filter(Boolean),
 					user: {
-						id: replier.userId,
-						name: replier.name,
-						avatar: replier.profileImage || null,
+						id: commentator.userId,
+						name: commentator.name,
+						avatar: commentator.profileImage || null,
 					}
 				};
-			}).filter(Boolean);
+			})
+		);
 
-			return {
-				_id: comment._id,
-				id: comment._id,
-				postId: comment.postId,
-				userId: comment.userId,
-				content: comment.content,
-				likes: comment.likes.length,
-				likesList: comment.likes,
-				isLiked: comment.likes.includes(myId),
-				isPinned: comment.isPinned,
-				createdAt: comment.createdAt,
-				replies: populatedReplies,
-				user: {
-					id: commentator.userId,
-					name: commentator.name,
-					avatar: commentator.profileImage || null,
-				}
-			};
-		}).filter(Boolean);
-
-		res.status(200).json(populatedComments);
+		res.status(200).json(populatedComments.filter(Boolean));
 	} catch (error) {
 		console.error('Error fetching comments:', error.message);
 		res.status(500).json({ message: 'Server error' });

@@ -57,41 +57,36 @@ export const getPosts = async (req, res) => {
 		// Retrieve posts
 		const postsList = await Post.find(filter)
 			.sort({ createdAt: -1 })
-			.limit(100) // safety limit for feed size
 			.lean();
 
+		// OPTIMIZATION: Batch fetch authors, tagged users, saved posts, and comments to resolve N+1 queries.
 		const postIds = postsList.map(p => p._id);
+		
+		// 1. Batch fetch all potential authors and tagged users
+		const authorUserIds = postsList.map(p => p.userId);
+		const taggedUserIds = postsList.flatMap(p => p.taggedUsers || []);
+		const allUserIds = [...new Set([...authorUserIds, ...taggedUserIds])];
+		const users = await User.find({ userId: { $in: allUserIds } }).lean();
+		const usersMap = new Map(users.map(u => [u.userId, u]));
 
-		// 1. Batch fetch all unique authors and tagged users
-		const allUserIds = new Set();
-		postsList.forEach(post => {
-			if (post.userId) allUserIds.add(post.userId);
-			if (post.taggedUsers) {
-				post.taggedUsers.forEach(tId => allUserIds.add(tId));
-			}
-		});
-
-		const usersList = await User.find({ userId: { $in: Array.from(allUserIds) } }).lean();
-		const userMap = new Map(usersList.map(u => [u.userId, u]));
-
-		// 2. Batch fetch saved status
+		// 2. Batch fetch saved posts status
 		const savedPostsList = await SavedPost.find({ userId: myId, postId: { $in: postIds } }).lean();
 		const savedPostIdsSet = new Set(savedPostsList.map(sp => sp.postId.toString()));
 
-		// 3. Batch fetch all comments for these posts
+		// 3. Batch fetch comments
 		const commentsList = await Comment.find({ postId: { $in: postIds } }).lean();
-		// Group comments by postId
-		const commentsMap = new Map(); // postId -> array of comments
-		commentsList.forEach(comment => {
-			const pId = comment.postId.toString();
-			if (!commentsMap.has(pId)) {
-				commentsMap.set(pId, []);
+		const commentsMap = new Map();
+		commentsList.forEach(c => {
+			const pid = c.postId.toString();
+			if (!commentsMap.has(pid)) {
+				commentsMap.set(pid, []);
 			}
-			commentsMap.get(pId).push(comment);
+			commentsMap.get(pid).push(c);
 		});
 
+		// Populate author information manually using pre-fetched batch data
 		const populatedPosts = postsList.map((post) => {
-			const author = userMap.get(post.userId);
+			const author = usersMap.get(post.userId);
 			if (!author || (req.userRole !== 'admin' && (author.status === 'deleted' || author.status === 'banned'))) {
 				return null; // Skip deleted user posts unless requested by admin
 			}
@@ -100,9 +95,9 @@ export const getPosts = async (req, res) => {
 			const isSaved = savedPostIdsSet.has(post._id.toString());
 
 			const taggedPopulated = (post.taggedUsers || []).map((tId) => {
-				const u = userMap.get(tId);
+				const u = usersMap.get(tId);
 				return u ? { id: u.userId, name: u.name } : null;
-			}).filter(Boolean);
+			});
 
 			const postComments = commentsMap.get(post._id.toString()) || [];
 			const commentsCount = postComments.reduce((acc, c) => acc + 1 + (c.replies ? c.replies.length : 0), 0);
@@ -126,7 +121,7 @@ export const getPosts = async (req, res) => {
 				createdAt: post.createdAt,
 				isLiked,
 				isSaved,
-				taggedUsers: taggedPopulated,
+				taggedUsers: taggedPopulated.filter(Boolean),
 				user: {
 					_id: author.userId,
 					id: author.userId,
@@ -135,7 +130,7 @@ export const getPosts = async (req, res) => {
 					bio: author.bio || author.designation,
 					designation: author.designation || 'Aurevia Member',
 					avatar: author.profileImage || null,
-					isConnected: author.connections?.includes(myId),
+					isConnected: author.connections.includes(myId),
 				}
 			};
 		});
@@ -172,31 +167,26 @@ export const getSavedPosts = async (req, res) => {
 		const usersWhoBlockedMe = await User.find({ blockedUsers: myId }).distinct('userId');
 		const allExcludedUserIds = [...new Set([...blockedUsers, ...usersWhoBlockedMe])];
 
-		// Batch fetch authors and tagged users
-		const allUserIds = new Set();
-		postsList.forEach(post => {
-			if (post.userId) allUserIds.add(post.userId);
-			if (post.taggedUsers) {
-				post.taggedUsers.forEach(tId => allUserIds.add(tId));
-			}
-		});
+		// OPTIMIZATION: Batch fetch authors, tagged users, and comments to resolve N+1 queries.
+		const authorUserIds = postsList.map(p => p.userId);
+		const taggedUserIds = postsList.flatMap(p => p.taggedUsers || []);
+		const allUserIds = [...new Set([...authorUserIds, ...taggedUserIds])];
+		const users = await User.find({ userId: { $in: allUserIds } }).lean();
+		const usersMap = new Map(users.map(u => [u.userId, u]));
 
-		const usersList = await User.find({ userId: { $in: Array.from(allUserIds) } }).lean();
-		const userMap = new Map(usersList.map(u => [u.userId, u]));
-
-		// Batch fetch comments count
+		// Batch fetch comments
 		const commentsList = await Comment.find({ postId: { $in: postIds } }).lean();
 		const commentsMap = new Map();
-		commentsList.forEach(comment => {
-			const pId = comment.postId.toString();
-			if (!commentsMap.has(pId)) {
-				commentsMap.set(pId, []);
+		commentsList.forEach(c => {
+			const pid = c.postId.toString();
+			if (!commentsMap.has(pid)) {
+				commentsMap.set(pid, []);
 			}
-			commentsMap.get(pId).push(comment);
+			commentsMap.get(pid).push(c);
 		});
 
 		const populatedPosts = postsList.map((post) => {
-			const author = userMap.get(post.userId);
+			const author = usersMap.get(post.userId);
 			if (!author) return null;
 			if (req.userRole !== 'admin') {
 				if (author.status === 'deleted' || author.status === 'banned' || allExcludedUserIds.includes(post.userId)) return null;
@@ -205,9 +195,9 @@ export const getSavedPosts = async (req, res) => {
 			const isLiked = post.likes.includes(myId);
 
 			const taggedPopulated = (post.taggedUsers || []).map((tId) => {
-				const u = userMap.get(tId);
+				const u = usersMap.get(tId);
 				return u ? { id: u.userId, name: u.name } : null;
-			}).filter(Boolean);
+			});
 
 			const postComments = commentsMap.get(post._id.toString()) || [];
 			const commentsCount = postComments.reduce((acc, c) => acc + 1 + (c.replies ? c.replies.length : 0), 0);
@@ -229,7 +219,7 @@ export const getSavedPosts = async (req, res) => {
 				createdAt: post.createdAt,
 				isLiked,
 				isSaved: true,
-				taggedUsers: taggedPopulated,
+				taggedUsers: taggedPopulated.filter(Boolean),
 				user: {
 					_id: author.userId,
 					id: author.userId,
@@ -238,12 +228,12 @@ export const getSavedPosts = async (req, res) => {
 					bio: author.bio || author.designation,
 					designation: author.designation,
 					avatar: author.profileImage || null,
-					isConnected: author.connections?.includes(myId),
+					isConnected: author.connections.includes(myId),
 				},
 			};
-		}).filter(Boolean);
+		});
 
-		res.status(200).json(populatedPosts);
+		res.status(200).json(populatedPosts.filter(Boolean));
 	} catch (error) {
 		console.error('Error fetching saved posts:', error.message);
 		res.status(500).json({ message: 'Server error' });
