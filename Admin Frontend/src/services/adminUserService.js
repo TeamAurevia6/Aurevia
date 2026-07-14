@@ -14,14 +14,19 @@ export const adminUserService = {
 		
 		// Map backend 'id' and 'userId' fields for compatibility
 		if (res.data?.users) {
-			return res.data.users.map(u => ({
+			const mappedUsers = res.data.users.map(u => ({
 				...u,
 				id: u.userId || u.id,
 				isBanned: u.status === 'banned',
 				isDeleted: u.status === 'deleted',
 			}));
+			return {
+				users: mappedUsers,
+				hasMore: res.data.hasMore || false,
+				total: res.data.total || 0,
+			};
 		}
-		return [];
+		return { users: [], hasMore: false, total: 0 };
 	},
 
 	async issueWarning(userId) {

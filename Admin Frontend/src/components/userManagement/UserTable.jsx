@@ -11,7 +11,7 @@ const getInitials = (name) => {
 };
 
 export default function UserTable({ highlightedUserId }) {
-	const { filteredUsers, loading } = useModeration();
+	const { filteredUsers, loading, hasMore, handleShowMore } = useModeration();
 	const rowRefs = useRef({});
 
 	useEffect(() => {
@@ -249,6 +249,18 @@ export default function UserTable({ highlightedUserId }) {
 					);
 				})}
 			</div>
+
+			{/* Show More Pagination Button */}
+			{!highlightedUserId && hasMore && !loading && (
+				<div className="flex justify-center mt-6">
+					<button
+						onClick={handleShowMore}
+						className="px-6 py-2.5 rounded-2xl text-xs font-bold text-white bg-[#0f172a]/60 hover:bg-[#1e293b]/60 border border-white/10 hover:border-purple-500/40 shadow-[0_0_20px_rgba(168,85,247,0.05)] hover:shadow-[0_0_25px_rgba(168,85,247,0.15)] active:scale-95 transition-all cursor-pointer"
+					>
+						Show More Users
+					</button>
+				</div>
+			)}
 		</div>
 	);
 }

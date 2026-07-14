@@ -211,7 +211,13 @@ export const getActiveUsers = async (req, res) => {
 		const filter = {};
 
 		if (search) {
-			filter.name = { $regex: search, $options: 'i' };
+			const searchRegex = { $regex: search, $options: 'i' };
+			filter.$or = [
+				{ name: searchRegex },
+				{ email: searchRegex },
+				{ department: searchRegex },
+				{ batch: searchRegex },
+			];
 		}
 
 		if (role) {
