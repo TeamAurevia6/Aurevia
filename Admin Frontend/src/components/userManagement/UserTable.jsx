@@ -1,7 +1,7 @@
 import { useModeration } from '../../context/ModerationContext';
 import UserActionDropdown from './UserActionDropdown';
 import { GraduationCap, Award, AlertTriangle, User, Search } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 const getInitials = (name) => {
 	if (!name) return 'A';
@@ -11,7 +11,8 @@ const getInitials = (name) => {
 };
 
 export default function UserTable({ highlightedUserId }) {
-	const { filteredUsers, loading, hasMore, handleShowMore } = useModeration();
+	const { filteredUsers, loading, hasMore: contextHasMore, handleShowMore, page } = useModeration();
+	const [openDropdownUserId, setOpenDropdownUserId] = useState(null);
 	const rowRefs = useRef({});
 
 	useEffect(() => {
@@ -49,17 +50,26 @@ export default function UserTable({ highlightedUserId }) {
 		return { label: 'Normal', style: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' };
 	};
 
+	const baseLimit = page * 10;
+	// Is dropdown open on one of the last two visible rows?
+	const isDropdownOpenOnLast = openDropdownUserId && 
+		filteredUsers.slice(0, baseLimit).some((u, idx) => u.id === openDropdownUserId && idx >= baseLimit - 2);
+
+	const visibleCount = isDropdownOpenOnLast ? baseLimit + 3 : baseLimit;
+
 	const displayUsers = highlightedUserId
 		? filteredUsers.filter(u => u.id.toString() === highlightedUserId.toString())
-		: filteredUsers;
+		: filteredUsers.slice(0, visibleCount);
+
+	const hasMore = !highlightedUserId && (filteredUsers.length > visibleCount || contextHasMore);
 
 	if (loading && displayUsers.length === 0) {
 		return (
 			<div className="space-y-4">
 				{Array.from({ length: 5 }).map((_, i) => (
-					<div 
+					<div
 						key={i}
-						className="h-16 w-full rounded-2xl border border-white/5 bg-white/5 animate-pulse" 
+						className="h-16 w-full rounded-2xl border border-white/5 bg-white/5 animate-pulse"
 					/>
 				))}
 			</div>
@@ -83,10 +93,10 @@ export default function UserTable({ highlightedUserId }) {
 	return (
 		<div className="space-y-4">
 			{/* Desktop and Tablet: Grid Table Layout */}
-			<div className={`hidden sm:block overflow-x-auto border border-white/5 rounded-2xl bg-[#0f172a]/30 ${displayUsers.length === 1 ? 'min-h-[320px]' : ''}`}>
+			<div className="overflow-x-auto max-h-125 overflow-y-auto border border-white/5 rounded-2xl bg-[#0f172a]/30 relative no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none]">
 				<table className="w-full text-left border-collapse text-xs md:text-sm">
 					<thead>
-						<tr className="border-b border-white/10 bg-white/5 text-slate-300 font-bold select-none">
+						<tr className="border-b border-white/10 bg-[#131b2e] text-slate-300 font-bold sticky top-0 z-10">
 							<th className="px-6 py-4">Avatar & Name</th>
 							<th className="px-6 py-4">Role</th>
 							<th className="px-6 py-4">Department</th>
@@ -102,22 +112,21 @@ export default function UserTable({ highlightedUserId }) {
 							const isHighlighted = highlightedUserId && highlightedUserId.toString() === user.id.toString();
 
 							return (
-								<tr 
-									key={user.id} 
+								<tr
+									key={user.id}
 									ref={el => rowRefs.current[user.id] = el}
-									className={`transition-all duration-300 relative ${
-										isHighlighted 
-											? 'animate-row-glow bg-purple-500/10 border-l-4 border-l-purple-500 shadow-[0_0_20px_rgba(168,85,247,0.15)] z-10' 
+									className={`transition-all duration-300 relative ${isHighlighted
+											? 'animate-row-glow bg-purple-500/10 border-l-4 border-l-purple-500 shadow-[0_0_20px_rgba(168,85,247,0.15)] z-10'
 											: 'hover:bg-white/5'
-									}`}
+										}`}
 								>
 									{/* Avatar + Name */}
 									<td className="px-6 py-4">
 										<div className="flex items-center gap-3">
 											{user.avatar ? (
-												<img 
-													src={user.avatar} 
-													alt={user.name} 
+												<img
+													src={user.avatar}
+													alt={user.name}
 													className="size-9 rounded-full object-cover border border-white/10"
 												/>
 											) : (
@@ -134,11 +143,10 @@ export default function UserTable({ highlightedUserId }) {
 
 									{/* Role */}
 									<td className="px-6 py-4">
-										<span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[10px] font-bold tracking-wider uppercase border ${
-											user.role === 'student'
+										<span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[10px] font-bold tracking-wider uppercase border ${user.role === 'student'
 												? 'bg-blue-500/10 text-blue-400 border-blue-500/20'
 												: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20'
-										}`}>
+											}`}>
 											{user.role === 'student' ? <GraduationCap className="size-3.5" /> : <Award className="size-3.5" />}
 											<span>{user.role}</span>
 										</span>
@@ -166,7 +174,11 @@ export default function UserTable({ highlightedUserId }) {
 
 									{/* Actions */}
 									<td className="px-6 py-4 text-right">
-										<UserActionDropdown user={user} />
+										<UserActionDropdown 
+											user={user} 
+											isOpen={openDropdownUserId === user.id}
+											setIsOpen={(open) => setOpenDropdownUserId(open ? user.id : null)}
+										/>
 									</td>
 								</tr>
 							);
@@ -182,21 +194,20 @@ export default function UserTable({ highlightedUserId }) {
 					const isHighlighted = highlightedUserId && highlightedUserId.toString() === user.id.toString();
 
 					return (
-						<div 
+						<div
 							key={user.id}
 							ref={el => rowRefs.current[user.id] = el}
-							className={`p-4 rounded-2xl border transition-all duration-300 flex flex-col gap-3 relative ${
-								isHighlighted
+							className={`p-4 rounded-2xl border transition-all duration-300 flex flex-col gap-3 relative ${isHighlighted
 									? 'animate-row-glow border-purple-500 shadow-[0_0_20px_rgba(168,85,247,0.2)]'
 									: 'bg-[#0f172a]/40 border-white/10 hover:border-white/25'
-							}`}
+								}`}
 						>
 							<div className="flex items-start justify-between">
 								<div className="flex items-center gap-3">
 									{user.avatar ? (
-										<img 
-											src={user.avatar} 
-											alt={user.name} 
+										<img
+											src={user.avatar}
+											alt={user.name}
 											className="size-10 rounded-full object-cover border border-white/10"
 										/>
 									) : (
@@ -211,16 +222,19 @@ export default function UserTable({ highlightedUserId }) {
 								</div>
 
 								{/* Action Dropdown on right */}
-								<UserActionDropdown user={user} />
+								<UserActionDropdown 
+									user={user} 
+									isOpen={openDropdownUserId === user.id}
+									setIsOpen={(open) => setOpenDropdownUserId(open ? user.id : null)}
+								/>
 							</div>
 
 							<div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/5">
 								{/* Role badge */}
-								<span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase border ${
-									user.role === 'student'
+								<span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase border ${user.role === 'student'
 										? 'bg-blue-500/10 text-blue-400 border-blue-500/20'
 										: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20'
-								}`}>
+									}`}>
 									{user.role === 'student' ? <GraduationCap className="size-3" /> : <Award className="size-3" />}
 									<span>{user.role}</span>
 								</span>

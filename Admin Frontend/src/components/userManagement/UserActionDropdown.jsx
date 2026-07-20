@@ -1,10 +1,10 @@
-import { useState, useRef, useEffect } from 'react';
+import { useRef, useEffect } from 'react';
 import { useModeration } from '../../context/ModerationContext';
 import { MoreHorizontal, AlertTriangle, Clock, Ban, ShieldAlert, Trash2 } from 'lucide-react';
 
-export default function UserActionDropdown({ user }) {
-	const [isOpen, setIsOpen] = useState(false);
+export default function UserActionDropdown({ user, isOpen, setIsOpen }) {
 	const dropdownRef = useRef(null);
+	const menuRef = useRef(null);
 	const {
 		setSelectedUser,
 		handleWarning,
@@ -31,6 +31,19 @@ export default function UserActionDropdown({ user }) {
 		return () => {
 			document.removeEventListener('mousedown', handleOutsideClick);
 		};
+	}, [isOpen, setIsOpen]);
+
+	// Auto-scroll dropdown menu into view smoothly when opened
+	useEffect(() => {
+		if (isOpen && menuRef.current) {
+			const timer = setTimeout(() => {
+				menuRef.current.scrollIntoView({
+					behavior: 'smooth',
+					block: 'nearest',
+				});
+			}, 120);
+			return () => clearTimeout(timer);
+		}
 	}, [isOpen]);
 
 	const triggerAction = (actionFn) => {
@@ -58,7 +71,7 @@ export default function UserActionDropdown({ user }) {
 			{isOpen && (() => {
 				const isAccountDeleted = user.isDeleted || user.status === 'deleted';
 				return (
-					<div className="absolute right-0 mt-1 w-52 bg-slate-900 border border-white/10 rounded-2xl shadow-2xl py-1.5 z-40 animate-in fade-in slide-in-from-top-2 duration-200">
+					<div ref={menuRef} className="absolute right-0 mt-1 w-52 bg-slate-900 border border-white/10 rounded-2xl shadow-2xl py-1.5 z-40 animate-in fade-in slide-in-from-top-2 duration-200">
 						{/* Warning */}
 						<button 
 							disabled={isAccountDeleted}

@@ -155,10 +155,10 @@ export default function ActiveUserTable() {
 			</div>
 
 			{/* Responsive Table Container */}
-			<div className="overflow-x-auto border border-white/5 rounded-2xl bg-[#0f172a]/30">
+			<div className="overflow-x-auto max-h-125 overflow-y-auto border border-white/5 rounded-2xl bg-[#0f172a]/30 relative">
 				<table className="w-full text-left border-collapse text-sm">
 					<thead>
-						<tr className="border-b border-white/10 bg-white/5 text-slate-300 font-bold">
+						<tr className="border-b border-white/10 bg-[#131b2e] text-slate-300 font-bold sticky top-0 z-10">
 							<th className="px-6 py-4">User Details</th>
 							<th className="px-6 py-4">Role</th>
 							<th className="px-6 py-4">Batch</th>
@@ -175,9 +175,9 @@ export default function ActiveUserTable() {
 									<td className="px-6 py-4">
 										<div className="flex items-center gap-3">
 											{user.avatar || user.profileImage ? (
-												<img 
-													src={user.avatar || user.profileImage} 
-													alt={user.name} 
+												<img
+													src={user.avatar || user.profileImage}
+													alt={user.name}
 													className="size-9 rounded-full object-cover border border-white/10"
 												/>
 											) : (
@@ -231,7 +231,7 @@ export default function ActiveUserTable() {
 						) : (
 							!loading && (
 								<tr>
-									<td colSpan="7" className="px-6 py-12 text-center text-slate-400">
+									<td colSpan="6" className="px-6 py-12 text-center text-slate-400">
 										<div className="flex flex-col items-center gap-2">
 											<AlertTriangle className="size-8 text-amber-500" />
 											<p className="font-semibold text-white">No Users Found</p>
@@ -265,7 +265,6 @@ export default function ActiveUserTable() {
 									</td>
 									<td className="px-6 py-4"><div className="h-5 w-16 bg-slate-800 rounded-md" /></td>
 									<td className="px-6 py-4"><div className="h-3.5 w-24 bg-slate-800 rounded-sm" /></td>
-									<td className="px-6 py-4 text-center"><div className="size-5 bg-slate-800 rounded-lg mx-auto" /></td>
 								</tr>
 							))
 						)}

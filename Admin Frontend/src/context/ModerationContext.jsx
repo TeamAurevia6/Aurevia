@@ -63,7 +63,7 @@ export const ModerationProvider = ({ children }) => {
       try {
         const params = {
           page: 1,
-          limit: page * 10,
+          limit: page * 10 + 3,
         };
         if (debouncedSearch.trim()) {
           params.search = debouncedSearch;
@@ -211,6 +211,7 @@ export const ModerationProvider = ({ children }) => {
     fetchUsers,
     hasMore,
     handleShowMore,
+    page,
 
     isSuspendOpen,
     setIsSuspendOpen,
