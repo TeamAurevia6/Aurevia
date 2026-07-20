@@ -61,15 +61,12 @@ export const AdminSettingsProvider = ({ children }) => {
 	};
 
 	// Save new password
-	const changePassword = async (currentPassword, newPassword) => {
+	const changePassword = async (newPassword) => {
 		try {
 			setState((prev) => ({ ...prev, loading: true }));
 			
-			if (newPassword.length < 8) {
+			if (!newPassword || newPassword.length < 8) {
 				throw new Error('Password must be at least 8 characters.');
-			}
-			if (currentPassword === newPassword) {
-				throw new Error('New password cannot be the same as your current password.');
 			}
 
 			await adminSettingsService.changePassword(newPassword);

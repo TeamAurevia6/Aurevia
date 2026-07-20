@@ -40,18 +40,8 @@ export default function ChangePasswordModal({ isOpen, onClose }) {
 		try {
 			setSubmitting(true);
 			
-			// Get current settings to compare passwords
-			const settings = await adminSettingsService.getSettings();
-			
-			// 3. Check if same as current
-			if (newPassword === settings.currentPassword) {
-				setErrors(['New password cannot be the same as your current password']);
-				setSubmitting(false);
-				return;
-			}
-
 			// Save password via context (handles toast inside context)
-			const res = await changePassword(settings.currentPassword, newPassword);
+			const res = await changePassword(newPassword);
 			if (res.success) {
 				setNewPassword('');
 				setConfirmPassword('');

@@ -26,10 +26,10 @@ export default function SettingsPage() {
 
 	// Glass Morphic Skeleton Cards (no spinners!)
 	const SkeletonCard = () => (
-		<div className="bg-slate-800/20 backdrop-blur-xl border border-white/5 rounded-2xl p-6 h-[220px] animate-pulse flex flex-col justify-between">
-			<div className="space-y-4">
+		<div className="bg-slate-800/20 backdrop-blur-xl border border-white/5 rounded-2xl p-6 md:p-8 animate-pulse flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6">
+			<div className="space-y-4 flex-1 w-full">
 				<div className="flex items-center gap-3.5">
-					<div className="size-10 rounded-xl bg-white/5" />
+					<div className="size-10 rounded-xl bg-white/5 shrink-0" />
 					<div className="h-4 bg-white/10 rounded-md w-1/3" />
 				</div>
 				<div className="space-y-2">
@@ -37,9 +37,7 @@ export default function SettingsPage() {
 					<div className="h-3 bg-white/5 rounded-md w-5/6" />
 				</div>
 			</div>
-			<div className="pt-4 border-t border-white/5 flex justify-end">
-				<div className="h-9 bg-white/10 rounded-xl w-28" />
-			</div>
+			<div className="h-9 bg-white/10 rounded-xl w-28 shrink-0 self-end sm:self-auto" />
 		</div>
 	);
 
@@ -71,15 +69,15 @@ export default function SettingsPage() {
 					</div>
 				</header>
 
-				{/* 3-Column / Responsive Cards Grid */}
+				{/* Responsive Settings Cards Container */}
 				{loading ? (
-					<div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+					<div className="max-w-4xl w-full flex flex-col gap-6">
 						<SkeletonCard />
 						<SkeletonCard />
 						<SkeletonCard />
 					</div>
 				) : (
-					<div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+					<div className="max-w-4xl w-full flex flex-col gap-6">
 						{/* Card 1: Change Password */}
 						<SettingsCard
 							title="Change Password"
