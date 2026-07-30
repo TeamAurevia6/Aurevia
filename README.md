@@ -1,4 +1,10 @@
-<p align="center"><img src="User%20Frontend/public/Invert-Aurevia.png" alt="Aurevia Name" width="250" /></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="User%20Frontend/public/Invert-Aurevia.png">
+    <source media="(prefers-color-scheme: light)" srcset="User%20Frontend/public/Aurevia.png">
+    <img src="User%20Frontend/public/Aurevia.png" alt="Aurevia" width="250">
+  </picture>
+</p>
 <br>
 
 Aurevia is a unified, real-time community ecosystem designed for seamless interactive communication, social sharing, and administrative control. It consists of three primary modules:
@@ -9,7 +15,12 @@ Aurevia is a unified, real-time community ecosystem designed for seamless intera
 
 <p align="center">
   <img src="User%20Frontend/public/Icon.png" alt="Aurevia Icon" width="100" align="middle" />
-  <img src="User%20Frontend/public/Invert-Name.png" alt="Aurevia Name" width="250" align="middle" />
+  
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="User%20Frontend/public/Invert-Name.png">
+    <source media="(prefers-color-scheme: light)" srcset="User%20Frontend/public/Name.png">
+    <img src="User%20Frontend/public/Name.png" alt="Aurevia Name" width="250" align="middle">
+  </picture>
 </p>
 
 ---
